@@ -14,6 +14,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 
 /** Foreground GPS monitor keeps the optional speed warning alive while Android Auto is in use. */
@@ -26,9 +27,11 @@ class SpeedMonitorService : Service() {
             val hasSpeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 location.hasSpeed()
             } else {
-                location.speed > 0f
+                location.speed.isFinite() && location.speed >= 0f
             }
-            if (!hasSpeed) return
+            val readingAgeMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos)
+                .div(1_000_000L)
+            if (!SpeedLocationValidator.isUsable(hasSpeed, location.speed, readingAgeMs)) return
 
             val speedKmh = location.speed * 3.6f
             if (SpeedLimitTrigger.shouldWarn(speedKmh, warningShown)) {
