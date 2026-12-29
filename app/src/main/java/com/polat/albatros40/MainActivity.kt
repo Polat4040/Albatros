@@ -121,7 +121,7 @@ class MainActivity : Activity() {
 
         val playbackOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            weightSum = 2f
+            weightSum = 3f
         }
         shuffleButton = Button(this).apply {
             text = "KARIŞTIR: KAPALI"
@@ -145,8 +145,18 @@ class MainActivity : Activity() {
                 text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
             }
         }
+        val stopButton = Button(this).apply {
+            text = "DURDUR"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(110, 53, 53))
+            setOnClickListener {
+                mediaController?.stop()
+                status.text = "Oynatma durduruldu."
+            }
+        }
         playbackOptions.addView(shuffleButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         playbackOptions.addView(repeatButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        playbackOptions.addView(stopButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         status = TextView(this).apply {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
