@@ -86,6 +86,13 @@ class MainActivity : Activity() {
             }
         }
     }
+    // Reset the retry budget only after playback has remained stable for 30 seconds.
+    private val stablePlaybackRetryReset = Runnable {
+        if (mediaController?.isPlaying == true) {
+            automaticRetryAttempts = 0
+            retryTargetUrl = null
+        }
+    }
     private val sleepTimerTick = object : Runnable {
         override fun run() {
             val remainingMs = sleepTimerDeadlineMs - System.currentTimeMillis()
@@ -567,7 +574,11 @@ class MainActivity : Activity() {
                             }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
-                                if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
+                                mainHandler.removeCallbacks(stablePlaybackRetryReset)
+                                if (isPlaying) {
+                                    status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
+                                    mainHandler.postDelayed(stablePlaybackRetryReset, STABLE_PLAYBACK_RETRY_RESET_MS)
+                                }
                             }
                             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                                 playPauseButton.text = if (playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
@@ -793,6 +804,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(sleepTimerTick)
+        mainHandler.removeCallbacks(stablePlaybackRetryReset)
         cancelAutomaticRetry(resetAttempts = true)
         playerView.player = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -1515,6 +1527,7 @@ class MainActivity : Activity() {
         private const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
         private const val MAX_RECENT_CHANNELS = 20
         private const val MAX_AUTOMATIC_RETRIES = 3
+        private const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
         private val AUTOMATIC_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L)
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
