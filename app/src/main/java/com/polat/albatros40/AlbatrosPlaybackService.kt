@@ -116,8 +116,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         @OptIn(UnstableApi::class)
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            isForPlayback: Boolean
+            controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
             val entries = AndroidAutoMediaId.distinctEntries(
