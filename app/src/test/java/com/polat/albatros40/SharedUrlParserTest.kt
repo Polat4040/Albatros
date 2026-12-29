@@ -30,6 +30,27 @@ class SharedUrlParserTest {
     }
 
     @Test
+    fun skipsMalformedHttpCandidateAndFindsNextValidUrl() {
+        assertEquals(
+            "https://valid.example/list.m3u",
+            SharedUrlParser.extract("https:// https://valid.example/list.m3u")
+        )
+    }
+
+    @Test
+    fun removesUnmatchedClosingParenthesisButKeepsBalancedPath() {
+        assertEquals(
+            "https://example.test/list(one).m3u",
+            SharedUrlParser.extract("https://example.test/list(one).m3u)")
+        )
+    }
+
+    @Test
+    fun rejectsHttpCandidateWithoutHost() {
+        assertNull(SharedUrlParser.extract("https:///list.m3u"))
+    }
+
+    @Test
     fun ignoresNonHttpLinks() {
         assertNull(SharedUrlParser.extract("ftp://example.test/list.m3u"))
     }
