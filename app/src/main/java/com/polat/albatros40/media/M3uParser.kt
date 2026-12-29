@@ -66,7 +66,7 @@ object M3uParser {
     }
 
     private fun isUsableUrl(value: String): Boolean {
-        if (value.any(Char::isWhitespace)) return false
+        if (value.any { it.isWhitespace() }) return false
         val uri = runCatching { URI(value) }.getOrNull() ?: return false
         return when (uri.scheme?.lowercase()) {
             "http", "https", "rtsp", "rtmp", "udp", "rtp" ->
