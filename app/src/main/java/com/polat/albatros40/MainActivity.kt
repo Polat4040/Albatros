@@ -408,7 +408,7 @@ class MainActivity : Activity() {
                     }
                 }
 
-                val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8))
+                val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8), currentUrl.toExternalForm())
                 mainHandler.post {
                     showEntries(entries)
                     if (entries.isNotEmpty()) {
