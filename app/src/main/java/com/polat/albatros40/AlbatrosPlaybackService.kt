@@ -24,6 +24,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private var player: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
     private var playlistReceiverRegistered = false
+    private val knownGroupNames = linkedSetOf<String>()
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -118,6 +119,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         player = exoPlayer
         librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
+        knownGroupNames.addAll(catalogueGroupNames(AndroidAutoPlaylistStore.load(this)))
         val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -145,15 +147,21 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private fun refreshBrowserCatalogue() {
         val session = librarySession ?: return
         val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this))
-        val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
+        val groups = catalogueGroupNames(entries)
+        val affectedGroups = knownGroupNames + groups
         session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
         session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
-        groups.forEach { group ->
+        affectedGroups.forEach { group ->
             val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
             session.notifyChildrenChanged(groupId(group), count, null)
         }
+        knownGroupNames.clear()
+        knownGroupNames.addAll(groups)
     }
+
+    private fun catalogueGroupNames(entries: List<com.polat.albatros40.media.M3uEntry>): List<String> =
+        entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
 
     private fun folderItem(id: String, title: String): MediaItem = MediaItem.Builder()
         .setMediaId(id)
