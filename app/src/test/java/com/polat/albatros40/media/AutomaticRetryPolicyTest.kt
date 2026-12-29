@@ -32,6 +32,28 @@ class AutomaticRetryPolicyTest {
     }
 
     @Test
+    fun doesNotConsumeRetryBudgetForBlankStreamUrl() {
+        val policy = policy()
+
+        assertNull(policy.nextDelay("   ", true, false))
+        assertEquals(0, policy.attempts)
+        assertNull(policy.targetUrl)
+    }
+
+    @Test
+    fun clearingPendingAndResettingAttemptsStartsFreshBudget() {
+        val policy = policy()
+        policy.nextDelay("https://example.test/live", true, false)
+        policy.nextDelay("https://example.test/live", true, false)
+
+        policy.clearPending(resetAttempts = true)
+
+        assertEquals(0, policy.attempts)
+        assertNull(policy.targetUrl)
+        assertEquals(2_000L, policy.nextDelay("https://example.test/live", true, false))
+    }
+
+    @Test
     fun changingStreamUrlStartsANewRetryBudget() {
         val policy = policy()
         repeat(3) { policy.nextDelay("https://example.test/first", true, false) }

@@ -1,8 +1,9 @@
 package com.polat.albatros40.media
 
 /**
- * Deterministic retry-budget state for the phone UI's automatic stream reconnects.
- * Scheduling and actual player commands remain owned by the Android activity.
+ * Deterministic retry-budget state for automatic stream reconnects.
+ * The playback service owns scheduling and player commands so retries can outlive
+ * the phone Activity while the MediaSession service remains active.
  */
 internal class AutomaticRetryPolicy(
     private val delaysMs: LongArray
