@@ -645,6 +645,10 @@ class MainActivity : Activity() {
     }
 
     private fun loadSharedPlaylistUris(uris: List<Uri>) {
+        if (uris.size > MAX_SHARED_PLAYLISTS) {
+            status.text = "En fazla $MAX_SHARED_PLAYLISTS liste aynı anda içe aktarılabilir."
+            return
+        }
         val loadGeneration = ++playlistLoadGeneration
         status.text = "${uris.size} paylaşılan liste okunuyor…"
         // A combined import is session-only: individual provider grants may be temporary.
@@ -1770,6 +1774,7 @@ class MainActivity : Activity() {
         private const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
         private val AUTOMATIC_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L)
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
+        private const val MAX_SHARED_PLAYLISTS = 50
         private const val MAX_REDIRECTS = 5
     }
 }
