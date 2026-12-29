@@ -330,6 +330,13 @@ class MainActivity : Activity() {
             setOnClickListener { showFavoritesManager() }
         }
         root.addView(manageFavoritesButton)
+        val playlistInfoButton = Button(this).apply {
+            text = "LİSTE BİLGİSİ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { showPlaylistInfo() }
+        }
+        root.addView(playlistInfoButton)
         root.addView(radioButton)
         root.addView(sortButton)
         root.addView(viewButton)
@@ -782,6 +789,41 @@ class MainActivity : Activity() {
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         renderEntries("")
         selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
+    }
+
+    private fun showPlaylistInfo() {
+        if (allEntries.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Liste bilgisi")
+                .setMessage("Henüz bir M3U/M3U8 listesi yüklenmedi.")
+                .setPositiveButton("TAMAM", null)
+                .show()
+            return
+        }
+
+        val categoryCount = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
+        val uniqueStreams = allEntries.map { it.url }.toSet().size
+        val duplicateCount = allEntries.size - uniqueStreams
+        val radioCount = allEntries.count { entry ->
+            val label = "${entry.group.orEmpty()} ${entry.name}"
+            label.contains("radyo", ignoreCase = true) ||
+                label.contains("radio", ignoreCase = true) ||
+                Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
+        }
+        val message = buildString {
+            appendLine("Toplam kanal: ${allEntries.size}")
+            appendLine("Kategori: $categoryCount")
+            appendLine("Favori: ${allEntries.count { it.url in favoriteUrls }}")
+            appendLine("Radyo etiketi eşleşmesi: $radioCount")
+            appendLine("Benzersiz yayın adresi: $uniqueStreams")
+            if (duplicateCount > 0) appendLine("Tekrarlanan adres kaydı: $duplicateCount")
+            append("Bilgi: Radyo sayısı ad/kategori metnine göre tahmin edilir.")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Yüklenen liste")
+            .setMessage(message)
+            .setPositiveButton("TAMAM", null)
+            .show()
     }
 
     private fun showFavoritesManager() {
