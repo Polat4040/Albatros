@@ -350,7 +350,13 @@ class MainActivity : Activity() {
                             val location = connection.getHeaderField("Location")
                                 ?: error("Sunucu yönlendirme adresi göndermedi.")
                             if (redirects >= MAX_REDIRECTS) error("Çok fazla yönlendirme yapıldı.")
-                            currentUrl = URL(currentUrl, location)
+                            val redirectedUrl = URL(currentUrl, location)
+                            if (currentUrl.protocol.equals("https", ignoreCase = true) &&
+                                redirectedUrl.protocol.equals("http", ignoreCase = true)
+                            ) {
+                                error("HTTPS yönlendirmesi güvenli olmayan HTTP adresine izin vermez.")
+                            }
+                            currentUrl = redirectedUrl
                             redirects++
                             continue
                         }
