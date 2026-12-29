@@ -1024,9 +1024,8 @@ class MainActivity : Activity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val address = urlInput.text.toString().trim()
-                val parsed = runCatching { URL(address) }.getOrNull()
-                if (parsed == null || parsed.protocol !in listOf("http", "https")) {
-                    urlInput.error = "Geçerli bir HTTP/HTTPS adresi gir."
+                if (!PlaylistUrlValidator.isValid(address)) {
+                    urlInput.error = "Geçerli, güvenli bir HTTP/HTTPS adresi gir."
                     return@setOnClickListener
                 }
                 dialog.dismiss()
@@ -1041,13 +1040,16 @@ class MainActivity : Activity() {
         status.text = "İnternet listesi indiriliyor…"
         Thread {
             try {
+                if (!PlaylistUrlValidator.isValid(address)) {
+                    error("Geçersiz veya güvenli olmayan HTTP/HTTPS adresi.")
+                }
                 var currentUrl = URL(address)
                 var bytes: ByteArray? = null
                 var redirects = 0
 
                 while (bytes == null) {
-                    if (currentUrl.protocol !in listOf("http", "https")) {
-                        error("Yalnızca HTTP veya HTTPS yönlendirmelerine izin verilir.")
+                    if (!PlaylistUrlValidator.isValid(currentUrl.toExternalForm())) {
+                        error("Yalnızca geçerli ve güvenli HTTP/HTTPS adreslerine izin verilir.")
                     }
                     val connection = (currentUrl.openConnection() as HttpURLConnection).apply {
                         connectTimeout = 12_000
@@ -1065,6 +1067,9 @@ class MainActivity : Activity() {
                                 ?: error("Sunucu yönlendirme adresi göndermedi.")
                             if (redirects >= MAX_REDIRECTS) error("Çok fazla yönlendirme yapıldı.")
                             val redirectedUrl = URL(currentUrl, location)
+                            if (!PlaylistUrlValidator.isValid(redirectedUrl.toExternalForm())) {
+                                error("Sunucu geçersiz veya güvenli olmayan bir adrese yönlendirdi.")
+                            }
                             if (currentUrl.protocol.equals("https", ignoreCase = true) &&
                                 redirectedUrl.protocol.equals("http", ignoreCase = true)
                             ) {
