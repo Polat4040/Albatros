@@ -66,14 +66,14 @@ object M3uParser {
     }
 
     private fun isUsableUrl(value: String): Boolean {
-        val lower = value.lowercase()
-        return lower.startsWith("http://") ||
-            lower.startsWith("https://") ||
-            lower.startsWith("rtsp://") ||
-            lower.startsWith("rtmp://") ||
-            lower.startsWith("udp://") ||
-            lower.startsWith("rtp://") ||
-            lower.startsWith("file://")
+        if (value.any(Char::isWhitespace)) return false
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        return when (uri.scheme?.lowercase()) {
+            "http", "https", "rtsp", "rtmp", "udp", "rtp" ->
+                !uri.host.isNullOrBlank()
+            "file" -> !uri.path.isNullOrBlank()
+            else -> false
+        }
     }
 
     private data class PendingEntry(
