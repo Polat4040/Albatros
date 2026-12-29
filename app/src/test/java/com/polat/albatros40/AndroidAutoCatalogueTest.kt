@@ -122,7 +122,8 @@ class AndroidAutoCatalogueTest {
 
         assertEquals(listOf("A", "B"), AndroidAutoCatalogue.page(items, page = 0, pageSize = 2))
         assertEquals(listOf("C", "D"), AndroidAutoCatalogue.page(items, page = 1, pageSize = 2))
-        assertEquals(items, AndroidAutoCatalogue.page(items, page = -1, pageSize = 0))
+        assertEquals(listOf("A", "B"), AndroidAutoCatalogue.page(items, page = -1, pageSize = 2))
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 0, pageSize = 0))
         assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 1, pageSize = 0))
     }
 

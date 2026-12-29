@@ -64,7 +64,7 @@ internal object AndroidAutoCatalogue {
     /** Applies MediaLibrary pagination without overflowing or converting an invalid offset to Int. */
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
         val safePage = page.coerceAtLeast(0)
-        if (pageSize <= 0) return if (safePage == 0) items else emptyList()
+        if (pageSize <= 0) return emptyList()
         val start = safePage.toLong() * pageSize.toLong()
         if (start >= items.size.toLong()) return emptyList()
         return items.drop(start.toInt()).take(pageSize)
