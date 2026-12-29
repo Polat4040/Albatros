@@ -1,6 +1,11 @@
 package com.polat.albatros40
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -18,6 +23,14 @@ import com.google.common.util.concurrent.ListenableFuture
 class AlbatrosPlaybackService : MediaLibraryService() {
     private var player: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
+    private var playlistReceiverRegistered = false
+
+    private val playlistUpdatedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED) return
+            refreshBrowserCatalogue()
+        }
+    }
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
         override fun onGetLibraryRoot(
@@ -107,16 +120,41 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         player = exoPlayer
         librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
+        val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(playlistUpdatedReceiver, filter)
+        }
+        playlistReceiverRegistered = true
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
     override fun onDestroy() {
+        if (playlistReceiverRegistered) {
+            unregisterReceiver(playlistUpdatedReceiver)
+            playlistReceiverRegistered = false
+        }
         librarySession?.release()
         librarySession = null
         player?.release()
         player = null
         super.onDestroy()
+    }
+
+    private fun refreshBrowserCatalogue() {
+        val session = librarySession ?: return
+        val entries = AndroidAutoPlaylistStore.load(this)
+        val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
+        session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
+        session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
+        session.notifyChildrenChanged(RADIO_ID, entries.count(::isRadioEntry), null)
+        groups.forEach { group ->
+            val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
+            session.notifyChildrenChanged(groupId(group), count, null)
+        }
     }
 
     private fun folderItem(id: String, title: String): MediaItem = MediaItem.Builder()
