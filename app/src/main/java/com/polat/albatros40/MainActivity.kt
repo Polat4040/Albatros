@@ -81,12 +81,14 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
+        restoreLastPlaylist()
     }
 
     private fun openPlaylistPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_PLAYLIST)
     }
@@ -97,7 +99,22 @@ class MainActivity : Activity() {
         if (requestCode != REQUEST_PLAYLIST || resultCode != RESULT_OK) return
 
         val uri: Uri = data?.data ?: return
+        val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        try {
+            contentResolver.takePersistableUriPermission(uri, flags)
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                .edit().putString(KEY_LAST_PLAYLIST, uri.toString()).apply()
+        } catch (_: SecurityException) {
+            // Some document providers do not offer persistable grants.
+        }
         loadPlaylist(uri)
+    }
+
+    private fun restoreLastPlaylist() {
+        val saved = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getString(KEY_LAST_PLAYLIST, null) ?: return
+        status.text = "Son açılan liste yükleniyor…"
+        loadPlaylist(Uri.parse(saved))
     }
 
     private fun loadPlaylist(uri: Uri) {
@@ -112,7 +129,7 @@ class MainActivity : Activity() {
             if (entries.isEmpty()) {
                 status.text = "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
             } else {
-                status.text = "${entries.size} kanal bulundu. Liste içeriği gösteriliyor; oynatma henüz bağlanmadı."
+                status.text = "${entries.size} kanal bulundu. Liste kaydedildi; oynatma henüz bağlanmadı."
             }
         } catch (error: Exception) {
             status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
@@ -155,5 +172,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_PLAYLIST = 4102
+        private const val PREFERENCES = "albatros40_preferences"
+        private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
     }
 }
