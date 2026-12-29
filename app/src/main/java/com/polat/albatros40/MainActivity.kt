@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     private lateinit var repeatButton: Button
     private lateinit var sortButton: Button
     private lateinit var viewButton: Button
+    private lateinit var groupsButton: Button
     private var alphabeticalSort = false
     private var compactView = false
     private var shuffleEnabled = false
@@ -149,6 +150,21 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_COMPACT_VIEW, compactView).apply()
                 updateViewButtonLabel()
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
+        groupsButton = Button(this).apply {
+            text = "KATEGORİLERİ DARALT"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                val groupNames = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.toSet()
+                val allCollapsed = groupNames.isNotEmpty() && groupNames.all { it in collapsedGroups }
+                if (allCollapsed) collapsedGroups.clear() else collapsedGroups.addAll(groupNames)
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putStringSet(KEY_COLLAPSED_GROUPS, collapsedGroups.toSet()).apply()
+                updateGroupsButtonLabel()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -286,6 +302,7 @@ class MainActivity : Activity() {
         root.addView(radioButton)
         root.addView(sortButton)
         root.addView(viewButton)
+        root.addView(groupsButton)
         root.addView(playbackOptions)
         root.addView(channelNavigation)
         root.addView(status)
@@ -775,6 +792,12 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateGroupsButtonLabel() {
+        val groupNames = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.toSet()
+        val allCollapsed = groupNames.isNotEmpty() && groupNames.all { it in collapsedGroups }
+        groupsButton.text = if (allCollapsed) "KATEGORİLERİ AÇ" else "KATEGORİLERİ DARALT"
+    }
+
     private fun renderEntries(query: String) {
         channelList.removeAllViews()
         val normalizedQuery = query.trim()
@@ -792,6 +815,7 @@ class MainActivity : Activity() {
         } else favoriteFiltered
         val entries = if (alphabeticalSort) filteredEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else filteredEntries
         displayedEntries = entries
+        updateGroupsButtonLabel()
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
@@ -825,6 +849,7 @@ class MainActivity : Activity() {
                     if (!collapsedGroups.add(groupName)) collapsedGroups.remove(groupName)
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                         .putStringSet(KEY_COLLAPSED_GROUPS, collapsedGroups.toSet()).apply()
+                    updateGroupsButtonLabel()
                     renderEntries(searchInput.text.toString())
                 }
             }
