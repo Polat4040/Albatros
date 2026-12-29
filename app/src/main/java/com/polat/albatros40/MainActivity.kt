@@ -1009,7 +1009,7 @@ class MainActivity : Activity() {
             .apply()
         try {
             // Keep navigation within the active search/favorites/radio results.
-            val queue = displayedEntries.ifEmpty { allEntries }
+            val queue = PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
             activePlaybackQueue = queue
             val startIndex = PlaybackQueue.findStartIndex(queue, entry) ?: 0
             val mediaItems = queue.map { channel ->
