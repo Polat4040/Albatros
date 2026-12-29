@@ -10,17 +10,17 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #344
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629046133
-- Commit: a0e8375fb5ae6753d89b03f0887eaa2241efecb4
+- Workflow run: #346
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629528739
+- Commit: db560a372b1a6e0ff9574996fe84770439326d11
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- App version: 1.0.9 (versionCode 10).
-- Android Auto and phone playback now have regression tests confirming exact media-ID mapping when stream URLs collide and rejection of stale/unknown IDs.
+- App version: 1.1.0 (versionCode 11).
+- Automatic retry scheduling is now isolated in a deterministic policy with unit tests for 2/5/10-second backoff, pause and sleep-timer suppression, retry exhaustion, stream changes, and reset behavior.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18190951068
-- Artifact archive size: 5,744,965 bytes
-- Artifact archive SHA-256: `e58bee2f49b62b9b103364563b56137db0d37a37869079753e33c94872f7d1f5`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52629046133
+- Artifact ID: 18190557852
+- Artifact archive size: 5,745,633 bytes
+- Artifact archive SHA-256: `e52dbb2ae99cfd723aef11013de9f50162df1bb5f3aa9947a71598d6b831fd9f`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52629528739
 
 ## Previous verified build
 - Workflow run: #339
