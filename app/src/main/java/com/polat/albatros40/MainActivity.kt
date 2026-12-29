@@ -1,62 +1,159 @@
 package com.polat.albatros40
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import com.polat.albatros40.media.M3uEntry
+import com.polat.albatros40.media.M3uParser
 
 class MainActivity : Activity() {
+    private lateinit var status: TextView
+    private lateinit var channelList: LinearLayout
+
+    private val navy = Color.rgb(10, 31, 55)
+    private val turquoise = Color.rgb(31, 190, 184)
+    private val white = Color.WHITE
+    private val muted = Color.rgb(190, 205, 218)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val navy = Color.rgb(10, 31, 55)
-        val turquoise = Color.rgb(31, 190, 184)
-        val white = Color.WHITE
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
+            setPadding(24, 28, 24, 20)
             setBackgroundColor(navy)
         }
 
         val title = TextView(this).apply {
             text = "ALBATROS40"
-            textSize = 32f
+            textSize = 28f
             setTextColor(white)
             gravity = Gravity.CENTER
             letterSpacing = 0.12f
         }
 
-        val accent = TextView(this).apply {
-            text = "●"
-            textSize = 28f
+        val subtitle = TextView(this).apply {
+            text = "TV ve radyo listeleri"
+            textSize = 18f
             setTextColor(turquoise)
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 12)
+            setPadding(0, 8, 0, 18)
         }
 
-        val subtitle = TextView(this).apply {
-            text = "Yeni uygulama altyapısı"
-            textSize = 18f
+        val importButton = Button(this).apply {
+            text = "M3U / M3U8 LİSTESİ AÇ"
             setTextColor(white)
-            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener { openPlaylistPicker() }
         }
 
-        val note = TextView(this).apply {
-            text = "Albatros40 projesi hazırlanıyor."
+        status = TextView(this).apply {
+            text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
-            setTextColor(Color.rgb(190, 205, 218))
-            gravity = Gravity.CENTER
-            setPadding(0, 18, 0, 0)
+            setTextColor(muted)
+            setPadding(4, 16, 4, 12)
+        }
+
+        channelList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(channelList)
         }
 
         root.addView(title)
-        root.addView(accent)
         root.addView(subtitle)
-        root.addView(note)
+        root.addView(importButton)
+        root.addView(status)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
         setContentView(root)
+    }
+
+    private fun openPlaylistPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intent, REQUEST_PLAYLIST)
+    }
+
+    @Deprecated("Uses the platform activity-result callback for broad Android compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PLAYLIST || resultCode != RESULT_OK) return
+
+        val uri: Uri = data?.data ?: return
+        loadPlaylist(uri)
+    }
+
+    private fun loadPlaylist(uri: Uri) {
+        try {
+            val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                it.readText()
+            } ?: error("Dosya okunamadı.")
+
+            val entries = M3uParser.parse(content)
+            showEntries(entries)
+
+            if (entries.isEmpty()) {
+                status.text = "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
+            } else {
+                status.text = "${entries.size} kanal bulundu. Liste içeriği gösteriliyor; oynatma henüz bağlanmadı."
+            }
+        } catch (error: Exception) {
+            status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
+            Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
+            channelList.removeAllViews()
+        }
+    }
+
+    private fun showEntries(entries: List<M3uEntry>) {
+        channelList.removeAllViews()
+        if (entries.isEmpty()) return
+
+        val grouped = entries.groupBy { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
+        grouped.forEach { (groupName, groupEntries) ->
+            val heading = TextView(this).apply {
+                text = "$groupName  •  ${groupEntries.size}"
+                textSize = 17f
+                setTextColor(turquoise)
+                setPadding(4, 16, 4, 8)
+            }
+            channelList.addView(heading)
+
+            groupEntries.forEachIndexed { index, entry ->
+                val row = TextView(this).apply {
+                    text = "${index + 1}. ${entry.name}"
+                    textSize = 15f
+                    setTextColor(white)
+                    setPadding(12, 12, 8, 12)
+                }
+                channelList.addView(row)
+                val divider = View(this).apply {
+                    setBackgroundColor(Color.rgb(38, 63, 83))
+                }
+                channelList.addView(divider, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1
+                ))
+            }
+        }
+    }
+
+    companion object {
+        private const val REQUEST_PLAYLIST = 4102
     }
 }
