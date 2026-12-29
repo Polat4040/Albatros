@@ -1,40 +1,147 @@
 package com.polat.albatros40
 
+import android.net.Uri
+import android.util.Base64
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 
-/**
- * Owns media playback independently of the Activity lifecycle.
- * MediaSessionService supplies the system media notification and lock-screen controls.
- */
-class AlbatrosPlaybackService : MediaSessionService() {
+/** Shared playback session and browsable catalogue for Android Auto and Android media controllers. */
+class AlbatrosPlaybackService : MediaLibraryService() {
     private var player: ExoPlayer? = null
-    private var mediaSession: MediaSession? = null
+    private var librarySession: MediaLibrarySession? = null
+
+    private val libraryCallback = object : MediaLibrarySession.Callback {
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val root = MediaItem.Builder()
+                .setMediaId(ROOT_ID)
+                .setMediaMetadata(folderMetadata("Albatros40"))
+                .build()
+            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val entries = AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            val children = when (parentId) {
+                ROOT_ID -> {
+                    val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
+                    buildList {
+                        add(folderItem(ALL_CHANNELS_ID, "Tüm Kanallar"))
+                        groups.forEach { group -> add(folderItem(groupId(group), group)) }
+                    }
+                }
+                ALL_CHANNELS_ID -> entries.mapIndexed { index, entry -> channelItem(index, entry) }
+                else -> {
+                    val group = decodeGroupId(parentId)
+                    if (group == null) emptyList() else entries.mapIndexedNotNull { index, entry ->
+                        val entryGroup = entry.group?.takeIf(String::isNotBlank) ?: "Diğer"
+                        if (entryGroup == group) channelItem(index, entry) else null
+                    }
+                }
+            }
+            val safePage = page.coerceAtLeast(0)
+            val start = if (pageSize > 0) safePage.toLong() * pageSize else 0L
+            val paged = if (pageSize > 0 && start < children.size) {
+                children.drop(start.toInt()).take(pageSize)
+            } else if (pageSize <= 0 && safePage == 0) children else emptyList()
+            return Futures.immediateFuture(
+                LibraryResult.ofItemList(ImmutableList.copyOf(paged), params)
+            )
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val index = mediaId.removePrefix(TRACK_PREFIX).toIntOrNull()
+            val entry = index?.let { AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService).getOrNull(it) }
+            val item = if (index != null && entry != null) channelItem(index, entry) else {
+                return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+            }
+            return Futures.immediateFuture(LibraryResult.ofItem(item, null))
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         val exoPlayer = ExoPlayer.Builder(this).build().apply {
-            // Respect other apps' audio and pause if audio output becomes noisy
-            // (for example, wired headphones are unplugged).
             setAudioAttributes(AudioAttributes.DEFAULT, true)
             setHandleAudioBecomingNoisy(true)
-            // Keep the CPU and Wi-Fi awake only while network playback is active, including screen-off streaming.
             setWakeMode(C.WAKE_MODE_NETWORK)
         }
         player = exoPlayer
-        mediaSession = MediaSession.Builder(this, exoPlayer).build()
+        librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
     override fun onDestroy() {
-        mediaSession?.release()
-        mediaSession = null
+        librarySession?.release()
+        librarySession = null
         player?.release()
         player = null
         super.onDestroy()
+    }
+
+    private fun folderItem(id: String, title: String): MediaItem = MediaItem.Builder()
+        .setMediaId(id)
+        .setMediaMetadata(folderMetadata(title))
+        .build()
+
+    private fun channelItem(index: Int, entry: com.polat.albatros40.media.M3uEntry): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(entry.name)
+            .setArtist(entry.group ?: "Albatros40")
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .build()
+        return MediaItem.Builder()
+            .setMediaId("$TRACK_PREFIX$index")
+            .setUri(Uri.parse(entry.url))
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    private fun folderMetadata(title: String): MediaMetadata = MediaMetadata.Builder()
+        .setTitle(title)
+        .setIsBrowsable(true)
+        .setIsPlayable(false)
+        .build()
+
+    private fun groupId(group: String): String = GROUP_PREFIX + Base64.encodeToString(
+        group.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+    )
+
+    private fun decodeGroupId(id: String): String? {
+        if (!id.startsWith(GROUP_PREFIX)) return null
+        return runCatching {
+            String(Base64.decode(id.removePrefix(GROUP_PREFIX), Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+        }.getOrNull()
+    }
+
+    private companion object {
+        const val ROOT_ID = "albatros_root"
+        const val ALL_CHANNELS_ID = "albatros_all_channels"
+        const val GROUP_PREFIX = "albatros_group:"
+        const val TRACK_PREFIX = "albatros_track:"
     }
 }
