@@ -5,17 +5,17 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52560642200
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52560642200
-- Head commit: abffca3485df73f6019a16adb66773bc9626a542
+- Latest verified workflow run: 52561620936
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52561620936
+- Head commit: 5fec593c22c29b5622f7070a9fdf0a9be626da45
 - Result: build, tests, APK verification, and artifact upload succeeded (workflow cleanup may still be finishing).
 - Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18162265180
-- Artifact archive size: 5,165,577 bytes
-- Artifact archive SHA-256: df7203f81220f96d906baf43ab5b387e72c9164f6d2e3528c8379394dd0e2be9
-- Artifact expires: 2027-01-28T16:12:11Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52560129643
+- Artifact ID: 18162066985
+- Artifact archive size: 5,165,933 bytes
+- Artifact archive SHA-256: cd839973c3f271ef8177f668c628f6e839ad8b2b281f316f935340db4e8277d5
+- Artifact expires: 2027-01-28T16:17:13Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52561620936
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
@@ -28,7 +28,9 @@ Last verified: 2026-12-29
 - Persist shuffle/repeat preferences and favourites locally.
 - Stop playback from the app UI.
 - Remember the last selected/playing channel; update the remembered channel as playback moves through the queue. The app highlights the remembered channel on next launch but does not auto-play it.
-- Resolve relative stream URLs in remote playlists against the final URL after HTTP redirects.
+- Resolve relative, root-relative, and protocol-relative stream URLs in remote playlists against the final URL after HTTP redirects.
+- Ignore stale asynchronous playlist download results when a newer playlist has been selected.
+- Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
 
 ## Known limitations
 - CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
