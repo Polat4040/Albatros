@@ -7,7 +7,6 @@ import com.polat.albatros40.media.M3uEntry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 
 /** Persists the active playlist so the car media browser can access the same catalogue. */
 internal object AndroidAutoPlaylistStore {
@@ -49,7 +48,7 @@ internal object AndroidAutoPlaylistStore {
 
     fun load(context: Context): List<M3uEntry> = runCatching {
         val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
-        if (!atomicFile.baseFile.isFile) return emptyList()
+        // openRead() also restores AtomicFile's backup after an interrupted replacement.
         val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
         val array = JSONObject(json).optJSONArray("entries") ?: return emptyList()
         buildList {
