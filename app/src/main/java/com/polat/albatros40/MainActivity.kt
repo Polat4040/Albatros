@@ -602,6 +602,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(streamRetryRunnable)
         mainHandler.removeCallbacks(stablePlaybackRetryReset)
         mainHandler.removeCallbacks(sleepTimerTick)
+        cancelAutomaticRetry(resetAttempts = true)
 
         mediaController?.let { controller ->
             playerListener?.let(controller::removeListener)
@@ -1268,17 +1269,6 @@ class MainActivity : Activity() {
     override fun onStop() {
         // Playback is owned by MediaSessionService and intentionally continues in background.
         super.onStop()
-    }
-
-    override fun onDestroy() {
-        mainHandler.removeCallbacks(sleepTimerTick)
-        mainHandler.removeCallbacks(stablePlaybackRetryReset)
-        cancelAutomaticRetry(resetAttempts = true)
-        playerView.player = null
-        controllerFuture?.let { MediaController.releaseFuture(it) }
-        controllerFuture = null
-        mediaController = null
-        super.onDestroy()
     }
 
     private fun showUrlImportDialog() {
