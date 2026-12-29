@@ -238,6 +238,16 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                         else putString(KEY_LAST_CHANNEL_MEDIA_ID, mediaId)
                     }
                     .apply()
+
+                // Record playback in the service so Android Auto sessions work even when
+                // MainActivity is not running or connected to the media session.
+                val entry = PlaybackResumptionSelection.resolve(
+                    entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)),
+                    mediaId = mediaId,
+                    url = url,
+                    title = title
+                )
+                if (entry != null) rememberRecentEntry(entry)
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -376,6 +386,36 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         knownGroupNames.clear()
         knownGroupNames.addAll(groups)
+    }
+
+    private fun rememberRecentEntry(entry: com.polat.albatros40.media.M3uEntry) {
+        val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+        val stored = runCatching {
+            org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
+        }.getOrElse { org.json.JSONArray() }
+        val history = (0 until stored.length()).mapNotNull { index ->
+            val item = stored.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            RecentChannel(
+                url = url,
+                name = item.optString("name").takeIf { it.isNotBlank() && it != "null" },
+                group = item.optString("group").takeIf { it.isNotBlank() && it != "null" },
+                tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+        val updated = AndroidAutoCatalogue.prependRecent(history, entry)
+        val json = org.json.JSONArray()
+        updated.forEach { recent ->
+            json.put(
+                org.json.JSONObject()
+                    .put("url", recent.url)
+                    .put("name", recent.name ?: org.json.JSONObject.NULL)
+                    .put("group", recent.group ?: org.json.JSONObject.NULL)
+                    .put("tvgId", recent.tvgId ?: org.json.JSONObject.NULL)
+            )
+        }
+        preferences.edit().putString(KEY_RECENT_CHANNELS, json.toString()).apply()
+        AndroidAutoPlaylistStore.notifyRecentsUpdated(this)
     }
 
     private fun recentEntries(entries: List<com.polat.albatros40.media.M3uEntry>): List<com.polat.albatros40.media.M3uEntry> {
