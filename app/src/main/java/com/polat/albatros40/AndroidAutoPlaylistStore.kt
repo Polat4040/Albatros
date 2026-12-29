@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import android.content.Context
+import android.content.Intent
 import com.polat.albatros40.media.M3uEntry
 import org.json.JSONArray
 import org.json.JSONObject
@@ -9,6 +10,7 @@ import java.io.File
 /** Persists the active playlist so the car media browser can access the same catalogue. */
 internal object AndroidAutoPlaylistStore {
     private const val FILE_NAME = "android_auto_playlist.json"
+    const val ACTION_PLAYLIST_UPDATED = "com.polat.albatros40.PLAYLIST_UPDATED"
 
     fun save(context: Context, entries: List<M3uEntry>) {
         runCatching {
@@ -32,6 +34,9 @@ internal object AndroidAutoPlaylistStore {
                 target.writeText(temporary.readText())
                 temporary.delete()
             }
+            context.sendBroadcast(
+                Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName)
+            )
         }
     }
 
