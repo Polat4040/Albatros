@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -20,6 +21,8 @@ class AlbatrosPlaybackService : MediaSessionService() {
             // (for example, wired headphones are unplugged).
             setAudioAttributes(AudioAttributes.DEFAULT, true)
             setHandleAudioBecomingNoisy(true)
+            // Keep the CPU awake only while playback is active, including screen-off streaming.
+            setWakeMode(C.WAKE_MODE_LOCAL)
         }
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer).build()
