@@ -275,18 +275,26 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private fun scheduleAutomaticRetry() {
         // A duplicate player error must not consume another retry attempt while one is pending.
         if (automaticRetryScheduled) return
+        if (sleepTimerHasExpired()) {
+            runSleepTimerTick()
+            return
+        }
         val activePlayer = player ?: return
         val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
         val delayMs = automaticRetryPolicy.nextDelay(
             currentUrl = currentUrl,
             shouldPlay = activePlayer.playWhenReady,
-            sleepTimerExpired = false
+            sleepTimerExpired = sleepTimerHasExpired()
         ) ?: return
         automaticRetryScheduled = true
         serviceHandler.postDelayed(streamRetryRunnable, delayMs)
     }
 
     private fun retryCurrentStreamIfStillActive() {
+        if (sleepTimerHasExpired()) {
+            runSleepTimerTick()
+            return
+        }
         val activePlayer = player ?: return
         val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (currentUrl != automaticRetryPolicy.targetUrl || !activePlayer.playWhenReady) return
@@ -295,6 +303,12 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             activePlayer.prepare()
             activePlayer.play()
         }
+    }
+
+    private fun sleepTimerHasExpired(): Boolean {
+        val deadline = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
+        return deadline > 0L && deadline <= System.currentTimeMillis()
     }
 
     private fun cancelAutomaticRetry(resetAttempts: Boolean = false) {
