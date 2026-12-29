@@ -19,7 +19,6 @@ class PlaybackQueueTest {
     fun selectsTheExactEntryWhenSeveralChannelsShareAStreamUrl() {
         val first = entry("First channel", "https://example.test/live")
         val second = entry("Second channel", "https://example.test/live")
-
         assertEquals(1, PlaybackQueue.findStartIndex(listOf(first, second), second))
     }
 
@@ -27,7 +26,6 @@ class PlaybackQueueTest {
     fun fallsBackToMatchingUrlWhenSelectedMetadataIsNotInQueue() {
         val queued = entry("Queued channel", "https://example.test/live")
         val selected = entry("Renamed channel", "https://example.test/live")
-
         assertEquals(0, PlaybackQueue.findStartIndex(listOf(queued), selected))
     }
 
@@ -35,7 +33,35 @@ class PlaybackQueueTest {
     fun returnsNullWhenSelectedStreamIsNotInQueue() {
         val queued = entry("Queued channel", "https://example.test/other")
         val selected = entry("Missing channel", "https://example.test/live")
-
         assertNull(PlaybackQueue.findStartIndex(listOf(queued), selected))
+    }
+
+    @Test
+    fun resolvesCurrentQueueIndexBeforeDuplicateUrlFallback() {
+        val first = entry("First channel", "https://example.test/live")
+        val second = entry("Second channel", "https://example.test/live")
+        assertEquals(
+            second,
+            PlaybackQueue.resolveCurrentEntry(listOf(first, second), emptyList(), 1, second.url)
+        )
+    }
+
+    @Test
+    fun fallsBackToLoadedPlaylistWhenTheServiceQueueIsUnavailable() {
+        val fallback = entry("Restored channel", "https://example.test/live")
+        assertEquals(
+            fallback,
+            PlaybackQueue.resolveCurrentEntry(emptyList(), listOf(fallback), 0, fallback.url)
+        )
+    }
+
+    @Test
+    fun rejectsQueueIndexWhenItsUrlDoesNotMatchCurrentMediaItem() {
+        val wrong = entry("Wrong channel", "https://example.test/other")
+        val correct = entry("Correct channel", "https://example.test/live")
+        assertEquals(
+            correct,
+            PlaybackQueue.resolveCurrentEntry(listOf(wrong), listOf(correct), 0, correct.url)
+        )
     }
 }
