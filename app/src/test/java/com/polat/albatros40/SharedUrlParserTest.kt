@@ -1,0 +1,36 @@
+package com.polat.albatros40
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SharedUrlParserTest {
+    @Test
+    fun extractsUrlFromSharedText() {
+        assertEquals(
+            "https://example.test/live.m3u",
+            SharedUrlParser.extract("Watch this: https://example.test/live.m3u.")
+        )
+    }
+
+    @Test
+    fun fallsBackToSubjectWhenSharedTextHasNoUrl() {
+        assertEquals(
+            "https://example.test/list.m3u8",
+            SharedUrlParser.extract("Here is the playlist", "https://example.test/list.m3u8")
+        )
+    }
+
+    @Test
+    fun trimsCommonTrailingPunctuation() {
+        assertEquals(
+            "http://example.test/channels.m3u",
+            SharedUrlParser.extract(null, "http://example.test/channels.m3u),")
+        )
+    }
+
+    @Test
+    fun ignoresNonHttpLinks() {
+        assertNull(SharedUrlParser.extract("ftp://example.test/list.m3u"))
+    }
+}
