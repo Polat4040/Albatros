@@ -4,18 +4,17 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #310
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52618434369
-- Commit: b372c0f3e3d7d801190d9af56661cf11ceb35f27
-- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
-- Android Auto search now ranks exact metadata matches first, then channel-name matches, category matches, and TVG ID partial matches. Stable playlist order is retained within the same relevance rank.
-- Added a unit test proving exact matches and channel-name matches are prioritized over category and partial TVG ID matches.
+- Workflow run: #312
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52619018476
+- Commit: 8e70d7c405ee0a0e7c9f7e7d3d67e18899a64720
+- Result: unit tests, debug APK build, APK structure/checksum verification, artifact upload, and all workflow cleanup steps succeeded.
+- Android Auto search ranking: exact channel name, exact TVG ID, exact category/group, channel-name prefix/substring, category prefix/substring, then TVG ID prefix/substring. Original playlist order is retained within equal ranks.
+- Added/updated unit coverage for exact category/group matches and relevance ordering.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18186031715
-- Artifact archive size: 5,744,418 bytes
-- Artifact archive SHA-256: 62354172198ca5181b46edfe23692a9434153bb1569bca17cbf216db98cedb2b
-- Artifact expires: 2027-01-28T21:34:21Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52618434369
+- Artifact ID: 18185454692
+- Artifact archive size: 5,744,319 bytes
+- Artifact archive SHA-256: recorded in the downloaded archive's checksum file.
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52619018476
 - App version: 1.0.3 (versionCode 4).
 
 ## Verification boundary
