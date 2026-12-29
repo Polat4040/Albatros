@@ -142,10 +142,11 @@ class AndroidAutoCatalogueTest {
         val partialName = entry("News International", "https://example.com/name", "World")
         val exactName = entry("News", "https://example.com/exact", "World")
         val exactId = entry("Other three", "https://example.com/exact-id", "Misc").copy(tvgId = "NEWS")
+        val exactGroup = entry("Other four", "https://example.com/exact-group", "news")
 
         assertEquals(
-            listOf(exactName, exactId, partialName, byGroup, byId),
-            AndroidAutoCatalogue.searchEntries(listOf(byId, byGroup, partialName, exactName, exactId), "news")
+            listOf(exactName, exactId, exactGroup, partialName, byGroup, byId),
+            AndroidAutoCatalogue.searchEntries(listOf(byId, byGroup, partialName, exactName, exactId, exactGroup), "news")
         )
     }
 
