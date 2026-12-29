@@ -453,7 +453,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             RecentChannel(
                 url = url,
-                name = item.optString("name").takeIf { it.isNotBlank() },
+                name = item.optString("name").takeIf { it.isNotBlank() && it != "null" },
                 group = item.optString("group").takeIf { it.isNotBlank() && it != "null" },
                 tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
             )
