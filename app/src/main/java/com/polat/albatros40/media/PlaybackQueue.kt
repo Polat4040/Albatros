@@ -19,6 +19,9 @@ internal object PlaybackQueue {
     fun findStartIndex(queue: List<M3uEntry>, selected: M3uEntry): Int? {
         val exactIndex = queue.indexOf(selected)
         if (exactIndex >= 0) return exactIndex
+        val stableId = M3uEntryIdentity.forEntry(selected)
+        val identityIndex = queue.indexOfFirst { M3uEntryIdentity.forEntry(it) == stableId }
+        if (identityIndex >= 0) return identityIndex
         return queue.indexOfFirst { it.url == selected.url }.takeIf { it >= 0 }
     }
 

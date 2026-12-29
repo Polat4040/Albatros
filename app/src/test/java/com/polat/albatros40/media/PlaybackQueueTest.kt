@@ -111,6 +111,23 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun findsTheCorrectQueueEntryWhenDuplicateUrlsHaveDifferentChannelIdentity() {
+        val first = M3uEntry("News", "https://example.test/live", null, "Sports", "news.sports", null, emptyMap())
+        val second = M3uEntry("News", "https://example.test/live", null, "World", "news.world", null, emptyMap())
+        assertEquals(1, PlaybackQueue.findStartIndex(listOf(first, second), second))
+    }
+
+    @Test
+    fun stableIdentityIgnoresNonIdentityLogoAndAttributeChanges() {
+        val queued = M3uEntry(
+            "News", "https://example.test/live", null, "World", "news.world",
+            "https://example.test/old.png", mapOf("tvg-name" to "News")
+        )
+        val selected = queued.copy(logoUrl = "https://example.test/new.png", attributes = emptyMap())
+        assertEquals(0, PlaybackQueue.findStartIndex(listOf(queued), selected))
+    }
+
+    @Test
     fun fallsBackToMatchingUrlWhenSelectedMetadataIsNotInQueue() {
         val queued = entry("Queued channel", "https://example.test/live")
         val selected = entry("Renamed channel", "https://example.test/live")
