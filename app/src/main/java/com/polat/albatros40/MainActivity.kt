@@ -531,8 +531,8 @@ class MainActivity : Activity() {
     private fun updateSelectedRowHighlight() {
         for (i in 0 until channelList.childCount) {
             val child = channelList.getChildAt(i)
-            if (child is TextView && child.contentDescription?.startsWith("Kanalı seç:") == true) {
-                val isSelected = child.contentDescription == ("Kanalı seç: " + selectedEntry?.name)
+            if (child is TextView && child.tag is String) {
+                val isSelected = child.tag == selectedEntry?.url
                 child.setBackgroundColor(
                     if (isSelected) Color.rgb(20, 75, 91) else Color.TRANSPARENT
                 )
@@ -593,6 +593,7 @@ class MainActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
+                    tag = entry.url
                     setOnLongClickListener {
                         if (favoriteUrls.add(entry.url)) {
                             Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
