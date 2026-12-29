@@ -24,6 +24,7 @@ import android.media.AudioManager
 import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
+import com.polat.albatros40.media.M3uEntryIdentity
 import com.polat.albatros40.media.M3uParser
 import com.polat.albatros40.media.PlaybackQueue
 import com.polat.albatros40.media.PlaylistRefreshSelection
@@ -834,7 +835,8 @@ class MainActivity : Activity() {
                                     allEntries,
                                     controller.currentMediaItemIndex,
                                     currentUrl,
-                                    mediaItem.mediaMetadata.title?.toString()
+                                    mediaItem.mediaMetadata.title?.toString(),
+                                    mediaItem.mediaId
                                 )
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
@@ -1024,6 +1026,7 @@ class MainActivity : Activity() {
                     .setArtist(channel.group ?: "Albatros40")
                     .build()
                 MediaItem.Builder()
+                    .setMediaId(M3uEntryIdentity.forEntry(channel))
                     .setUri(Uri.parse(channel.url))
                     .setMediaMetadata(metadata)
                     .build()
