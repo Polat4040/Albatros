@@ -324,33 +324,57 @@ class MainActivity : Activity() {
     private fun downloadPlaylist(address: String) {
         status.text = "İnternet listesi indiriliyor…"
         Thread {
-            var connection: HttpURLConnection? = null
             try {
-                connection = (URL(address).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 12_000
-                    readTimeout = 15_000
-                    requestMethod = "GET"
-                    instanceFollowRedirects = false
-                    setRequestProperty("Accept", "application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*")
-                }
-                connection.connect()
-                val response = connection.responseCode
-                if (response !in 200..299) error("Sunucu HTTP $response yanıtı verdi.")
-                if (connection.contentLengthLong > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
-                val bytes = connection.inputStream.use { input ->
-                    val output = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
-                        output.write(buffer, 0, count)
+                var currentUrl = URL(address)
+                var bytes: ByteArray? = null
+                var redirects = 0
+
+                while (bytes == null) {
+                    if (currentUrl.protocol !in listOf("http", "https")) {
+                        error("Yalnızca HTTP veya HTTPS yönlendirmelerine izin verilir.")
                     }
-                    output.toByteArray()
+                    val connection = (currentUrl.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 12_000
+                        readTimeout = 15_000
+                        requestMethod = "GET"
+                        instanceFollowRedirects = false
+                        setRequestProperty("Accept", "application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*")
+                    }
+
+                    try {
+                        connection.connect()
+                        val response = connection.responseCode
+                        if (response in listOf(301, 302, 303, 307, 308)) {
+                            val location = connection.getHeaderField("Location")
+                                ?: error("Sunucu yönlendirme adresi göndermedi.")
+                            if (redirects >= MAX_REDIRECTS) error("Çok fazla yönlendirme yapıldı.")
+                            currentUrl = URL(currentUrl, location)
+                            redirects++
+                            continue
+                        }
+                        if (response !in 200..299) error("Sunucu HTTP $response yanıtı verdi.")
+                        if (connection.contentLengthLong > MAX_PLAYLIST_BYTES) {
+                            error("Liste 8 MB sınırını aşıyor.")
+                        }
+                        bytes = connection.inputStream.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
-                val entries = M3uParser.parse(bytes.toString(Charsets.UTF_8))
+
+                val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8))
                 mainHandler.post {
                     showEntries(entries)
                     status.text = if (entries.isEmpty()) {
@@ -364,8 +388,6 @@ class MainActivity : Activity() {
                     status.text = "İnternet listesi yüklenemedi: ${error.localizedMessage ?: "Bağlantı hatası"}"
                     Toast.makeText(this, "Liste indirilemedi.", Toast.LENGTH_SHORT).show()
                 }
-            } finally {
-                connection?.disconnect()
             }
         }.start()
     }
@@ -535,5 +557,6 @@ class MainActivity : Activity() {
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
+        private const val MAX_REDIRECTS = 5
     }
 }
