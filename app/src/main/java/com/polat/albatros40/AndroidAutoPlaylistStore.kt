@@ -32,14 +32,12 @@ internal object AndroidAutoPlaylistStore {
 
             // AtomicFile keeps the previous valid catalogue if the process is interrupted mid-write.
             val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
-            var stream: FileOutputStream? = null
+            val stream = atomicFile.startWrite()
             try {
-                stream = atomicFile.startWrite()
                 stream.write(JSONObject().put("entries", array).toString().toByteArray(Charsets.UTF_8))
                 atomicFile.finishWrite(stream)
-                stream = null
             } catch (error: Exception) {
-                stream?.let(atomicFile::failWrite)
+                atomicFile.failWrite(stream)
                 throw error
             }
 
