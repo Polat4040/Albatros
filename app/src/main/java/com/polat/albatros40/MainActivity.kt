@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private var activePlaybackQueue: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
     private val favoriteUrls = mutableSetOf<String>()
+    private val collapsedGroups = mutableSetOf<String>()
     private var favoritesOnly = false
     private var radioOnly = false
     private lateinit var favoritesButton: Button
@@ -280,6 +281,7 @@ class MainActivity : Activity() {
         setContentView(root)
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         favoriteUrls.addAll(preferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
+        collapsedGroups.addAll(preferences.getStringSet(KEY_COLLAPSED_GROUPS, emptySet()) ?: emptySet())
         favoritesOnly = preferences.getBoolean(KEY_FAVORITES_ONLY, false)
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
         favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
@@ -762,13 +764,24 @@ class MainActivity : Activity() {
         val grouped = entries.groupBy { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
         val orderedGroups = if (alphabeticalSort) grouped.toSortedMap(String.CASE_INSENSITIVE_ORDER) else grouped
         orderedGroups.forEach { (groupName, groupEntries) ->
+            val isCollapsed = groupName in collapsedGroups
             val heading = TextView(this).apply {
-                text = "$groupName  •  ${groupEntries.size}"
+                text = "${if (isCollapsed) "▸" else "▾"}  $groupName  •  ${groupEntries.size}"
                 textSize = 17f
                 setTextColor(turquoise)
                 setPadding(4, 16, 4, 8)
+                isClickable = true
+                isFocusable = true
+                contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
+                setOnClickListener {
+                    if (!collapsedGroups.add(groupName)) collapsedGroups.remove(groupName)
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putStringSet(KEY_COLLAPSED_GROUPS, collapsedGroups.toSet()).apply()
+                    renderEntries(searchInput.text.toString())
+                }
             }
             channelList.addView(heading)
+            if (isCollapsed) return@forEach
 
             groupEntries.forEachIndexed { index, entry ->
                 val row = LinearLayout(this).apply {
@@ -865,6 +878,7 @@ class MainActivity : Activity() {
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
         private const val KEY_COMPACT_VIEW = "compact_channel_view"
+        private const val KEY_COLLAPSED_GROUPS = "collapsed_channel_groups"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
     }
