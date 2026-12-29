@@ -2,10 +2,12 @@ package com.polat.albatros40
 
 import android.content.Context
 import android.content.Intent
+import android.util.AtomicFile
 import com.polat.albatros40.media.M3uEntry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 
 /** Persists the active playlist so the car media browser can access the same catalogue. */
 internal object AndroidAutoPlaylistStore {
@@ -27,13 +29,20 @@ internal object AndroidAutoPlaylistStore {
                     .put("logoUrl", entry.logoUrl ?: JSONObject.NULL)
                     .put("attributes", attributes))
             }
-            val target = File(context.filesDir, FILE_NAME)
-            val temporary = File(context.filesDir, "$FILE_NAME.tmp")
-            temporary.writeText(JSONObject().put("entries", array).toString())
-            if (!temporary.renameTo(target)) {
-                target.writeText(temporary.readText())
-                temporary.delete()
+
+            // AtomicFile keeps the previous valid catalogue if the process is interrupted mid-write.
+            val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
+            var stream: FileOutputStream? = null
+            try {
+                stream = atomicFile.startWrite()
+                stream.write(JSONObject().put("entries", array).toString().toByteArray(Charsets.UTF_8))
+                atomicFile.finishWrite(stream)
+                stream = null
+            } catch (error: Exception) {
+                stream?.let(atomicFile::failWrite)
+                throw error
             }
+
             context.sendBroadcast(
                 Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName)
             )
@@ -41,9 +50,10 @@ internal object AndroidAutoPlaylistStore {
     }
 
     fun load(context: Context): List<M3uEntry> = runCatching {
-        val file = File(context.filesDir, FILE_NAME)
-        if (!file.isFile) return emptyList()
-        val array = JSONObject(file.readText()).optJSONArray("entries") ?: return emptyList()
+        val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
+        if (!atomicFile.baseFile.isFile) return emptyList()
+        val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val array = JSONObject(json).optJSONArray("entries") ?: return emptyList()
         buildList {
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index) ?: continue
