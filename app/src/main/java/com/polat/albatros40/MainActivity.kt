@@ -9,6 +9,7 @@ import android.content.ClipData
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -536,6 +537,7 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
+        requestMediaNotificationPermission()
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         favoriteUrls.addAll(preferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
         collapsedGroups.addAll(preferences.getStringSet(KEY_COLLAPSED_GROUPS, emptySet()) ?: emptySet())
@@ -558,6 +560,36 @@ class MainActivity : Activity() {
         refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
+    }
+
+    private fun requestMediaNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        if (preferences.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)) return
+        preferences.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, true).apply()
+        requestPermissions(
+            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+            REQUEST_POST_NOTIFICATIONS
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_POST_NOTIFICATIONS) {
+            status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                "Bildirim izni verildi; medya kontrolleri bildirim alanında gösterilebilir."
+            } else {
+                "Bildirim izni verilmedi. Oynatma çalışır; bildirim kontrolleri görünmeyebilir."
+            }
+        }
     }
 
     private fun initializePlayer() {
@@ -1554,6 +1586,8 @@ class MainActivity : Activity() {
         private const val REQUEST_EXPORT_FAVORITES = 4103
         private const val REQUEST_EXPORT_PLAYLIST = 4104
         private const val REQUEST_EXPORT_VISIBLE = 4105
+        private const val REQUEST_POST_NOTIFICATIONS = 4106
+        private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
