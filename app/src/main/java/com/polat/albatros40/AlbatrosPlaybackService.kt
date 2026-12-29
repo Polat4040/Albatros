@@ -361,6 +361,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             activePlayer.seekToDefaultPosition()
             activePlayer.prepare()
             activePlayer.play()
+        }.onFailure {
+            // A synchronous player failure must consume the remaining bounded retry budget too.
+            scheduleAutomaticRetry()
         }
     }
 
