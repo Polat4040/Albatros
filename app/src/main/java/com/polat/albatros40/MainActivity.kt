@@ -358,6 +358,13 @@ class MainActivity : Activity() {
             setOnClickListener { showRecentChannels() }
         }
         root.addView(recentButton)
+        val exportFavoritesButton = Button(this).apply {
+            text = "FAVORİLERİ DIŞA AKTAR"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { exportFavorites() }
+        }
+        root.addView(exportFavoritesButton)
         val playlistInfoButton = Button(this).apply {
             text = "LİSTE BİLGİSİ"
             setTextColor(white)
@@ -719,9 +726,13 @@ class MainActivity : Activity() {
     @Deprecated("Uses the platform activity-result callback for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_PLAYLIST || resultCode != RESULT_OK) return
-
+        if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
+        if (requestCode == REQUEST_EXPORT_FAVORITES) {
+            writeFavoritesExport(uri)
+            return
+        }
+        if (requestCode != REQUEST_PLAYLIST) return
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         var persisted = false
         if (flags != 0) {
@@ -834,6 +845,51 @@ class MainActivity : Activity() {
             updated.put(item)
         }
         preferences.edit().putString(KEY_RECENT_CHANNELS, updated.toString()).apply()
+    }
+
+    private fun exportFavorites() {
+        val favorites = allEntries.filter { it.url in favoriteUrls }
+        if (favorites.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Favorileri dışa aktar")
+                .setMessage("Dışa aktarılacak favori kanal bulunamadı. Önce bir kanala uzun basarak favorilere ekle.")
+                .setPositiveButton("TAMAM", null)
+                .show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/x-mpegurl"
+            putExtra(Intent.EXTRA_TITLE, "Albatros40-Favoriler.m3u")
+        }
+        startActivityForResult(intent, REQUEST_EXPORT_FAVORITES)
+    }
+
+    private fun writeFavoritesExport(uri: Uri) {
+        val favorites = allEntries.filter { it.url in favoriteUrls }
+        try {
+            contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
+                writer.appendLine("#EXTM3U")
+                favorites.forEach { entry ->
+                    val attributes = entry.attributes.toMutableMap()
+                    if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
+                    val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
+                        val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+                            .replace("\r", " ").replace("\n", " ")
+                        "$key=\"$escaped\""
+                    }
+                    val duration = entry.durationSeconds?.toString() ?: "-1"
+                    val title = entry.name.replace("\r", " ").replace("\n", " ")
+                    writer.append("#EXTINF:$duration")
+                    if (serializedAttributes.isNotBlank()) writer.append(" $serializedAttributes")
+                    writer.appendLine(",$title")
+                    writer.appendLine(entry.url)
+                }
+            } ?: error("Dosya oluşturma akışı açılamadı.")
+            Toast.makeText(this, "${favorites.size} favori kanal M3U dosyasına aktarıldı.", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            Toast.makeText(this, "Dışa aktarma başarısız: ${error.message ?: "dosya yazılamadı"}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showRecentChannels() {
@@ -1135,6 +1191,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_PLAYLIST = 4102
+        private const val REQUEST_EXPORT_FAVORITES = 4103
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
