@@ -68,6 +68,37 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun staleRecentMetadataDoesNotResolveToAnotherChannelWithSameUrlAndTitle() {
+        val replacement = M3uEntry(
+            "News", "https://example.test/live", null, "Sports", "news.sports", null, emptyMap()
+        )
+        assertNull(
+            PlaybackQueue.resolveRecentEntry(
+                listOf(replacement),
+                replacement.url,
+                replacement.name,
+                "World",
+                "news.world"
+            )
+        )
+    }
+
+    @Test
+    fun recentEntryWithoutGroupOrTvgIdCanStillFallBackToTitleAndUrl() {
+        val current = entry("Renamed channel", "https://example.test/live")
+        assertEquals(
+            current,
+            PlaybackQueue.resolveRecentEntry(
+                listOf(current),
+                current.url,
+                "Old name",
+                null,
+                null
+            )
+        )
+    }
+
+    @Test
     fun fallsBackToStreamUrlWhenRecentTitleHasChanged() {
         val current = entry("Renamed channel", "https://example.test/live")
         assertEquals(current, PlaybackQueue.resolveRecentEntry(listOf(current), current.url, "Old name"))

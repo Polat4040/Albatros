@@ -47,12 +47,14 @@ internal object PlaybackQueue {
         recentTvgId: String? = null
     ): M3uEntry? {
         if (!recentGroup.isNullOrBlank() || !recentTvgId.isNullOrBlank()) {
-            entries.firstOrNull {
+            // Stored metadata is authoritative: do not silently select a different
+            // channel that happens to reuse the same stream URL or title.
+            return entries.firstOrNull {
                 it.url == recentUrl &&
                     it.name == recentTitle &&
                     it.group == recentGroup &&
                     it.tvgId == recentTvgId
-            }?.let { return it }
+            }
         }
         if (!recentTitle.isNullOrBlank()) {
             entries.firstOrNull { it.url == recentUrl && it.name == recentTitle }
