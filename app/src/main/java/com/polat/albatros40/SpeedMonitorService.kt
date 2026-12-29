@@ -154,7 +154,11 @@ class SpeedMonitorService : Service() {
     }
 
     private fun stopMonitoring() {
-        runCatching { locationManager?.removeUpdates(locationListener) }
+        try {
+            locationManager?.removeUpdates(locationListener)
+        } catch (_: Exception) {
+            // Cleanup is best-effort, but fatal VM errors must not be swallowed.
+        }
         locationManager = null
         notificationManager().cancel(ALERT_NOTIFICATION_ID)
     }

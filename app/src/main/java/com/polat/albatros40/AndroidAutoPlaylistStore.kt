@@ -57,8 +57,10 @@ internal object AndroidAutoPlaylistStore {
         if (!persisted) return false
 
         // A refresh notification is best-effort; it must not turn a successful disk save into a failure.
-        runCatching {
+        try {
             context.sendBroadcast(Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName))
+        } catch (_: Exception) {
+            // Broadcast delivery is best-effort; fatal VM errors must still propagate.
         }
         return true
     }

@@ -400,9 +400,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun rememberRecentEntry(entry: com.polat.albatros40.media.M3uEntry) {
         val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-        val stored = runCatching {
+        val stored = try {
             org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
-        }.getOrElse { org.json.JSONArray() }
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
         val history = (0 until stored.length()).mapNotNull { index ->
             val item = stored.optJSONObject(index) ?: return@mapNotNull null
             val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -437,7 +439,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun recentEntries(entries: List<com.polat.albatros40.media.M3uEntry>): List<com.polat.albatros40.media.M3uEntry> {
         val raw = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).getString(KEY_RECENT_CHANNELS, "[]") ?: "[]"
-        val json = runCatching { org.json.JSONArray(raw) }.getOrElse { org.json.JSONArray() }
+        val json = try {
+            org.json.JSONArray(raw)
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
         val recent = (0 until json.length()).mapNotNull { index ->
             val item = json.optJSONObject(index) ?: return@mapNotNull null
             val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -463,7 +469,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun channelItem(entry: com.polat.albatros40.media.M3uEntry): MediaItem {
         val logoUri = entry.logoUrl
-            ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            ?.let { value ->
+                try {
+                    Uri.parse(value)
+                } catch (_: Exception) {
+                    null
+                }
+            }
             ?.takeIf { it.scheme.equals("https", ignoreCase = true) || it.scheme.equals("http", ignoreCase = true) }
             ?.takeIf { !it.host.isNullOrBlank() }
         val metadata = MediaMetadata.Builder()
@@ -492,9 +504,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun decodeGroupId(id: String): String? {
         if (!id.startsWith(GROUP_PREFIX)) return null
-        return runCatching {
+        return try {
             String(Base64.decode(id.removePrefix(GROUP_PREFIX), Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private companion object {
