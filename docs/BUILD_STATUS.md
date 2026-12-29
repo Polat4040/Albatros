@@ -4,18 +4,18 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #357
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52632245010
-- Commit: 7b4f7aaddc7c67248e44ddafd715a42fb2bb45fb
+- Workflow run: #361
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52632766191
+- Commit: 87a44bd754c84b500e8d39a820aafbbd8de9f32b
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
 - App version: 1.1.3 (versionCode 14).
-- Playback resumption now resolves the last played channel using its saved stable media ID and stream URL, with a unique URL/title fallback for legacy records. Ambiguous or stale records are rejected rather than selecting the wrong channel. Resumption is handled only when Android/Media3 explicitly requests it; service creation alone does not trigger autoplay.
+- Playback resumption resolves the last played channel using its saved stable media ID and stream URL; ambiguous legacy records are rejected. Service creation alone does not trigger autoplay.
+- Android Auto recent-channel history now rejects ambiguous URL/name matches instead of selecting the first matching playlist entry.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18190024875
-- Artifact archive size: 5,747,940 bytes
-- Artifact archive SHA-256: `75dbd2221cb75454c20436225052ab61a8f99144534db164c005fe8e68285138`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52632245010
-
+- Artifact ID: 18192376080
+- Artifact archive size: 5,748,123 bytes
+- Artifact archive SHA-256: `95d88619d21e62141e43fde199582b5fb8bea5cd9b644494c9ac8ffc3a72a1b9`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52632766191
 ## Previous verified build
 - Workflow run: #354
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52631323848
