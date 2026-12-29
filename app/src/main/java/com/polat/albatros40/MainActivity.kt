@@ -523,6 +523,13 @@ class MainActivity : Activity() {
             setOnClickListener { openNotificationSettings() }
         }
         root.addView(notificationSettingsButton)
+        val backgroundPlaybackHelpButton = Button(this).apply {
+            text = "XIAOMI / SAMSUNG / HUAWEI UYUMLULUK AYARLARI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { showManufacturerBackgroundPlaybackHelp() }
+        }
+        root.addView(backgroundPlaybackHelpButton)
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
@@ -699,6 +706,32 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun showManufacturerBackgroundPlaybackHelp() {
+        val guidance = OemCompatibility.guidanceFor(
+            listOf(Build.MANUFACTURER, Build.BRAND, Build.MODEL).joinToString(" ")
+        )
+        val message = buildString {
+            append(guidance.summary)
+            append("\n\n")
+            guidance.steps.forEachIndexed { index, step ->
+                append(index + 1).append(". ").append(step)
+                if (index != guidance.steps.lastIndex) append("\n")
+            }
+            append("\n\n")
+            append("Not: Menü adları yazılım sürümüne göre değişebilir. Bu ayarlar üretici pil yönetiminin oynatmayı durdurma riskini azaltır; kesin garanti vermez.")
+        }
+        AlertDialog.Builder(this)
+            .setTitle(guidance.title)
+            .setMessage(message)
+            .setPositiveButton("UYGULAMA AYARLARINI AÇ") { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                })
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
     }
 
     private fun openNotificationSettings() {
