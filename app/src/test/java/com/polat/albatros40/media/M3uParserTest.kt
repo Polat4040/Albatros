@@ -225,7 +225,11 @@ class M3uParserTest {
 
     @Test
     fun parsesDurationWhenExtInfAttributesAreSeparatedByTabs() {
-        val playlist = "#EXTM3U\\n#EXTINF:42\\ttvg-id=\\\"tabbed\\\"\\tgroup-title=\\\"News\\\",Tabbed channel\\nhttps://example.test/tabbed.m3u8"
+        val playlist = """
+            #EXTM3U
+            #EXTINF:42\ttvg-id="tabbed"\tgroup-title="News",Tabbed channel
+            https://example.test/tabbed.m3u8
+        """.trimIndent()
 
         val entry = M3uParser.parse(playlist).single()
 
