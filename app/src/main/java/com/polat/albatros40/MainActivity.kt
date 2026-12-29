@@ -594,7 +594,22 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (speedLimitEnabled) startSpeedMonitoring()
+        if (!speedLimitEnabled) return
+
+        val notificationPermissionMissing =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (notificationPermissionMissing) {
+            speedLimitEnabled = false
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+            stopSpeedMonitoring()
+            updateSpeedLimitButtonLabel()
+            status.text = "Bildirim izni kaldırıldığı için hız uyarısı kapatıldı. İzni yeniden verip özelliği açabilirsin."
+            return
+        }
+        startSpeedMonitoring()
     }
 
     override fun onNewIntent(intent: Intent) {
