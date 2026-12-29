@@ -13,6 +13,8 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.LibraryResult
@@ -20,8 +22,10 @@ import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.polat.albatros40.media.AutomaticRetryPolicy
 
 internal const val ALBATROS_ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
+internal const val ALBATROS_ACTION_RETRY_RESET = "com.polat.albatros40.action.RETRY_RESET"
 
 /** Shared playback session and browsable catalogue for Android Auto and Android media controllers. */
 class AlbatrosPlaybackService : MediaLibraryService() {
@@ -30,6 +34,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private var playlistReceiverRegistered = false
     private val serviceHandler = Handler(Looper.getMainLooper())
     private val sleepTimerRunnable = Runnable { runSleepTimerTick() }
+    private val automaticRetryPolicy = AutomaticRetryPolicy(longArrayOf(2_000L, 5_000L, 10_000L))
+    private val streamRetryRunnable = Runnable { retryCurrentStreamIfStillActive() }
+    private val stablePlaybackRetryReset = Runnable {
+        if (player?.isPlaying == true) automaticRetryPolicy.reset()
+    }
     private val knownGroupNames = linkedSetOf<String>()
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
@@ -37,12 +46,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED &&
                 intent.action != AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED &&
                 intent.action != AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED &&
-                intent.action != ALBATROS_ACTION_SLEEP_TIMER_UPDATED
+                intent.action != ALBATROS_ACTION_SLEEP_TIMER_UPDATED &&
+                intent.action != ALBATROS_ACTION_RETRY_RESET
             ) return
-            if (intent.action == ALBATROS_ACTION_SLEEP_TIMER_UPDATED) {
-                refreshSleepTimer()
-            } else {
-                refreshBrowserCatalogue()
+            when (intent.action) {
+                ALBATROS_ACTION_SLEEP_TIMER_UPDATED -> refreshSleepTimer()
+                ALBATROS_ACTION_RETRY_RESET -> automaticRetryPolicy.reset()
+                else -> refreshBrowserCatalogue()
             }
         }
     }
@@ -170,12 +180,37 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             setWakeMode(C.WAKE_MODE_NETWORK)
         }
         player = exoPlayer
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                scheduleAutomaticRetry()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) cancelAutomaticRetry()
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                cancelAutomaticRetry(resetAttempts = true)
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) cancelAutomaticRetry()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                serviceHandler.removeCallbacks(stablePlaybackRetryReset)
+                if (isPlaying) {
+                    serviceHandler.postDelayed(stablePlaybackRetryReset, STABLE_PLAYBACK_RETRY_RESET_MS)
+                }
+            }
+        })
         librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
         knownGroupNames.addAll(AndroidAutoCatalogue.groupNames(AndroidAutoPlaylistStore.load(this)))
         val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED).apply {
             addAction(AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED)
             addAction(AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED)
             addAction(ALBATROS_ACTION_SLEEP_TIMER_UPDATED)
+            addAction(ALBATROS_ACTION_RETRY_RESET)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -191,6 +226,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         serviceHandler.removeCallbacks(sleepTimerRunnable)
+        serviceHandler.removeCallbacks(streamRetryRunnable)
+        serviceHandler.removeCallbacks(stablePlaybackRetryReset)
         if (playlistReceiverRegistered) {
             unregisterReceiver(playlistUpdatedReceiver)
             playlistReceiverRegistered = false
@@ -222,12 +259,41 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         if (remainingMs <= 0L) {
             preferences.edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
             serviceHandler.removeCallbacks(sleepTimerRunnable)
+            cancelAutomaticRetry(resetAttempts = true)
             player?.stop()
             return
         }
 
         // Recheck at most once per second; the absolute deadline survives Activity recreation.
         serviceHandler.postDelayed(sleepTimerRunnable, minOf(remainingMs, 1_000L))
+    }
+
+    private fun scheduleAutomaticRetry() {
+        val activePlayer = player ?: return
+        val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
+        val delayMs = automaticRetryPolicy.nextDelay(
+            currentUrl = currentUrl,
+            shouldPlay = activePlayer.playWhenReady,
+            sleepTimerExpired = false
+        ) ?: return
+        serviceHandler.removeCallbacks(streamRetryRunnable)
+        serviceHandler.postDelayed(streamRetryRunnable, delayMs)
+    }
+
+    private fun retryCurrentStreamIfStillActive() {
+        val activePlayer = player ?: return
+        val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+        if (currentUrl != automaticRetryPolicy.targetUrl || !activePlayer.playWhenReady) return
+        runCatching {
+            activePlayer.seekToDefaultPosition()
+            activePlayer.prepare()
+            activePlayer.play()
+        }
+    }
+
+    private fun cancelAutomaticRetry(resetAttempts: Boolean = false) {
+        serviceHandler.removeCallbacks(streamRetryRunnable)
+        automaticRetryPolicy.clearPending(resetAttempts)
     }
 
     private fun refreshBrowserCatalogue() {
@@ -322,5 +388,6 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         const val KEY_RECENT_CHANNELS = "recent_played_channels"
         const val TRACK_PREFIX = "albatros_track:"
         const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
+        const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
     }
 }

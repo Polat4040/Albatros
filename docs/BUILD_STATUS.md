@@ -3,24 +3,25 @@
 Last verified: 2026-12-29
 
 ## Current candidate
-- App version: 1.1.1 (versionCode 12), pending CI.
-- Added deterministic unit-tested automatic retry policy for 2/5/10-second backoff, pause/sleep-timer suppression, retry exhaustion, stream changes, and reset behavior (1.1.0 candidate).
-- Moved sleep-timer enforcement into the MediaSession playback service. The Activity now notifies the service when the timer is set or cancelled; the service restores the persisted absolute deadline and stops playback even if the Activity is destroyed.
-- Runtime verification of service survival and timer expiry still requires a physical Android device.
+- App version: 1.1.2 (versionCode 13), pending CI.
+- Automatic retry scheduling and retry-budget ownership moved into the MediaSession playback service, so retries continue independently of the phone Activity lifecycle.
+- Retry delays remain 2/5/10 seconds, with a maximum of three attempts and a reset after 30 seconds of stable playback. Manual retry and stop actions reset the service-owned retry budget.
+- Sleep timer enforcement is also service-owned and uses the persisted absolute deadline.
+- Real-device validation of background playback, timer expiry, and retry behavior is still required.
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #346
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629528739
-- Commit: db560a372b1a6e0ff9574996fe84770439326d11
+- Workflow run: #350
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629966072
+- Commit: eac125736b175d133f4e5d8534bef632672f08e3
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- App version: 1.1.0 (versionCode 11).
-- Automatic retry scheduling is now isolated in a deterministic policy with unit tests for 2/5/10-second backoff, pause and sleep-timer suppression, retry exhaustion, stream changes, and reset behavior.
+- App version: 1.1.1 (versionCode 12).
+- The sleep timer is enforced by the MediaSession playback service and remains scheduled when the phone Activity is destroyed.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18190557852
-- Artifact archive size: 5,745,633 bytes
-- Artifact archive SHA-256: `e52dbb2ae99cfd723aef11013de9f50162df1bb5f3aa9947a71598d6b831fd9f`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52629528739
+- Artifact ID: 18191430297
+- Artifact archive size: 5,746,346 bytes
+- Artifact archive SHA-256: `ed464c5ca1c5a60ac4f5e27bb1c8c500e88295988f8f81e0e090aa14b266ab12`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52629966072
 
 ## Previous verified build
 - Workflow run: #339
