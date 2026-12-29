@@ -26,14 +26,31 @@ internal object PlaybackQueue {
         firstUrl: String,
         firstTitle: String,
         secondUrl: String,
-        secondTitle: String
-    ): Boolean = firstUrl == secondUrl && firstTitle == secondTitle
+        secondTitle: String,
+        firstGroup: String? = null,
+        secondGroup: String? = null,
+        firstTvgId: String? = null,
+        secondTvgId: String? = null
+    ): Boolean = firstUrl == secondUrl &&
+        firstTitle == secondTitle &&
+        firstGroup == secondGroup &&
+        firstTvgId == secondTvgId
 
     fun resolveRecentEntry(
         entries: List<M3uEntry>,
         recentUrl: String,
-        recentTitle: String?
+        recentTitle: String?,
+        recentGroup: String? = null,
+        recentTvgId: String? = null
     ): M3uEntry? {
+        if (!recentGroup.isNullOrBlank() || !recentTvgId.isNullOrBlank()) {
+            entries.firstOrNull {
+                it.url == recentUrl &&
+                    it.name == recentTitle &&
+                    it.group == recentGroup &&
+                    it.tvgId == recentTvgId
+            }?.let { return it }
+        }
         if (!recentTitle.isNullOrBlank()) {
             entries.firstOrNull { it.url == recentUrl && it.name == recentTitle }
                 ?.let { return it }

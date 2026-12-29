@@ -32,6 +32,35 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun recentHistoryDistinguishesSameUrlAndTitleAcrossGroups() {
+        assertEquals(false, PlaybackQueue.isSameRecentEntry(
+            "https://example.test/live", "News",
+            "https://example.test/live", "News",
+            "Sports", "World"
+        ))
+    }
+
+    @Test
+    fun recentHistoryDistinguishesSameUrlAndTitleAcrossTvgIds() {
+        assertEquals(false, PlaybackQueue.isSameRecentEntry(
+            "https://example.test/live", "News",
+            "https://example.test/live", "News",
+            "World", "World",
+            "news.sports", "news.world"
+        ))
+    }
+
+    @Test
+    fun resolvesRecentChannelByGroupWhenUrlAndTitleAreIdentical() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", "news.sports", null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", "news.world", null, emptyMap())
+        assertEquals(
+            world,
+            PlaybackQueue.resolveRecentEntry(listOf(sports, world), world.url, world.name, world.group, world.tvgId)
+        )
+    }
+
+    @Test
     fun resolvesRecentChannelByTitleWhenSeveralChannelsShareAStreamUrl() {
         val first = entry("News HD", "https://example.test/live")
         val second = entry("News SD", "https://example.test/live")

@@ -1541,10 +1541,26 @@ class MainActivity : Activity() {
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         val recent = org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
         val updated = org.json.JSONArray()
-        updated.put(org.json.JSONObject().put("url", entry.url).put("name", entry.name))
+        updated.put(
+            org.json.JSONObject()
+                .put("url", entry.url)
+                .put("name", entry.name)
+                .put("group", entry.group ?: org.json.JSONObject.NULL)
+                .put("tvgId", entry.tvgId ?: org.json.JSONObject.NULL)
+        )
         for (index in 0 until recent.length()) {
             val item = recent.optJSONObject(index) ?: continue
-            if (PlaybackQueue.isSameRecentEntry(item.optString("url"), item.optString("name"), entry.url, entry.name)) continue
+            if (PlaybackQueue.isSameRecentEntry(
+                    item.optString("url"),
+                    item.optString("name"),
+                    entry.url,
+                    entry.name,
+                    item.optString("group").takeIf { it.isNotBlank() && it != "null" },
+                    entry.group,
+                    item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" },
+                    entry.tvgId
+                )
+            ) continue
             if (updated.length() >= MAX_RECENT_CHANNELS) break
             updated.put(item)
         }
@@ -1679,14 +1695,18 @@ class MainActivity : Activity() {
             val item = recent.optJSONObject(index) ?: return@mapNotNull null
             val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val name = item.optString("name").ifBlank { url }
-            M3uEntry(name, url, null, null, null, null, emptyMap())
+            val group = item.optString("group").takeIf { it.isNotBlank() && it != "null" }
+            val tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
+            M3uEntry(name, url, null, group, tvgId, null, emptyMap())
         }
         if (entries.isEmpty()) return
         AlertDialog.Builder(this)
             .setTitle("Son çalınanlar")
             .setItems(entries.map { it.name }.toTypedArray()) { _, which ->
                 val recentEntry = entries[which]
-                val playlistEntry = PlaybackQueue.resolveRecentEntry(allEntries, recentEntry.url, recentEntry.name)
+                val playlistEntry = PlaybackQueue.resolveRecentEntry(
+                    allEntries, recentEntry.url, recentEntry.name, recentEntry.group, recentEntry.tvgId
+                )
                 if (playlistEntry != null) {
                     selectedEntry = playlistEntry
                     playEntry(playlistEntry)
