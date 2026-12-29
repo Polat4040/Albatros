@@ -14,6 +14,12 @@ class AndroidAutoCategoryTest {
     }
 
     @Test
+    fun doesNotTreatRadioAsPartOfAnUnrelatedChannelName() {
+        assertFalse(AndroidAutoCategory.isRadioEntry(entry(name = "Radiohead", group = "Music")))
+        assertFalse(AndroidAutoCategory.isRadioEntry(entry(name = "Radyoaktif", group = "Drama")))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(name = "Radio-1", group = "Music")))
+    }
+    @Test
     fun matchesFmAsASeparateTokenRatherThanInsideAnotherWord() {
         assertTrue(AndroidAutoCategory.isRadioEntry(entry(name = "FM 90.5", group = null)))
         assertFalse(AndroidAutoCategory.isRadioEntry(entry(name = "FMX News", group = "TV")))
