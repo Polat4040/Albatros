@@ -6,7 +6,8 @@ internal object SpeedLimitTrigger {
     const val RESET_KMH = 95f
 
     fun shouldWarn(speedKmh: Float, warningAlreadyShown: Boolean): Boolean =
-        speedKmh >= LIMIT_KMH && !warningAlreadyShown
+        speedKmh.isFinite() && speedKmh >= LIMIT_KMH && !warningAlreadyShown
 
-    fun shouldReset(speedKmh: Float): Boolean = speedKmh < RESET_KMH
+    fun shouldReset(speedKmh: Float): Boolean =
+        speedKmh.isFinite() && speedKmh >= 0f && speedKmh < RESET_KMH
 }
