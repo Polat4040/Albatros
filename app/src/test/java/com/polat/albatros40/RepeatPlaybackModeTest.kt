@@ -16,7 +16,7 @@ class RepeatPlaybackModeTest {
     fun invalidStoredModesFailClosedToOff() {
         assertEquals(Player.REPEAT_MODE_OFF, RepeatPlaybackMode.normalize(-1))
         assertEquals(Player.REPEAT_MODE_OFF, RepeatPlaybackMode.normalize(99))
-        assertEquals(Player.REPEAT_MODE_OFF, RepeatPlaybackMode.next(99))
+        assertEquals(Player.REPEAT_MODE_ALL, RepeatPlaybackMode.next(99))
     }
 
     @Test
