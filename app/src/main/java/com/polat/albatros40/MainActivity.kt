@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var sortButton: Button
     private lateinit var viewButton: Button
     private lateinit var groupsButton: Button
+    private lateinit var playPauseButton: Button
     private var alphabeticalSort = false
     private var compactView = false
     private var shuffleEnabled = false
@@ -230,21 +231,28 @@ class MainActivity : Activity() {
 
         val channelNavigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            weightSum = 2f
+            weightSum = 3f
         }
         val previousButton = Button(this).apply {
-            text = "◀ ÖNCEKİ KANAL"
+            text = "◀ ÖNCEKİ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 76, 105))
             setOnClickListener { skipToPreviousChannel() }
         }
+        playPauseButton = Button(this).apply {
+            text = "▶ OYNAT"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener { togglePlayback() }
+        }
         val nextButton = Button(this).apply {
-            text = "SONRAKİ KANAL ▶"
+            text = "SONRAKİ ▶"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 76, 105))
             setOnClickListener { skipToNextChannel() }
         }
         channelNavigation.addView(previousButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        channelNavigation.addView(playPauseButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         channelNavigation.addView(nextButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         status = TextView(this).apply {
@@ -350,7 +358,11 @@ class MainActivity : Activity() {
                                 status.text = "Yayın hatası: ${error.errorCodeName}. TEKRAR DENE ile yeniden bağlanabilirsin."
                             }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                                playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
                                 if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
+                            }
+                            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                                playPauseButton.text = if (playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
                             }
                             override fun onPlaybackStateChanged(playbackState: Int) {
                                 when (playbackState) {
@@ -389,6 +401,27 @@ class MainActivity : Activity() {
                         status.text = "Arka plan oynatıcısı başlatılamadı: ${it.localizedMessage ?: "Bağlantı hatası"}"
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
+        }
+    }
+
+    private fun togglePlayback() {
+        val controller = mediaController
+        if (controller == null) {
+            status.text = "Oynatıcı henüz hazır değil."
+            return
+        }
+        if (controller.currentMediaItem == null) {
+            selectedEntry?.let { playEntry(it) } ?: run { status.text = "Önce bir kanal seç." }
+            return
+        }
+        if (controller.isPlaying || controller.playWhenReady) {
+            controller.pause()
+            playPauseButton.text = "▶ OYNAT"
+            status.text = "Oynatma duraklatıldı."
+        } else {
+            controller.play()
+            playPauseButton.text = "Ⅱ DURAKLAT"
+            status.text = "Yayın devam ettiriliyor…"
         }
     }
 
