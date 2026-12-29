@@ -3,8 +3,9 @@
 Last verified: 2026-12-29
 
 ## Current candidate
-- App version: 1.0.9 (versionCode 10), pending CI.
-- Added regression coverage for the shared Android Auto/phone media-ID contract: Android Auto playback must resolve to the exact phone playlist entry, and an unknown/stale ID must not fall back to another channel sharing the stream URL.
+- App version: 1.1.0 (versionCode 11), pending CI.
+- Extracted automatic retry scheduling into a small deterministic policy with unit tests for the 2/5/10-second backoff, pause/sleep-timer suppression, retry exhaustion, URL changes, and reset behavior.
+- This improves regression coverage of the retry decisions; retry execution and sleep-timer behavior still require runtime testing on real Android devices.
 
 ## Latest verified build
 - Repository: Polat4040/Albatros

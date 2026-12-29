@@ -28,6 +28,7 @@ import com.polat.albatros40.media.M3uEntryIdentity
 import com.polat.albatros40.media.FavoriteChannelIdentity
 import com.polat.albatros40.media.M3uParser
 import com.polat.albatros40.media.PlaybackQueue
+import com.polat.albatros40.media.AutomaticRetryPolicy
 import com.polat.albatros40.media.PlaylistRefreshSelection
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -78,13 +79,12 @@ class MainActivity : Activity() {
     private var speedLimitEnabled = false
     private var sleepTimerDeadlineMs = 0L
     private var sleepTimerExpiredPending = false
-    private var automaticRetryAttempts = 0
-    private var retryTargetUrl: String? = null
+    private val automaticRetryPolicy = AutomaticRetryPolicy(longArrayOf(2_000L, 5_000L, 10_000L))
     private val streamRetryRunnable = Runnable {
         val controller = mediaController
         val currentUrl = controller?.currentMediaItem?.localConfiguration?.uri?.toString()
         if (controller != null && currentUrl != null &&
-            currentUrl == retryTargetUrl && controller.playWhenReady
+            currentUrl == automaticRetryPolicy.targetUrl && controller.playWhenReady
         ) {
             status.text = "Yayın otomatik olarak yeniden bağlanıyor…"
             runCatching {
@@ -99,8 +99,7 @@ class MainActivity : Activity() {
     // Reset the retry budget only after playback has remained stable for 30 seconds.
     private val stablePlaybackRetryReset = Runnable {
         if (mediaController?.isPlaying == true) {
-            automaticRetryAttempts = 0
-            retryTargetUrl = null
+            automaticRetryPolicy.reset()
         }
     }
     private val sleepTimerTick = object : Runnable {
@@ -1193,25 +1192,25 @@ class MainActivity : Activity() {
 
     private fun cancelAutomaticRetry(resetAttempts: Boolean = false) {
         mainHandler.removeCallbacks(streamRetryRunnable)
-        retryTargetUrl = null
-        if (resetAttempts) automaticRetryAttempts = 0
+        automaticRetryPolicy.clearPending(resetAttempts)
     }
 
     private fun scheduleAutomaticRetry() {
         val controller = mediaController ?: return
         val currentUrl = controller.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
         if (!controller.playWhenReady || sleepTimerExpiredPending) return
-        if (retryTargetUrl != null && retryTargetUrl != currentUrl) {
-            cancelAutomaticRetry(resetAttempts = true)
-        }
-        if (automaticRetryAttempts >= MAX_AUTOMATIC_RETRIES) {
-            status.text = "Otomatik yeniden deneme sınırına ulaşıldı. TEKRAR DENE ile tekrar deneyebilirsin."
+        val delayMs = automaticRetryPolicy.nextDelay(
+            currentUrl = currentUrl,
+            shouldPlay = controller.playWhenReady,
+            sleepTimerExpired = sleepTimerExpiredPending
+        )
+        if (delayMs == null) {
+            if (automaticRetryPolicy.isExhausted && controller.playWhenReady && !sleepTimerExpiredPending) {
+                status.text = "Otomatik yeniden deneme sınırına ulaşıldı. TEKRAR DENE ile tekrar deneyebilirsin."
+            }
             return
         }
-        retryTargetUrl = currentUrl
-        val delayMs = AUTOMATIC_RETRY_DELAYS_MS[automaticRetryAttempts]
-        automaticRetryAttempts += 1
-        status.text = "Bağlantı kesildi. ${delayMs / 1000} saniye sonra yeniden denenecek (${automaticRetryAttempts}/$MAX_AUTOMATIC_RETRIES)…"
+        status.text = "Bağlantı kesildi. ${delayMs / 1000} saniye sonra yeniden denenecek (${automaticRetryPolicy.attempts}/${automaticRetryPolicy.maxAttempts})…"
         mainHandler.removeCallbacks(streamRetryRunnable)
         mainHandler.postDelayed(streamRetryRunnable, delayMs)
     }
@@ -2065,9 +2064,7 @@ class MainActivity : Activity() {
         private const val KEY_RECENT_CHANNELS = "recent_played_channels"
         private const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
         private const val MAX_RECENT_CHANNELS = 20
-        private const val MAX_AUTOMATIC_RETRIES = 3
         private const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
-        private val AUTOMATIC_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L)
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_SHARED_PLAYLISTS = 50
         private const val MAX_REDIRECTS = 5
