@@ -34,6 +34,26 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun recentEntriesResolveNewestFirstAndIgnoreRemovedChannels() {
+        val first = entry("First", "https://example.com/1", "News")
+        val second = entry("Second", "https://example.com/2", "Sports")
+        val history = """[{"url":"https://example.com/missing","name":"Removed"},{"url":"https://example.com/2","name":"Second","group":"Sports"},{"url":"https://example.com/1","name":"First","group":"News"}]"""
+        assertEquals(listOf(second, first), AndroidAutoCatalogue.recentEntries(listOf(first, second), history))
+    }
+
+    @Test
+    fun recentEntriesDeduplicateAndRespectLimit() {
+        val first = entry("First", "https://example.com/1", "News")
+        val history = """[{"url":"https://example.com/1","name":"First","group":"News"},{"url":"https://example.com/1","name":"First","group":"News"}]"""
+        assertEquals(listOf(first), AndroidAutoCatalogue.recentEntries(listOf(first), history, limit = 1))
+    }
+
+    @Test
+    fun malformedRecentHistoryReturnsEmptyList() {
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(emptyList(), "not-json"))
+    }
+
+    @Test
     fun refreshNotifiesBothRemovedAndCurrentGroups() {
         assertEquals(
             listOf("News", "Sports", "Music"),

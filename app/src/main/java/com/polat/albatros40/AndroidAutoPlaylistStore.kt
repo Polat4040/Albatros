@@ -13,9 +13,14 @@ internal object AndroidAutoPlaylistStore {
     private const val FILE_NAME = "android_auto_playlist.json"
     const val ACTION_PLAYLIST_UPDATED = "com.polat.albatros40.PLAYLIST_UPDATED"
     const val ACTION_FAVORITES_UPDATED = "com.polat.albatros40.FAVORITES_UPDATED"
+    const val ACTION_RECENTS_UPDATED = "com.polat.albatros40.RECENTS_UPDATED"
 
     fun notifyFavoritesUpdated(context: Context) {
         context.sendBroadcast(Intent(ACTION_FAVORITES_UPDATED).setPackage(context.packageName))
+    }
+
+    fun notifyRecentsUpdated(context: Context) {
+        context.sendBroadcast(Intent(ACTION_RECENTS_UPDATED).setPackage(context.packageName))
     }
 
     fun save(context: Context, entries: List<M3uEntry>) {

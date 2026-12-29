@@ -1575,6 +1575,7 @@ class MainActivity : Activity() {
             updated.put(item)
         }
         preferences.edit().putString(KEY_RECENT_CHANNELS, updated.toString()).apply()
+        AndroidAutoPlaylistStore.notifyRecentsUpdated(this)
     }
 
     private fun exportFavorites() {
