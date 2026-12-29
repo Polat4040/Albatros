@@ -46,6 +46,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                     val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
                     buildList {
                         add(folderItem(ALL_CHANNELS_ID, "Tüm Kanallar"))
+                        add(folderItem(RADIO_ID, "Radyo"))
                         groups.forEach { group -> add(folderItem(groupId(group), group)) }
                     }
                 }
