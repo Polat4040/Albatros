@@ -4,18 +4,19 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #319
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52620948127
-- Commit: 6d41dc9e9e2693308830f822723db837c439f977
-- Result: unit tests, debug APK build, APK structure/checksum verification, artifact upload, and all workflow cleanup steps succeeded.
-- Android Auto category metadata: search now uses the same trimmed category labels shown in folders; blank category names map to `Diğer`. Channel artist/category metadata uses this same normalized label.
-- Added/updated unit coverage for padded and blank category search, query trimming, and exact/partial search ranking.
+- Workflow run: #334
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52625982316
+- Commit: 178d844da9db278be031b292793447b4614b159e
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
+- Playlist import reliability: failed single-file and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after a successful import; restoring a saved file keeps its refresh pointer.
+- M3U parsing: regression coverage includes tab-separated EXTINF attributes.
+- Android Auto: channel identity encoding uses length-prefixed fields before SHA-256 hashing to prevent separator collisions. Browsing, favourites, recents, radio, groups, and search use normalized category metadata.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18186831795
-- Artifact archive size: 5,744,356 bytes
-- Artifact archive SHA-256: `39efbd4cfb354aeae5b250e83b9fac7da0e56b788ff5852dd7c7b3739d82b288`.
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52620948127
-- App version: 1.0.3 (versionCode 4).
+- Artifact ID: 18188692165
+- Artifact archive size: 5,744,874 bytes
+- Artifact archive SHA-256: `64333487d5f2f6f736acd61f534c67c3f8da6abc6c9cbe4ec1ac89681dae5444`.
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52625982316
+- App version: 1.0.4 (versionCode 5).
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
