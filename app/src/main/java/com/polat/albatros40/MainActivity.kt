@@ -112,6 +112,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(85, 75, 35))
             setOnClickListener {
                 favoritesOnly = !favoritesOnly
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_FAVORITES_ONLY, favoritesOnly).apply()
                 text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
                 renderEntries(searchInput.text.toString())
             }
@@ -123,6 +125,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(28, 91, 83))
             setOnClickListener {
                 radioOnly = !radioOnly
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
                 text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
                 renderEntries(searchInput.text.toString())
             }
@@ -234,6 +238,10 @@ class MainActivity : Activity() {
         setContentView(root)
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         favoriteUrls.addAll(preferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
+        favoritesOnly = preferences.getBoolean(KEY_FAVORITES_ONLY, false)
+        radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
+        favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
+        radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
         repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
         shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
@@ -708,6 +716,8 @@ class MainActivity : Activity() {
         private const val KEY_LAST_CHANNEL_URL = "last_channel_url"
         private const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
         private const val KEY_FAVORITES = "favorite_channel_urls"
+        private const val KEY_FAVORITES_ONLY = "favorites_only_filter"
+        private const val KEY_RADIO_ONLY = "radio_only_filter"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
