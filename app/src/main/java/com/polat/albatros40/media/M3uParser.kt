@@ -88,7 +88,7 @@ object M3uParser {
         val title = if (comma >= 0) value.substring(comma + 1).trim() else ""
 
         val durationToken = metadata.trimStart().substringBefore(' ').trim()
-        val duration = durationToken.toDoubleOrNull()?.takeUnless { it < 0 }
+        val duration = durationToken.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
 
         return PendingEntry(
             name = title,
