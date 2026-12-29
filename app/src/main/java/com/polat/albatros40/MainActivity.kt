@@ -130,7 +130,7 @@ class MainActivity : Activity() {
 
         val playbackOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            weightSum = 3f
+            weightSum = 4f
         }
         shuffleButton = Button(this).apply {
             text = "KARIŞTIR: KAPALI"
@@ -154,6 +154,12 @@ class MainActivity : Activity() {
                 text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
             }
         }
+        val retryButton = Button(this).apply {
+            text = "TEKRAR DENE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { retryCurrentPlayback() }
+        }
         val stopButton = Button(this).apply {
             text = "DURDUR"
             setTextColor(white)
@@ -165,6 +171,7 @@ class MainActivity : Activity() {
         }
         playbackOptions.addView(shuffleButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         playbackOptions.addView(repeatButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        playbackOptions.addView(retryButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         playbackOptions.addView(stopButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         status = TextView(this).apply {
@@ -247,7 +254,7 @@ class MainActivity : Activity() {
                         playerView.player = controller
                         controller.addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
-                                status.text = "Oynatma hatası: ${error.errorCodeName}"
+                                status.text = "Yayın hatası: ${error.errorCodeName}. TEKRAR DENE ile yeniden bağlanabilirsin."
                             }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
@@ -278,6 +285,31 @@ class MainActivity : Activity() {
                         status.text = "Arka plan oynatıcısı başlatılamadı: ${it.localizedMessage ?: "Bağlantı hatası"}"
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
+        }
+    }
+
+    private fun retryCurrentPlayback() {
+        val controller = mediaController
+        if (controller == null) {
+            status.text = "Oynatıcı henüz hazır değil."
+            return
+        }
+        if (controller.currentMediaItem == null) {
+            val entry = selectedEntry
+            if (entry == null) {
+                status.text = "Önce bir kanal seç."
+                return
+            }
+            playEntry(entry)
+            return
+        }
+        status.text = "Yayın yeniden bağlanıyor…"
+        runCatching {
+            controller.seekToDefaultPosition()
+            controller.prepare()
+            controller.play()
+        }.onFailure { error ->
+            status.text = "Yeniden bağlanılamadı: " + (error.localizedMessage ?: "Bilinmeyen hata")
         }
     }
 
