@@ -51,6 +51,8 @@ class MainActivity : Activity() {
     private lateinit var radioButton: Button
     private lateinit var shuffleButton: Button
     private lateinit var repeatButton: Button
+    private lateinit var sortButton: Button
+    private var alphabeticalSort = false
     private var shuffleEnabled = false
     private var repeatEnabled = false
     private var playlistLoadGeneration = 0
@@ -115,6 +117,19 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_FAVORITES_ONLY, favoritesOnly).apply()
                 text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
+        sortButton = Button(this).apply {
+            text = "SIRALAMA: LİSTE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                alphabeticalSort = !alphabeticalSort
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_SORT_ALPHABETICAL, alphabeticalSort).apply()
+                updateSortButtonLabel()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -231,6 +246,7 @@ class MainActivity : Activity() {
         }
         root.addView(manageFavoritesButton)
         root.addView(radioButton)
+        root.addView(sortButton)
         root.addView(playbackOptions)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
@@ -251,8 +267,10 @@ class MainActivity : Activity() {
         radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
         repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
+        alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
         shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
         repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
+        updateSortButtonLabel()
         initializePlayer()
         restoreLastPlaylist()
     }
@@ -666,6 +684,10 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun updateSortButtonLabel() {
+        sortButton.text = if (alphabeticalSort) "SIRALAMA: A-Z" else "SIRALAMA: LİSTE"
+    }
+
     private fun updateSelectedRowHighlight() {
         for (i in 0 until channelList.childCount) {
             val child = channelList.getChildAt(i)
@@ -687,12 +709,13 @@ class MainActivity : Activity() {
                 (it.tvgId?.contains(normalizedQuery, ignoreCase = true) == true)
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
-        val entries = if (radioOnly) favoriteFiltered.filter { entry ->
+        val filteredEntries = if (radioOnly) favoriteFiltered.filter { entry ->
             val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
             radioLabel.contains("radyo", ignoreCase = true) ||
                 radioLabel.contains("radio", ignoreCase = true) ||
                 Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
         } else favoriteFiltered
+        val entries = if (alphabeticalSort) filteredEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else filteredEntries
         displayedEntries = entries
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
@@ -712,7 +735,8 @@ class MainActivity : Activity() {
         }
 
         val grouped = entries.groupBy { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
-        grouped.forEach { (groupName, groupEntries) ->
+        val orderedGroups = if (alphabeticalSort) grouped.toSortedMap(String.CASE_INSENSITIVE_ORDER) else grouped
+        orderedGroups.forEach { (groupName, groupEntries) ->
             val heading = TextView(this).apply {
                 text = "$groupName  •  ${groupEntries.size}"
                 textSize = 17f
@@ -773,6 +797,7 @@ class MainActivity : Activity() {
         private const val KEY_RADIO_ONLY = "radio_only_filter"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
+        private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
     }
