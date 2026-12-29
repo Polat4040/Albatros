@@ -16,7 +16,7 @@ Last verified: 2026-12-29
 - Artifact archive size: 5,166,981 bytes
 - Artifact archive SHA-256: 375deef885421917195f165e10ae96a98f3a0d628c68a1c8b528741e1a9fcf09
 - Artifact expires: 2027-01-28T16:32:06Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52563046968
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52564405045
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
