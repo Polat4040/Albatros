@@ -25,6 +25,12 @@ The artifact is a debug build, not a production-signed release. Android may requ
 
 The CI workflow runs parser unit tests, builds the debug APK, verifies its structure, and uploads the artifact. These checks do not replace installation and playback testing on a physical Android device.
 
+## Xiaomi, Samsung, and Huawei background playback
+
+The app includes an in-app manufacturer-aware help screen for Xiaomi/Redmi/POCO (MIUI/HyperOS), Samsung (One UI), and Huawei/HONOR (EMUI and supported HarmonyOS Android-compatibility environments). It explains the vendor battery/autostart settings that may be needed for screen-off playback. The app also uses an Android media playback foreground service and Media3 network wake mode while playback is active.
+
+Vendor menus vary by device and OS version. These steps reduce background-kill risk but cannot guarantee uninterrupted playback on every firmware. Huawei devices without Google Mobile Services can run the Android playback foundation, but Google-dependent features and HarmonyOS versions without Android app compatibility need separate integration and testing.
+
 ## Mola Plus migration status
 
 Mola Plus is intended to remain the base app. Existing working features must be preserved; Albatros implementations are fallback sources only for features confirmed missing or broken in Mola Plus.
