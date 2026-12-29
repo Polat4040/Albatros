@@ -7,8 +7,8 @@ import java.net.URI
  * Both body and subject are considered because providers vary in where they
  * place the actual link.
  */
-    private val httpUrl = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
-    private val httpUrl = Regex("https?://[^\\\\s<>\\\\\"]+", RegexOption.IGNORE_CASE)
+internal object SharedUrlParser {
+    private val httpUrl = Regex("""https?://[^\\s<>"']+""", RegexOption.IGNORE_CASE)
 
     fun extract(vararg candidates: String?): String? {
         val combinedText = candidates.filterNotNull().joinToString(" ")
