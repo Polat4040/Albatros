@@ -377,6 +377,10 @@ class MainActivity : Activity() {
                 val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8))
                 mainHandler.post {
                     showEntries(entries)
+                    if (entries.isNotEmpty()) {
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putString(KEY_LAST_PLAYLIST_URL, address).remove(KEY_LAST_PLAYLIST).apply()
+                    }
                     status.text = if (entries.isEmpty()) {
                         "Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı."
                     } else {
@@ -420,15 +424,22 @@ class MainActivity : Activity() {
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
             if (persisted) putString(KEY_LAST_PLAYLIST, uri.toString())
             else remove(KEY_LAST_PLAYLIST)
+            remove(KEY_LAST_PLAYLIST_URL)
         }.apply()
         loadPlaylist(uri)
     }
 
     private fun restoreLastPlaylist() {
-        val saved = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getString(KEY_LAST_PLAYLIST, null) ?: return
-        status.text = "Son açılan liste yükleniyor…"
-        loadPlaylist(Uri.parse(saved))
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val savedUri = preferences.getString(KEY_LAST_PLAYLIST, null)
+        if (savedUri != null) {
+            status.text = "Son açılan dosya yükleniyor…"
+            loadPlaylist(Uri.parse(savedUri))
+            return
+        }
+        val savedUrl = preferences.getString(KEY_LAST_PLAYLIST_URL, null) ?: return
+        status.text = "Son internet listesi yükleniyor…"
+        downloadPlaylist(savedUrl)
     }
 
     private fun loadPlaylist(uri: Uri) {
@@ -553,6 +564,7 @@ class MainActivity : Activity() {
         private const val REQUEST_PLAYLIST = 4102
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
+        private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
         private const val KEY_FAVORITES = "favorite_channel_urls"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
