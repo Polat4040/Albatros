@@ -506,39 +506,49 @@ class MainActivity : Activity() {
     }
 
     private fun loadPlaylist(uri: Uri) {
-        ++playlistLoadGeneration
-        try {
-            val content = contentResolver.openInputStream(uri)?.use { input ->
-                val output = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
-                    output.write(buffer, 0, count)
+        val loadGeneration = ++playlistLoadGeneration
+        status.text = "Dosya listesi okunuyor…"
+
+        // File providers can be slow; keep disk/network-backed reads off the UI thread.
+        Thread {
+            try {
+                val content = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
+                        output.write(buffer, 0, count)
+                    }
+                    output.toString(Charsets.UTF_8.name())
+                } ?: error("Dosya okunamadı.")
+
+                val entries = M3uParser.parse(content)
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    showEntries(entries)
+                    status.text = if (entries.isEmpty()) {
+                        "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
+                    } else {
+                        "${entries.size} kanal bulundu. Oynatmak için bir kanala dokun."
+                    }
                 }
-                output.toString(Charsets.UTF_8.name())
-            } ?: error("Dosya okunamadı.")
-
-            val entries = M3uParser.parse(content)
-            showEntries(entries)
-
-            if (entries.isEmpty()) {
-                status.text = "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
-            } else {
-                status.text = "${entries.size} kanal bulundu. Oynatmak için bir kanala dokun."
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
+                    Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
+                    allEntries = emptyList()
+                    displayedEntries = emptyList()
+                    selectedEntry = null
+                    searchInput.visibility = View.GONE
+                    channelList.removeAllViews()
+                }
             }
-        } catch (error: Exception) {
-            status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
-            Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
-            allEntries = emptyList()
-            displayedEntries = emptyList()
-            selectedEntry = null
-            searchInput.visibility = View.GONE
-            channelList.removeAllViews()
-        }
+        }.start()
     }
 
     private fun showEntries(entries: List<M3uEntry>) {
