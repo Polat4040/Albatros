@@ -56,6 +56,15 @@ class PlaybackResumptionSelectionTest {
     }
 
     @Test
+    fun restoresUniqueLegacyUrlWhenSavedTitleIsMissing() {
+        val current = entry("News")
+        assertEquals(
+            current,
+            PlaybackResumptionSelection.resolve(listOf(current), null, current.url, null)
+        )
+    }
+
+    @Test
     fun refusesAmbiguousDuplicateUrlAndTitleWithoutMediaId() {
         val first = entry("News", "Sports")
         val second = entry("News", "World")
