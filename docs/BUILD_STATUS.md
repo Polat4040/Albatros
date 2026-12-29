@@ -29,6 +29,7 @@ Last verified: 2026-12-29
 - Stop playback from the app UI.
 - Remember the last selected/playing channel; update the remembered channel as playback moves through the queue. The app highlights the remembered channel on next launch but does not auto-play it.
 - Resolve relative, root-relative, and protocol-relative stream URLs in remote playlists against the final URL after HTTP redirects.
+- Refresh the last imported playlist from its saved file URI or internet URL with one tap.
 - Ignore stale asynchronous playlist download results when a newer playlist has been selected.
 - Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
 
