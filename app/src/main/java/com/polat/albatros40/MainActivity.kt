@@ -1549,7 +1549,9 @@ class MainActivity : Activity() {
 
     private fun rememberRecentChannel(entry: M3uEntry) {
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-        val recent = org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
+        val recent = runCatching {
+            org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
+        }.getOrElse { org.json.JSONArray() }
         val updated = org.json.JSONArray()
         updated.put(
             org.json.JSONObject()
