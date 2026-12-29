@@ -1577,8 +1577,8 @@ class MainActivity : Activity() {
     private fun updateSelectedRowHighlight() {
         for (i in 0 until channelList.childCount) {
             val child = channelList.getChildAt(i)
-            if (child.tag is String) {
-                val isSelected = child.tag == selectedEntry?.url
+            if (child.tag is M3uEntry) {
+                val isSelected = child.tag == selectedEntry
                 child.setBackgroundColor(
                     if (isSelected) Color.rgb(20, 75, 91) else Color.TRANSPARENT
                 )
@@ -1673,7 +1673,7 @@ class MainActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
-                    tag = entry.url
+                    tag = entry
                 }
                 val logoSize = ((if (compactView) 34 else 48) * resources.displayMetrics.density).toInt()
                 val logo = ImageView(this).apply {
