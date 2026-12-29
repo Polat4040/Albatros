@@ -396,6 +396,13 @@ class MainActivity : Activity() {
             setOnClickListener { exportPlaylist() }
         }
         root.addView(exportPlaylistButton)
+        val exportVisibleButton = Button(this).apply {
+            text = "GÖRÜNEN KANALLARI DIŞA AKTAR"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { exportVisibleEntries() }
+        }
+        root.addView(exportVisibleButton)
         val playlistInfoButton = Button(this).apply {
             text = "LİSTE BİLGİSİ"
             setTextColor(white)
@@ -773,6 +780,10 @@ class MainActivity : Activity() {
             writePlaylistExport(uri, allEntries, "liste")
             return
         }
+        if (requestCode == REQUEST_EXPORT_VISIBLE) {
+            writePlaylistExport(uri, displayedEntries, "görünen kanal")
+            return
+        }
         if (requestCode != REQUEST_PLAYLIST) return
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         var persisted = false
@@ -917,6 +928,19 @@ class MainActivity : Activity() {
             putExtra(Intent.EXTRA_TITLE, "Albatros40-Tum-Kanallar.m3u")
         }
         startActivityForResult(intent, REQUEST_EXPORT_PLAYLIST)
+    }
+
+    private fun exportVisibleEntries() {
+        if (displayedEntries.isEmpty()) {
+            Toast.makeText(this, "Dışa aktarılacak görünür kanal yok.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/x-mpegurl"
+            putExtra(Intent.EXTRA_TITLE, "Albatros40-Gorunen-Kanallar.m3u")
+        }
+        startActivityForResult(intent, REQUEST_EXPORT_VISIBLE)
     }
 
     private fun writeFavoritesExport(uri: Uri) {
@@ -1289,6 +1313,7 @@ class MainActivity : Activity() {
         private const val REQUEST_PLAYLIST = 4102
         private const val REQUEST_EXPORT_FAVORITES = 4103
         private const val REQUEST_EXPORT_PLAYLIST = 4104
+        private const val REQUEST_EXPORT_VISIBLE = 4105
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
