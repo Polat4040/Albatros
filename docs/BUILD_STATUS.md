@@ -4,17 +4,17 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #312
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52619018476
-- Commit: 8e70d7c405ee0a0e7c9f7e7d3d67e18899a64720
+- Workflow run: #314
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52619516573
+- Commit: f4d3fdc6926e479214d9f65595ce8a76d1538964
 - Result: unit tests, debug APK build, APK structure/checksum verification, artifact upload, and all workflow cleanup steps succeeded.
-- Android Auto search ranking: exact channel name, exact TVG ID, exact category/group, channel-name prefix/substring, category prefix/substring, then TVG ID prefix/substring. Original playlist order is retained within equal ranks.
-- Added/updated unit coverage for exact category/group matches and relevance ordering.
+- Android Auto pagination: negative page numbers safely clamp to the first page; non-positive page sizes return an empty list; offsets use Long arithmetic to avoid Int overflow.
+- Added/updated unit coverage for negative pages, zero page size, normal pagination, out-of-range pages, and overflow-sized offsets.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18185454692
-- Artifact archive size: 5,744,319 bytes
+- Artifact ID: 18185078411
+- Artifact archive size: 5,744,291 bytes
 - Artifact archive SHA-256: recorded in the downloaded archive's checksum file.
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52619018476
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52619516573
 - App version: 1.0.3 (versionCode 4).
 
 ## Verification boundary
