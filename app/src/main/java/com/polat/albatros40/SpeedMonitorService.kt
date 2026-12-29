@@ -114,9 +114,9 @@ class SpeedMonitorService : Service() {
                 )
             }
             startMonitoring()
-        } catch (_: SecurityException) {
-            disableFeatureAfterStartupFailure()
-        } catch (_: IllegalArgumentException) {
+        } catch (_: RuntimeException) {
+            // Android may reject foreground startup or location registration on some builds.
+            // Fail closed rather than leaving the persisted toggle enabled.
             disableFeatureAfterStartupFailure()
         }
         return START_STICKY
