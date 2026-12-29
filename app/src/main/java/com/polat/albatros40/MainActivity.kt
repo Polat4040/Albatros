@@ -38,7 +38,9 @@ class MainActivity : Activity() {
     private var selectedEntry: M3uEntry? = null
     private val favoriteUrls = mutableSetOf<String>()
     private var favoritesOnly = false
+    private var radioOnly = false
     private lateinit var favoritesButton: Button
+    private lateinit var radioButton: Button
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -95,6 +97,17 @@ class MainActivity : Activity() {
             }
         }
 
+        radioButton = Button(this).apply {
+            text = "RADYO MODU: KAPALI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(28, 91, 83))
+            setOnClickListener {
+                radioOnly = !radioOnly
+                text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
         status = TextView(this).apply {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
@@ -139,6 +152,7 @@ class MainActivity : Activity() {
         root.addView(importButton)
         root.addView(urlButton)
         root.addView(favoritesButton)
+        root.addView(radioButton)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -358,11 +372,21 @@ class MainActivity : Activity() {
                 (it.group?.contains(normalizedQuery, ignoreCase = true) == true) ||
                 (it.tvgId?.contains(normalizedQuery, ignoreCase = true) == true)
         }
-        val entries = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
+        val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
+        val entries = if (radioOnly) favoriteFiltered.filter { entry ->
+            val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
+            radioLabel.contains("radyo", ignoreCase = true) ||
+                radioLabel.contains("radio", ignoreCase = true) ||
+                Regex("""\\bFM\\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
+        } else favoriteFiltered
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
-                    text = "Aramayla eşleşen kanal bulunamadı."
+                    text = when {
+                        radioOnly -> "Bu listede radyo adı veya kategorisiyle eşleşen kanal bulunamadı."
+                        favoritesOnly -> "Henüz favori kanal eklenmemiş."
+                        else -> "Aramayla eşleşen kanal bulunamadı."
+                    }
                     textSize = 14f
                     setTextColor(muted)
                     setPadding(8, 16, 8, 16)
@@ -388,6 +412,7 @@ class MainActivity : Activity() {
                     textSize = 15f
                     setTextColor(white)
                     setPadding(12, 12, 8, 12)
+                    if (entry.url == selectedEntry?.url) setBackgroundColor(Color.rgb(20, 75, 91))
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
