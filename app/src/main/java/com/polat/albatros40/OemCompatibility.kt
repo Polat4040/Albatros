@@ -11,7 +11,7 @@ internal object OemCompatibility {
     fun guidanceFor(deviceDescription: String): OemGuidance {
         val device = deviceDescription.lowercase()
         return when {
-            listOf("xiaomi", "redmi", "poco").any(device::contains) -> OemGuidance(
+            listOf("xiaomi", "redmi", "poco").any { device.contains(it) } -> OemGuidance(
                 title = "Xiaomi / Redmi / POCO arka plan ayarları",
                 summary = "MIUI veya HyperOS, uzun süreli arka plan oynatımını pil tasarrufu nedeniyle durdurabilir.",
                 steps = listOf(
