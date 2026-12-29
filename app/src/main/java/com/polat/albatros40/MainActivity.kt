@@ -133,7 +133,7 @@ class MainActivity : Activity() {
     private var alphabeticalSort = false
     private var compactView = false
     private var shuffleEnabled = false
-    private var repeatEnabled = false
+    private var repeatMode = Player.REPEAT_MODE_OFF
     private var playlistLoadGeneration = 0
 
     private val navy = Color.rgb(10, 31, 55)
@@ -294,11 +294,19 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener {
-                repeatEnabled = !repeatEnabled
-                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_REPEAT, repeatEnabled).apply()
-                mediaController?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
-                text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
+                repeatMode = when (repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putInt(KEY_REPEAT_MODE, repeatMode)
+                    .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
+                    .apply()
+                mediaController?.repeatMode = repeatMode
+                text = repeatModeLabel(repeatMode)
             }
+        }
         }
         speedLimitButton = Button(this).apply {
             text = "100 KM/SA HIZ UYARISI: KAPALI"
@@ -577,11 +585,11 @@ class MainActivity : Activity() {
         updateDuplicatesButtonLabel()
         updateCategoryButtonLabel()
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
-        repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
+        repeatMode = preferences.getInt(KEY_REPEAT_MODE, if (preferences.getBoolean(KEY_REPEAT, false)) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF)
         alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
         compactView = preferences.getBoolean(KEY_COMPACT_VIEW, false)
         shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
-        repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
+        repeatButton.text = repeatModeLabel(repeatMode)
         updateSortButtonLabel()
         updateViewButtonLabel()
         speedLimitEnabled = preferences.getBoolean(KEY_SPEED_LIMIT_ENABLED, false)
@@ -918,6 +926,12 @@ class MainActivity : Activity() {
         stopService(Intent(this, SpeedMonitorService::class.java))
     }
 
+    private fun repeatModeLabel(mode: Int): String = when (mode) {
+        Player.REPEAT_MODE_ALL -> "TEKRAR: TÜM LİSTE"
+        Player.REPEAT_MODE_ONE -> "TEKRAR: TEK KANAL"
+        else -> "TEKRAR: KAPALI"
+    }
+
     private fun initializePlayer() {
         val token = SessionToken(this, ComponentName(this, AlbatrosPlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, token).buildAsync().also { future ->
@@ -936,7 +950,7 @@ class MainActivity : Activity() {
                             status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                         }
                         controller.shuffleModeEnabled = shuffleEnabled
-                        controller.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                        controller.repeatMode = repeatMode
                         playerView.player = controller
                         controller.addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
@@ -951,15 +965,12 @@ class MainActivity : Activity() {
                                 shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
                             }
                             override fun onRepeatModeChanged(repeatMode: Int) {
-                                repeatEnabled = repeatMode != Player.REPEAT_MODE_OFF
+                                this@MainActivity.repeatMode = repeatMode
                                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                    .putBoolean(KEY_REPEAT, repeatEnabled)
+                                    .putInt(KEY_REPEAT_MODE, repeatMode)
+                                    .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
                                     .apply()
-                                repeatButton.text = when (repeatMode) {
-                                    Player.REPEAT_MODE_ALL -> "TEKRAR: TÜM LİSTE"
-                                    Player.REPEAT_MODE_ONE -> "TEKRAR: TEK KANAL"
-                                    else -> "TEKRAR: KAPALI"
-                                }
+                                repeatButton.text = repeatModeLabel(repeatMode)
                             }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
@@ -1096,7 +1107,7 @@ class MainActivity : Activity() {
         }
         if (controller.hasNextMediaItem()) {
             controller.seekToNextMediaItem()
-        } else if (repeatEnabled && controller.mediaItemCount > 1) {
+        } else if (repeatMode != Player.REPEAT_MODE_OFF && controller.mediaItemCount > 1) {
             controller.seekToDefaultPosition(0)
         } else {
             status.text = "Çalma listesinin son kanalındasın."
@@ -1978,6 +1989,7 @@ class MainActivity : Activity() {
         private const val KEY_SELECTED_CATEGORY = "selected_channel_category"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
+        private const val KEY_REPEAT_MODE = "repeat_playback_mode"
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
         private const val KEY_COMPACT_VIEW = "compact_channel_view"
         private const val KEY_COLLAPSED_GROUPS = "collapsed_channel_groups"
