@@ -18,6 +18,12 @@ import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uParser
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -25,6 +31,8 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var channelList: LinearLayout
     private lateinit var searchInput: EditText
+    private lateinit var playerView: PlayerView
+    private var exoPlayer: ExoPlayer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
@@ -80,6 +88,12 @@ class MainActivity : Activity() {
             setPadding(4, 16, 4, 12)
         }
 
+        playerView = PlayerView(this).apply {
+            useController = true
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            setBackgroundColor(Color.BLACK)
+        }
+
         channelList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -111,15 +125,60 @@ class MainActivity : Activity() {
         root.addView(importButton)
         root.addView(urlButton)
         root.addView(status)
+        root.addView(playerView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (210 * resources.displayMetrics.density).toInt()
+        ))
         root.addView(searchInput)
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
         setContentView(root)
+        initializePlayer()
         restoreLastPlaylist()
     }
 
+    private fun initializePlayer() {
+        exoPlayer = ExoPlayer.Builder(this).build().also { player ->
+            playerView.player = player
+            player.addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    status.text = "Oynatma hatası: ${error.errorCodeName}"
+                }
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
+                }
+            })
+        }
+    }
+
+    private fun playEntry(entry: M3uEntry) {
+        val player = exoPlayer ?: run {
+            status.text = "Oynatıcı şu anda kullanılamıyor."
+            return
+        }
+        status.text = "Açılıyor: ${entry.name}"
+        try {
+            player.setMediaItem(MediaItem.fromUri(Uri.parse(entry.url)))
+            player.prepare()
+            player.play()
+        } catch (error: Exception) {
+            status.text = "Kanal açılamadı: ${error.localizedMessage ?: "Desteklenmeyen yayın"}"
+        }
+    }
+
+    override fun onStop() {
+        exoPlayer?.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        playerView.player = null
+        exoPlayer?.release()
+        exoPlayer = null
+        super.onDestroy()
+    }
     private fun showUrlImportDialog() {
         val urlInput = EditText(this).apply {
             hint = "https://ornek.com/liste.m3u"
@@ -315,7 +374,7 @@ class MainActivity : Activity() {
                     contentDescription = "Kanalı seç: ${entry.name}"
                     setOnClickListener {
                         selectedEntry = entry
-                        status.text = "Seçildi: ${entry.name}. Oynatıcı bağlantısı henüz tamamlanmadı."
+                        playEntry(entry)
                         for (i in 0 until channelList.childCount) {
                             val child = channelList.getChildAt(i)
                             if (child is TextView && child.contentDescription?.startsWith("Kanalı seç:") == true) {
