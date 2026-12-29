@@ -10,9 +10,23 @@
 - DEX files: `classes.dex`, `classes2.dex`, `classes3.dex`
 - Assets: 747
 - Native libraries: 2 (arm64-v8a)
+- App ID/package: `dev.akis.player`
+- Version: `1.5` (versionCode `18`)
+- Android SDK range: minSdk `30`, targetSdk `35`
 - Build metadata: Android Gradle Plugin 8.7.3; Gradle 8.9; Kotlin 2.0.21; Java compatibility 17.
 
 This is a compiled APK, not the original Android Studio source project. The inspection confirms the archive is readable; it does not establish that every online service or device-dependent feature currently works.
+
+## Manifest components and permissions observed
+
+The binary Android manifest was parsed. It declares the main activity `dev.akis.player.MainActivity`, plus app-specific car, playback, update, and full-screen components. Named app components include:
+
+- Services: `NormalCarService`, `CarWait`, `FullScreenAppService`, `PlaybackService`.
+- Receivers: `CarNear`, `UpdateInstaller$CompleteReceiver`, plus Android/library receivers.
+- Providers: `CarStart`, app repair FileProvider, Shizuku provider, and AndroidX car connection provider.
+- Additional activities include Google sign-in and Google Play Services support activities.
+
+Important permission groups present include Internet/network state, foreground media playback, wake lock, microphone, fine/coarse location, Wi-Fi state/change, nearby Wi-Fi devices, media audio/video access, notifications, package installation requests, boot completion, Android Auto/Car App navigation/surface permissions, and Shizuku integration. This is a summary, not an instruction to copy every permission into the new app; each must be checked against the feature actually ported and current Android policy.
 
 ## Feature inventory from the APK's embedded release notes
 
