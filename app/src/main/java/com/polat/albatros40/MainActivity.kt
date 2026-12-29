@@ -799,6 +799,17 @@ class MainActivity : Activity() {
                 stopSpeedMonitoring()
                 status.text = "Konum izni verilmedi; 100 km/sa hız uyarısı kapalı kaldı."
             }
+        } else if (requestCode == REQUEST_SPEED_NOTIFICATIONS) {
+            if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED && speedLimitEnabled) {
+                startSpeedMonitoring()
+            } else {
+                speedLimitEnabled = false
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+                updateSpeedLimitButtonLabel()
+                stopSpeedMonitoring()
+                status.text = "Hız uyarısı için bildirim izni gerekli; özellik kapalı bırakıldı. İzni ayarlardan açıp yeniden deneyebilirsin."
+            }
         } else if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 "Bildirim izni verildi; medya kontrolleri bildirim alanında gösterilebilir."
@@ -826,7 +837,7 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_SPEED_LIMIT_ENABLED, true).apply()
                 updateSpeedLimitButtonLabel()
-                startSpeedMonitoring()
+                enableSpeedWarningWithRequiredPermissions()
             }
             .setNegativeButton("HAYIR, KAPALI KALSIN") { _, _ ->
                 speedLimitEnabled = false
@@ -841,6 +852,21 @@ class MainActivity : Activity() {
 
     private fun updateSpeedLimitButtonLabel() {
         speedLimitButton.text = if (speedLimitEnabled) "100 KM/SA HIZ UYARISI: AÇIK" else "100 KM/SA HIZ UYARISI: KAPALI"
+    }
+
+    private fun enableSpeedWarningWithRequiredPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_SPEED_NOTIFICATIONS
+            )
+            status.text = "Hız uyarısı için bildirim izni bekleniyor…"
+            return
+        }
+        startSpeedMonitoring()
     }
 
     private fun startSpeedMonitoring() {
@@ -1899,6 +1925,7 @@ class MainActivity : Activity() {
         private const val REQUEST_EXPORT_VISIBLE = 4105
         private const val REQUEST_POST_NOTIFICATIONS = 4106
         private const val REQUEST_SPEED_LOCATION = 4107
+        private const val REQUEST_SPEED_NOTIFICATIONS = 4108
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val PREFERENCES = "albatros40_preferences"
