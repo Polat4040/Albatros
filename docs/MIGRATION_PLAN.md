@@ -8,31 +8,40 @@
 4. Use the corresponding Albatros implementation only to repair or fill a verified gap.
 5. Test each transferred feature and check that unrelated Mola Plus behavior still works.
 
-## Available inputs and current inspection
+## Available inputs and verified findings
 
-- The Mola Plus compiled APK has now been uploaded and inspected.
-- Its archive integrity passed; its embedded feature/release-note inventory is documented in [MOLA_PLUS_FEATURE_INVENTORY.md](MOLA_PLUS_FEATURE_INVENTORY.md).
-- The current repository still contains the Android starter project, not the original Android Studio source project.
-- A compiled APK is useful for inspection, but it is not a substitute for maintainable Kotlin/Java source.
-- The Albatros compiled APK/source and original Mola Plus source project are not currently present in the active build workspace.
+- Mola Plus compiled APK inspection is recorded in [MOLA_PLUS_FEATURE_INVENTORY.md](MOLA_PLUS_FEATURE_INVENTORY.md).
+- APK archive integrity passed; the inventory records 1,762 entries, 3 DEX files, 747 assets, package `dev.akis.player`, version 1.5 / versionCode 18, minSdk 30, and targetSdk 35.
+- The embedded release notes describe IPTV/live TV, music/radio, YouTube/web, maps/navigation, driving assistant, car mode, sign-in, and update functions.
+- The current `Polat4040/Albatros` repository contains only the starter Android project and documentation. Its Kotlin app entry point is still a placeholder screen.
+- The APK's embedded update-check reference points to `moris545454/mola-plus`; the corresponding GitHub repository endpoint returned 404 during the follow-up check. No source was recovered from that location.
+- Neither original Android Studio source project is present in the current build workspace. The Albatros compiled APK is also not available in the workspace.
+- The current environment has Java but no `jadx`, `apktool`, `aapt`, or local Gradle executable. Therefore full APK decompilation, resource extraction, and reliable repackaging cannot currently be performed here.
 
 ## Integration checklist
 
 - [x] Inspect Mola Plus APK archive integrity, DEX count, asset inventory, build metadata, and embedded release notes.
-- [ ] Decode and inspect Mola Plus package name, manifest, permissions, SDK requirements, and app components.
-- [ ] Inventory screens, services, receivers, providers, assets, native libraries, and embedded SDKs in detail.
-- [ ] Identify which features are missing or failing in the target Mola Plus build through device testing.
-- [ ] Locate corresponding implementations in Albatros for verified gaps.
-- [ ] Port only the required implementation and dependencies.
-- [ ] Preserve Mola Plus branding-independent behavior and working features.
-- [ ] Build the debug APK in GitHub Actions.
-- [ ] Install and test the APK on a device.
-- [ ] Record test results and known limitations.
+- [x] Record package name, version, SDK range, manifest component families, and important permission groups.
+- [x] Inventory feature claims from the APK's embedded release notes.
+- [x] Check the embedded Mola Plus GitHub source reference; it returned 404 and is not an available source.
+- [x] Inspect the Albatros40 repository tree and confirm the app code is still a starter screen.
+- [ ] Obtain maintainable Mola Plus source, or make the original APK and a full reverse-engineering toolchain available together.
+- [ ] Obtain Albatros source/APK to compare only against verified Mola Plus gaps.
+- [ ] Verify feature behavior on a device before changing it.
+- [ ] Port only a verified missing/failing feature and its required dependencies.
+- [ ] Preserve working Mola Plus behavior and regression-test adjacent features.
+- [ ] Build the integrated APK.
+- [ ] Install and test the integrated APK on a device.
+- [ ] Record test results, signing details, and known limitations.
+
+## Safe integration policy
+
+Do not copy the entire Mola Plus manifest, permissions, native libraries, or assets blindly. Each item must be traced to a feature and checked for Android SDK compatibility, licensing, privacy, and runtime requirements. Do not label the starter APK as an integrated release.
 
 ## Build output
 
-The workflow uploads a ZIP artifact named `Albatros40-debug-apk`. The ZIP contains the installable debug APK. The workflow artifact is a build output, not the Android source project.
+The GitHub Actions workflow builds the current repository and uploads a ZIP artifact named `Albatros40-debug-apk`. The ZIP contains the installable debug APK. This currently builds the starter app only; it is not the merged Mola Plus application.
 
 ## Honest status
 
-The current Albatros40 starter app has not yet been merged with Mola Plus features. The inventory document is a preparation step, not a claim that feature migration or final APK delivery is complete.
+The Mola Plus feature inventory is complete at the APK-metadata/release-note level. Feature-level source migration, Albatros comparison, and final APK delivery are not complete. The blocker is the absence of accessible source/decompilation inputs and device-level verification, not the GitHub Actions build pipeline.
