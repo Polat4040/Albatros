@@ -53,7 +53,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-            val entries = AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService))
             val children = when (parentId) {
                 ROOT_ID -> {
                     val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
@@ -88,7 +88,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val entries = AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService))
             val item = when {
                 mediaId == ROOT_ID -> folderItem(ROOT_ID, "Albatros40")
                 mediaId == ALL_CHANNELS_ID -> folderItem(ALL_CHANNELS_ID, "Tüm Kanallar")
@@ -144,7 +144,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun refreshBrowserCatalogue() {
         val session = librarySession ?: return
-        val entries = AndroidAutoPlaylistStore.load(this)
+        val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this))
         val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
         session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
