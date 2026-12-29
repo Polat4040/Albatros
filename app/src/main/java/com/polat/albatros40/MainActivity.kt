@@ -36,6 +36,9 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
+    private val favoriteUrls = mutableSetOf<String>()
+    private var favoritesOnly = false
+    private lateinit var favoritesButton: Button
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -81,6 +84,17 @@ class MainActivity : Activity() {
             setOnClickListener { showUrlImportDialog() }
         }
 
+        favoritesButton = Button(this).apply {
+            text = "★ FAVORİLERİ GÖSTER"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener {
+                favoritesOnly = !favoritesOnly
+                text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
         status = TextView(this).apply {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
@@ -124,6 +138,7 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(importButton)
         root.addView(urlButton)
+        root.addView(favoritesButton)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -135,6 +150,8 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
+        favoriteUrls.addAll(getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
         initializePlayer()
         restoreLastPlaylist()
     }
@@ -336,10 +353,12 @@ class MainActivity : Activity() {
     private fun renderEntries(query: String) {
         channelList.removeAllViews()
         val normalizedQuery = query.trim()
-        val entries = if (normalizedQuery.isEmpty()) allEntries else allEntries.filter {
+        val searchedEntries = if (normalizedQuery.isEmpty()) allEntries else allEntries.filter {
             it.name.contains(normalizedQuery, ignoreCase = true) ||
-                (it.group?.contains(normalizedQuery, ignoreCase = true) == true)
+                (it.group?.contains(normalizedQuery, ignoreCase = true) == true) ||
+                (it.tvgId?.contains(normalizedQuery, ignoreCase = true) == true)
         }
+        val entries = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
@@ -365,13 +384,25 @@ class MainActivity : Activity() {
 
             groupEntries.forEachIndexed { index, entry ->
                 val row = TextView(this).apply {
-                    text = "${index + 1}. ${entry.name}"
+                    text = "${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
                     textSize = 15f
                     setTextColor(white)
                     setPadding(12, 12, 8, 12)
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
+                    setOnLongClickListener {
+                        if (favoriteUrls.add(entry.url)) {
+                            Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
+                        } else {
+                            favoriteUrls.remove(entry.url)
+                            Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
+                        }
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
+                        renderEntries(searchInput.text.toString())
+                        true
+                    }
                     setOnClickListener {
                         selectedEntry = entry
                         playEntry(entry)
@@ -399,6 +430,7 @@ class MainActivity : Activity() {
         private const val REQUEST_PLAYLIST = 4102
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
+        private const val KEY_FAVORITES = "favorite_channel_urls"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
     }
 }
