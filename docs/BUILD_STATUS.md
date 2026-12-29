@@ -4,26 +4,19 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #337
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52626860642
-- Commit: 1c6cac24920fdddac841ff85a29f127fc0b7c89f
+- Workflow run: #339
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52627368470
+- Commit: 489d1010ae84c64b31fc1b888e7d57fc7f150dec
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- App version: 1.0.5 (versionCode 6).
+- App version: 1.0.6 (versionCode 7).
 - M3U URL validation: network stream URLs with ports outside 0–65535 and file URIs with explicit ports are rejected; regression tests cover the maximum valid port and invalid HTTP/RTSP/file URI ports.
-- Playlist import reliability: failed single-file and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after successful imports; restoring a saved file keeps its refresh pointer.
+- Playlist import reliability: failed or empty single-file, remote URL, and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after at least one valid channel is imported.
 - Android Auto: channel identity encoding uses length-prefixed fields before SHA-256 hashing to prevent separator collisions. Browsing, favourites, recents, radio, groups, and search use normalized category metadata.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18190220276
-- Artifact archive size: 5,744,891 bytes
-- Artifact archive SHA-256: `0c1b68481c9d49f36e9e6536277feecd25d619f7a4f868e73e0709c9e89170f6`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52626860642
-
-
-## Next candidate build
-- App version: 1.0.6 (versionCode 7).
-- Empty or unreadable local, remote, and multi-file imports no longer replace the currently displayed playlist or clear its saved refresh source.
-- A shared multi-file import only replaces the current list after at least one valid channel has been parsed across the selected files.
-- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+- Artifact ID: 18190206504
+- Artifact archive size: 5,744,898 bytes
+- Artifact archive SHA-256: `d5b496e9afce6e42d00e20998b34de262327d029fa0bb19d8aacd97c2cd1315f`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52627368470
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
@@ -44,6 +37,7 @@ CI verifies compilation, configured unit tests, APK structure/checksum, and arti
 - Refresh the last imported playlist from its saved file URI or internet URL with one tap.
 - Ignore stale asynchronous playlist download results when a newer playlist has been selected.
 - Read and parse local document-provider playlists on a background thread so slow providers do not block the UI; discard stale results after a newer import or Activity teardown.
+- Preserve the active playlist and saved refresh source when local, remote, or multi-file imports contain no readable channel entries.
 - Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
 - Accept shared M3U/M3U8 playlists from other apps through ACTION_SEND and ACTION_SEND_MULTIPLE, including EXTRA_STREAM and ClipData URI sources.
 - Open direct HTTP/HTTPS M3U/M3U8 links through ACTION_VIEW; also accept content/file ACTION_VIEW URIs.
