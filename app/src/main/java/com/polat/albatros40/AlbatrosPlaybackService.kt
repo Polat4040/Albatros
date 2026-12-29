@@ -28,7 +28,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED) return
+            if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED &&
+                intent.action != AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED
+            ) return
             refreshBrowserCatalogue()
         }
     }
@@ -60,11 +62,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                     val groups = AndroidAutoCatalogue.groupNames(entries)
                     buildList {
                         add(folderItem(ALL_CHANNELS_ID, "Tüm Kanallar"))
+                        add(folderItem(FAVORITES_ID, "Favoriler"))
                         add(folderItem(RADIO_ID, "Radyo"))
                         groups.forEach { group -> add(folderItem(groupId(group), group)) }
                     }
                 }
                 ALL_CHANNELS_ID -> entries.map(::channelItem)
+                FAVORITES_ID -> AndroidAutoCatalogue.favoriteEntries(entries, favoriteIds()).map(::channelItem)
                 RADIO_ID -> entries.filter(AndroidAutoCategory::isRadioEntry).map(::channelItem)
                 else -> {
                     val group = decodeGroupId(parentId)
@@ -89,6 +93,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             val item = when {
                 mediaId == ROOT_ID -> folderItem(ROOT_ID, "Albatros40")
                 mediaId == ALL_CHANNELS_ID -> folderItem(ALL_CHANNELS_ID, "Tüm Kanallar")
+                mediaId == FAVORITES_ID -> folderItem(FAVORITES_ID, "Favoriler")
                 mediaId == RADIO_ID -> folderItem(RADIO_ID, "Radyo")
                 mediaId.startsWith(GROUP_PREFIX) -> {
                     val group = decodeGroupId(mediaId)
@@ -116,7 +121,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         player = exoPlayer
         librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
         knownGroupNames.addAll(AndroidAutoCatalogue.groupNames(AndroidAutoPlaylistStore.load(this)))
-        val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED)
+        val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED).apply {
+            addAction(AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED)
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -145,8 +152,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this))
         val groups = AndroidAutoCatalogue.groupNames(entries)
         val affectedGroups = AndroidAutoCatalogue.groupsToNotify(knownGroupNames, groups)
-        session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
+        session.notifyChildrenChanged(ROOT_ID, 3 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
+        session.notifyChildrenChanged(FAVORITES_ID, AndroidAutoCatalogue.favoriteEntries(entries, favoriteIds()).size, null)
         session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
         affectedGroups.forEach { group ->
             val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
@@ -155,6 +163,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         knownGroupNames.clear()
         knownGroupNames.addAll(groups)
     }
+
+    private fun favoriteIds(): Set<String> = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+        .getStringSet(KEY_FAVORITE_IDS, emptySet())
+        ?.toSet()
+        ?: emptySet()
 
     private fun folderItem(id: String, title: String): MediaItem = MediaItem.Builder()
         .setMediaId(id)
@@ -200,8 +213,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private companion object {
         const val ROOT_ID = "albatros_root"
         const val ALL_CHANNELS_ID = "albatros_all_channels"
+        const val FAVORITES_ID = "albatros_favorites"
         const val RADIO_ID = "albatros_radio"
         const val GROUP_PREFIX = "albatros_group:"
+        const val PREFERENCES_NAME = "albatros40_preferences"
+        const val KEY_FAVORITE_IDS = "favorite_channel_ids"
         const val TRACK_PREFIX = "albatros_track:"
     }
 }

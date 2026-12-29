@@ -18,6 +18,22 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun favoritesFolderContainsOnlyEntriesWithSavedStableIds() {
+        val first = entry("One", "https://example.com/shared", "News")
+        val second = entry("Two", "https://example.com/shared", "News")
+        val favoriteIds = setOf(com.polat.albatros40.media.FavoriteChannelIdentity.idFor(second))
+
+        assertEquals(listOf(second), AndroidAutoCatalogue.favoriteEntries(listOf(first, second), favoriteIds))
+    }
+
+    @Test
+    fun emptyFavoriteIdsProduceAnEmptyFavoritesFolder() {
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.favoriteEntries(
+            listOf(entry("One", "https://example.com/1", "News")), emptySet()
+        ))
+    }
+
+    @Test
     fun refreshNotifiesBothRemovedAndCurrentGroups() {
         assertEquals(
             listOf("News", "Sports", "Music"),

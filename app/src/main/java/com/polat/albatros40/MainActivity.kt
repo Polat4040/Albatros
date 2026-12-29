@@ -1522,6 +1522,7 @@ class MainActivity : Activity() {
                 .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet())
                 .remove(KEY_LEGACY_FAVORITES)
                 .apply()
+            AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
         }
         val currentItem = mediaController?.currentMediaItem
         val currentUrl = currentItem?.localConfiguration?.uri?.toString()
@@ -1787,6 +1788,7 @@ class MainActivity : Activity() {
                         favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                             .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
+                        AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
                         renderEntries(searchInput.text.toString())
                         Toast.makeText(this, "Favoriler güncellendi.", Toast.LENGTH_SHORT).show()
                     }
@@ -1801,6 +1803,7 @@ class MainActivity : Activity() {
                         favoriteIds.clear()
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                             .putStringSet(KEY_FAVORITE_IDS, emptySet()).apply()
+                        AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
                         renderEntries(searchInput.text.toString())
                         Toast.makeText(this, "Favoriler temizlendi.", Toast.LENGTH_SHORT).show()
                     }
@@ -2023,6 +2026,7 @@ class MainActivity : Activity() {
                     }
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                         .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
+                    AndroidAutoPlaylistStore.notifyFavoritesUpdated(this@MainActivity)
                     renderEntries(searchInput.text.toString())
                     true
                 }

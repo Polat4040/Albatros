@@ -11,6 +11,9 @@ internal object AndroidAutoCatalogue {
     fun groupsToNotify(previous: Collection<String>, current: Collection<String>): List<String> =
         (previous + current).distinct()
 
+    fun favoriteEntries(entries: List<M3uEntry>, favoriteIds: Set<String>): List<M3uEntry> =
+        entries.filter { com.polat.albatros40.media.FavoriteChannelIdentity.isFavorite(favoriteIds, it) }
+
     /** Applies MediaLibrary pagination without overflowing or converting an invalid offset to Int. */
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
         val safePage = page.coerceAtLeast(0)
