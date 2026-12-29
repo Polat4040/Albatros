@@ -57,7 +57,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService))
             val children = when (parentId) {
                 ROOT_ID -> {
-                    val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
+                    val groups = AndroidAutoCatalogue.groupNames(entries)
                     buildList {
                         add(folderItem(ALL_CHANNELS_ID, "Tüm Kanallar"))
                         add(folderItem(RADIO_ID, "Radyo"))
@@ -68,17 +68,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 RADIO_ID -> entries.filter(AndroidAutoCategory::isRadioEntry).map(::channelItem)
                 else -> {
                     val group = decodeGroupId(parentId)
-                    if (group == null) emptyList() else entries.mapIndexedNotNull { index, entry ->
+                    if (group == null) emptyList() else entries.mapNotNull { entry ->
                         val entryGroup = entry.group?.takeIf(String::isNotBlank) ?: "Diğer"
                         if (entryGroup == group) channelItem(entry) else null
                     }
                 }
             }
-            val safePage = page.coerceAtLeast(0)
-            val start = if (pageSize > 0) safePage.toLong() * pageSize else 0L
-            val paged = if (pageSize > 0 && start < children.size) {
-                children.drop(start.toInt()).take(pageSize)
-            } else if (pageSize <= 0 && safePage == 0) children else emptyList()
+            val paged = AndroidAutoCatalogue.page(children, page, pageSize)
             return Futures.immediateFuture(
                 LibraryResult.ofItemList(ImmutableList.copyOf(paged), params)
             )
