@@ -4,6 +4,20 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
+- Latest verified workflow run: 52607534218 (run #275)
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52607534218
+- Head commit: d8ed04f101b0dd388bcb65f1e68ba864648bb39b
+- Commit: Remove duplicate Activity onDestroy override
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
+- Activity teardown removes pending retry/timer callbacks, cancels automatic retry, detaches the player listener, clears the PlayerView reference, and releases only the Activity's MediaController future. The playback service is intended to remain independent.
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18179589956
+- Artifact archive size: 5,735,991 bytes
+- Artifact archive SHA-256: 56f41f89b842e5eb26c14a9b816acb3c1a4fe859e9b2bd6129edff71a6074989
+- Artifact expires: 2027-01-28T20:31:27Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52607534218
+
+- Repository: Polat4040/Albatros
 - Branch: main
 - Latest verified workflow run: 52605965462 (run #268)
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52605965462
