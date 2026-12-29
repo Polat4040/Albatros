@@ -56,7 +56,7 @@ class MainActivity : Activity() {
     private var displayedEntries: List<M3uEntry> = emptyList()
     private var activePlaybackQueue: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
-    private val favoriteUrls = mutableSetOf<String>()
+    private val favoriteIds = mutableSetOf<String>()
     private val collapsedGroups = mutableSetOf<String>()
     private var favoritesOnly = false
     private var radioOnly = false
@@ -195,7 +195,7 @@ class MainActivity : Activity() {
             setOnClickListener {
                 favoritesOnly = !favoritesOnly
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                    .putBoolean(KEY_FAVORITES_ONLY, favoritesOnly).apply()
+                    .putBoolean(KEY_FAVORITE_IDS_ONLY, favoritesOnly).apply()
                 text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
                 renderEntries(searchInput.text.toString())
             }
@@ -570,9 +570,9 @@ class MainActivity : Activity() {
         setContentView(root)
         requestMediaNotificationPermission()
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-        favoriteUrls.addAll(preferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
+        favoriteIds.addAll(preferences.getStringSet(KEY_FAVORITE_IDS, emptySet()) ?: emptySet())
         collapsedGroups.addAll(preferences.getStringSet(KEY_COLLAPSED_GROUPS, emptySet()) ?: emptySet())
-        favoritesOnly = preferences.getBoolean(KEY_FAVORITES_ONLY, false)
+        favoritesOnly = preferences.getBoolean(KEY_FAVORITE_IDS_ONLY, false)
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
         hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
         selectedCategory = preferences.getString(KEY_SELECTED_CATEGORY, null)
@@ -1514,6 +1514,14 @@ class MainActivity : Activity() {
         allEntries = entries
         AndroidAutoPlaylistStore.save(this, entries)
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val legacyFavoriteUrls = preferences.getStringSet(KEY_LEGACY_FAVORITES, emptySet()) ?: emptySet()
+        if (legacyFavoriteUrls.isNotEmpty()) {
+            favoriteIds.addAll(FavoriteChannelIdentity.migrateLegacyUrls(entries, favoriteIds, legacyFavoriteUrls))
+            preferences.edit()
+                .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet())
+                .remove(KEY_LEGACY_FAVORITES)
+                .apply()
+        }
         val currentItem = mediaController?.currentMediaItem
         val currentUrl = currentItem?.localConfiguration?.uri?.toString()
         val currentTitle = currentItem?.mediaMetadata?.title?.toString()
@@ -1568,7 +1576,7 @@ class MainActivity : Activity() {
     }
 
     private fun exportFavorites() {
-        val favorites = allEntries.filter { it.url in favoriteUrls }
+        val favorites = allEntries.filter { isFavorite(it) }
         if (favorites.isEmpty()) {
             AlertDialog.Builder(this)
                 .setTitle("Favorileri dışa aktar")
@@ -1612,7 +1620,7 @@ class MainActivity : Activity() {
     }
 
     private fun writeFavoritesExport(uri: Uri) {
-        val favorites = allEntries.filter { it.url in favoriteUrls }
+        val favorites = allEntries.filter { isFavorite(it) }
         writePlaylistExport(uri, favorites, "favori kanal")
     }
 
@@ -1742,7 +1750,7 @@ class MainActivity : Activity() {
         val message = buildString {
             appendLine("Toplam kanal: ${allEntries.size}")
             appendLine("Kategori: $categoryCount")
-            appendLine("Favori: ${allEntries.count { it.url in favoriteUrls }}")
+            appendLine("Favori: ${allEntries.count { isFavorite(it) }}")
             appendLine("Radyo etiketi eşleşmesi: $radioCount")
             appendLine("Benzersiz yayın adresi: $uniqueStreams")
             if (duplicateCount > 0) appendLine("Tekrarlanan adres kaydı: $duplicateCount")
@@ -1756,7 +1764,7 @@ class MainActivity : Activity() {
     }
 
     private fun showFavoritesManager() {
-        val favorites = allEntries.filter { it.url in favoriteUrls }
+        val favorites = allEntries.filter { isFavorite(it) }
         if (favorites.isEmpty()) {
             AlertDialog.Builder(this)
                 .setTitle("Favoriler")
@@ -1775,9 +1783,9 @@ class MainActivity : Activity() {
                     .setMessage(entry.name)
                     .setNegativeButton("VAZGEÇ", null)
                     .setPositiveButton("ÇIKAR") { _, _ ->
-                        favoriteUrls.remove(entry.url)
+                        favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
+                            .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
                         renderEntries(searchInput.text.toString())
                         Toast.makeText(this, "Favoriler güncellendi.", Toast.LENGTH_SHORT).show()
                     }
@@ -1789,9 +1797,9 @@ class MainActivity : Activity() {
                     .setMessage("Bu işlem geri alınamaz.")
                     .setNegativeButton("İPTAL", null)
                     .setPositiveButton("TEMİZLE") { _, _ ->
-                        favoriteUrls.clear()
+                        favoriteIds.clear()
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putStringSet(KEY_FAVORITES, emptySet()).apply()
+                            .putStringSet(KEY_FAVORITE_IDS, emptySet()).apply()
                         renderEntries(searchInput.text.toString())
                         Toast.makeText(this, "Favoriler temizlendi.", Toast.LENGTH_SHORT).show()
                     }
@@ -1801,13 +1809,16 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun isFavorite(entry: M3uEntry): Boolean =
+        FavoriteChannelIdentity.isFavorite(favoriteIds, entry)
+
     private fun resetFilters() {
         favoritesOnly = false
         radioOnly = false
         hideDuplicateStreams = false
         selectedCategory = null
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-            .putBoolean(KEY_FAVORITES_ONLY, false)
+            .putBoolean(KEY_FAVORITE_IDS_ONLY, false)
             .putBoolean(KEY_RADIO_ONLY, false)
             .putBoolean(KEY_HIDE_DUPLICATES, false)
             .remove(KEY_SELECTED_CATEGORY)
@@ -1888,7 +1899,7 @@ class MainActivity : Activity() {
                 (it.group?.contains(normalizedQuery, ignoreCase = true) == true) ||
                 (it.tvgId?.contains(normalizedQuery, ignoreCase = true) == true)
         }
-        val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
+        val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { isFavorite(it) } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
         val radioFiltered = if (radioOnly) {
             uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry)
@@ -1984,7 +1995,7 @@ class MainActivity : Activity() {
                     setPadding(8, if (compactView) 1 else 5, 4, if (compactView) 1 else 5)
                 }
                 val label = TextView(this).apply {
-                    text = "${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
+                    text = "${if (isFavorite(entry)) "★" else "☆"}  ${index + 1}. ${entry.name}"
                     textSize = if (compactView) 13f else 15f
                     setTextColor(white)
                     maxLines = 2
@@ -2003,14 +2014,14 @@ class MainActivity : Activity() {
                 }
                 row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 row.setOnLongClickListener {
-                    if (favoriteUrls.add(entry.url)) {
+                    if (favoriteIds.add(M3uEntryIdentity.forEntry(entry))) {
                         Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
                     } else {
-                        favoriteUrls.remove(entry.url)
+                        favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
                         Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
                     }
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                        .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
+                        .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
                     renderEntries(searchInput.text.toString())
                     true
                 }
@@ -2045,8 +2056,9 @@ class MainActivity : Activity() {
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
         private const val KEY_LAST_CHANNEL_URL = "last_channel_url"
         private const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
-        private const val KEY_FAVORITES = "favorite_channel_urls"
-        private const val KEY_FAVORITES_ONLY = "favorites_only_filter"
+        private const val KEY_FAVORITE_IDS = "favorite_channel_ids"
+        private const val KEY_LEGACY_FAVORITES = "favorite_channel_urls"
+        private const val KEY_FAVORITE_IDS_ONLY = "favorites_only_filter"
         private const val KEY_RADIO_ONLY = "radio_only_filter"
         private const val KEY_HIDE_DUPLICATES = "hide_duplicate_streams"
         private const val KEY_SELECTED_CATEGORY = "selected_channel_category"
