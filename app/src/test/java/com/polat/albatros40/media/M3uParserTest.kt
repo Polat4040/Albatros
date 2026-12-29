@@ -58,4 +58,39 @@ class M3uParserTest {
         val playlist = "\uFEFF#EXTM3U\n#EXTINF:-1,One\nhttps://one.test/a\n#EXTINF:-1,Two\nhttps://two.test/b"
         assertEquals(listOf("One", "Two"), M3uParser.parse(playlist).map { it.name })
     }
+    @Test
+    fun resolvesRelativeStreamUrlsAgainstRemotePlaylistAddress() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Relative channel
+            ../streams/channel.m3u8
+            #EXTINF:-1,Absolute channel
+            https://cdn.example.test/live.m3u8
+        """.trimIndent()
+
+        val entries = M3uParser.parse(
+            playlist,
+            "https://provider.example.test/lists/region/channels.m3u"
+        )
+
+        assertEquals(
+            listOf(
+                "https://provider.example.test/lists/streams/channel.m3u8",
+                "https://cdn.example.test/live.m3u8"
+            ),
+            entries.map { it.url }
+        )
+    }
+
+    @Test
+    fun ignoresRelativeUrlsWithoutBaseAddress() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Relative channel
+            stream/channel.m3u8
+        """.trimIndent()
+
+        assertEquals(0, M3uParser.parse(playlist).size)
+    }
+
 }
