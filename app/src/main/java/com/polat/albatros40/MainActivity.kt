@@ -482,16 +482,16 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener {
-                val selectedUrl = selectedEntry?.url
-                val selectedRow = if (selectedUrl == null) null else
+                val selected = selectedEntry
+                val selectedRow = if (selected == null) null else
                     (0 until channelList.childCount)
                         .map { channelList.getChildAt(it) }
-                        .firstOrNull { it.tag == selectedUrl }
+                        .firstOrNull { it.tag == selected }
                 if (selectedRow != null) {
                     scroll.smoothScrollTo(0, selectedRow.top)
                     status.text = "Seçili kanal listede gösteriliyor."
                 } else {
-                    status.text = if (selectedUrl == null) {
+                    status.text = if (selected == null) {
                         "Önce bir kanal seç veya oynat."
                     } else {
                         "Seçili kanal mevcut filtrelerde görünmüyor. Filtreleri sıfırlayabilir veya kategoriyi açabilirsin."
