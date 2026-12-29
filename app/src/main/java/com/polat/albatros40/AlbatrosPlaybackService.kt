@@ -21,8 +21,8 @@ class AlbatrosPlaybackService : MediaSessionService() {
             // (for example, wired headphones are unplugged).
             setAudioAttributes(AudioAttributes.DEFAULT, true)
             setHandleAudioBecomingNoisy(true)
-            // Keep the CPU awake only while playback is active, including screen-off streaming.
-            setWakeMode(C.WAKE_MODE_LOCAL)
+            // Keep the CPU and Wi-Fi awake only while network playback is active, including screen-off streaming.
+            setWakeMode(C.WAKE_MODE_NETWORK)
         }
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer).build()
