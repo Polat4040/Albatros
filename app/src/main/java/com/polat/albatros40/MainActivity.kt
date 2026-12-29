@@ -444,8 +444,18 @@ class MainActivity : Activity() {
 
     private fun loadPlaylist(uri: Uri) {
         try {
-            val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
-                it.readText()
+            val content = contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8.name())
             } ?: error("Dosya okunamadı.")
 
             val entries = M3uParser.parse(content)
