@@ -141,7 +141,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val label = "${entry.group.orEmpty()} ${entry.name}"
         return label.contains("radyo", ignoreCase = true) ||
             label.contains("radio", ignoreCase = true) ||
-            Regex("""\\bFM\\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
+            Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
     }
 
     private fun folderMetadata(title: String): MediaMetadata = MediaMetadata.Builder()
