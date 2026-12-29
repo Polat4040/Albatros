@@ -4,15 +4,23 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
+- Workflow run: #357
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52632245010
+- Commit: 7b4f7aaddc7c67248e44ddafd715a42fb2bb45fb
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
+- App version: 1.1.3 (versionCode 14).
+- Playback resumption now resolves the last played channel using its saved stable media ID and stream URL, with a unique URL/title fallback for legacy records. Ambiguous or stale records are rejected rather than selecting the wrong channel. Resumption is handled only when Android/Media3 explicitly requests it; service creation alone does not trigger autoplay.
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18190024875
+- Artifact archive size: 5,747,940 bytes
+- Artifact archive SHA-256: `75dbd2221cb75454c20436225052ab61a8f99144534db164c005fe8e68285138`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52632245010
+
+## Previous verified build
 - Workflow run: #354
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52631323848
 - Commit: 38a4358f23e432ffa5e0ca9a94ce72bfb812d87a
-- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
 - App version: 1.1.2 (versionCode 13).
-- Automatic retry scheduling and retry-budget ownership are managed by the MediaSession playback service while it remains active. Retry delays are 2/5/10 seconds, with a maximum of three attempts and a reset after 30 seconds of stable playback.
-- Retry scheduling checks the persisted sleep-timer deadline before scheduling and again immediately before retrying; an expired timer stops playback instead.
-- Sleep timer enforcement is service-owned and uses the persisted absolute deadline.
-- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
 - Artifact ID: 18191755775
 - Artifact archive size: 5,746,836 bytes
 - Artifact archive SHA-256: `cd23eed4c68ba23e1cc2b2d303168bf31ca1df3413928c392c3cf566a02d9e83`
