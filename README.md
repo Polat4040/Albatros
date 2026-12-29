@@ -17,7 +17,7 @@ The artifact is a debug build, not a production-signed release. Android may requ
 
 - Import local M3U/M3U8 playlists with the Android document picker.
 - Import HTTP/HTTPS playlist URLs with redirect validation and an 8 MB size limit.
-- Browse channel groups, search channels, and filter favourites or radio-labelled entries.
+- Browse channel groups, search channels with relevance-ranked results, and filter favourites or radio-labelled entries.
 - Play supported streams through AndroidX Media3.
 - Use the playback queue with next/previous, shuffle, repeat, and stop controls.
 - Save favourites and shuffle/repeat preferences locally.
