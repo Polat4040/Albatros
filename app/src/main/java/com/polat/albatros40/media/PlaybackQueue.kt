@@ -35,6 +35,9 @@ internal object PlaybackQueue {
                 ?.let { return it }
             fallbackEntries.firstOrNull { it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId }
                 ?.let { return it }
+            // A supplied stable ID is authoritative. Never map a stale Android Auto item
+            // onto a different channel merely because its URL or title happens to match.
+            return null
         }
         if (!currentTitle.isNullOrBlank()) {
             queue.firstOrNull { it.url == currentUrl && it.name == currentTitle }
