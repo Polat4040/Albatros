@@ -23,8 +23,7 @@ internal object AndroidAutoPlaylistStore {
         context.sendBroadcast(Intent(ACTION_RECENTS_UPDATED).setPackage(context.packageName))
     }
 
-    fun save(context: Context, entries: List<M3uEntry>) {
-        runCatching {
+    fun save(context: Context, entries: List<M3uEntry>): Boolean = runCatching {
             val array = JSONArray()
             entries.forEach { entry ->
                 val attributes = JSONObject()
@@ -53,8 +52,8 @@ internal object AndroidAutoPlaylistStore {
             context.sendBroadcast(
                 Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName)
             )
-        }
-    }
+            true
+        }.getOrDefault(false)
 
     fun load(context: Context): List<M3uEntry> = runCatching {
         val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))

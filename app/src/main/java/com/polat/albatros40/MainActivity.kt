@@ -1453,7 +1453,13 @@ class MainActivity : Activity() {
 
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
-        AndroidAutoPlaylistStore.save(this, entries)
+        if (!AndroidAutoPlaylistStore.save(this, entries)) {
+            Toast.makeText(
+                this,
+                "Liste telefonda açıldı ancak Android Auto kataloğuna kaydedilemedi.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         val legacyFavoriteUrls = preferences.getStringSet(KEY_LEGACY_FAVORITES, emptySet()) ?: emptySet()
         if (legacyFavoriteUrls.isNotEmpty()) {
