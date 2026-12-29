@@ -40,3 +40,33 @@ Recommended route:
 ## Tooling limitation
 
 The current environment has Java but no JADX, Apktool, AAPT, or Android SDK command-line tools. The DEX header/class-definition tables can be inspected with a small parser, but full class decompilation and binary AndroidManifest decoding require the missing tools. No source-level port has been completed.
+
+## Additional module-level findings from exact DEX class-definition parsing
+
+The DEX class-definition tables were parsed directly (descriptor string table -> type table -> class_defs). This gives exact defined-class counts, unlike raw string matching.
+
+Albatros namespace breakdown (class definitions, including generated/synthetic/resource classes):
+- `ui/fragment`: 343
+- `media/lib`: 294
+- `ui/view`: 272
+- `media/service`: 256
+- `addon/web/yt`: 186
+- `addon/tv/xtream`: 156
+- `addon/tv/stalker`: 148
+- `addon`: 130
+- `addon/web`: 115
+- `ui/activity`: 109
+- `addon/podcast`: 105
+- `addon/tv/m3u`: 101
+- `media/engine`: 96
+- `addon/radio`: 71
+- `addon/tv`: 67
+- `ui/smarttop`: 65
+- `ui/voice`: 27
+- `engine/exoplayer`: 24
+- `engine/vlc`: 22
+- `vfs/m3u`: 21
+
+Mola Plus has 760 class definitions in `dev.akis.player`; their class names are heavily obfuscated (for example `A0`, `A1`, `A2`). This prevents reliable feature-to-class mapping from names alone. A full decompiler and resource/manifest analysis is needed.
+
+This package distribution shows Albatros has substantial identifiable add-on modules (M3U/Xtream/Stalker TV, radio, podcast, web/YouTube, voice, VLC/ExoPlayer). It is a useful candidate feature inventory, but does not establish that each feature can be transplanted independently or that it is currently working.
