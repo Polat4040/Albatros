@@ -4,32 +4,25 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #334
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52625982316
-- Commit: 178d844da9db278be031b292793447b4614b159e
+- Workflow run: #337
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52626860642
+- Commit: 1c6cac24920fdddac841ff85a29f127fc0b7c89f
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- Playlist import reliability: failed single-file and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after a successful import; restoring a saved file keeps its refresh pointer.
-- M3U parsing: regression coverage includes tab-separated EXTINF attributes.
+- App version: 1.0.5 (versionCode 6).
+- M3U URL validation: network stream URLs with ports outside 0–65535 and file URIs with explicit ports are rejected; regression tests cover the maximum valid port and invalid HTTP/RTSP/file URI ports.
+- Playlist import reliability: failed single-file and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after successful imports; restoring a saved file keeps its refresh pointer.
 - Android Auto: channel identity encoding uses length-prefixed fields before SHA-256 hashing to prevent separator collisions. Browsing, favourites, recents, radio, groups, and search use normalized category metadata.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18188692165
-- Artifact archive size: 5,744,874 bytes
-- Artifact archive SHA-256: `64333487d5f2f6f736acd61f534c67c3f8da6abc6c9cbe4ec1ac89681dae5444`.
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52625982316
-- App version: 1.0.4 (versionCode 5).
-
-
-## Next candidate build
-- App version: 1.0.5 (versionCode 6).
-- Includes additional M3U URL validation that rejects network stream URLs with ports outside 0–65535 and file URIs with explicit ports.
-- Regression tests cover the maximum valid port, out-of-range HTTP/RTSP ports, and file URI ports.
-- The change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+- Artifact ID: 18190220276
+- Artifact archive size: 5,744,891 bytes
+- Artifact archive SHA-256: `0c1b68481c9d49f36e9e6536277feecd25d619f7a4f868e73e0709c9e89170f6`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52626860642
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 
 ## Implemented foundation
-- M3U/M3U8 parser and parser unit tests.
+- M3U/M3U8 parser and parser unit tests, including malformed authority/port checks.
 - Import local playlists using Android document picker.
 - Import HTTP/HTTPS playlist URLs with response and 8 MB size checks.
 - Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets and HTTPS-to-HTTP downgrade redirects.
@@ -49,7 +42,9 @@ CI verifies compilation, configured unit tests, APK structure/checksum, and arti
 - Open direct HTTP/HTTPS M3U/M3U8 links through ACTION_VIEW; also accept content/file ACTION_VIEW URIs.
 - Combine multiple shared playlist files into one session-only playlist with a combined 8 MB size cap.
 - Accept playlist links shared as text and safely follow only HTTP/HTTPS redirects without HTTPS downgrade.
-- Optional foreground GPS speed warning for Android Auto/phone use, with notification/location permission checks, stale-reading rejection, and speed-accuracy filtering.
+- Optional foreground GPS speed warning for Android Auto/phone use, with user acknowledgement, notification/location permission checks, stale-reading rejection, and speed-accuracy filtering.
+- Favourites manager, recent-play history, playlist statistics, M3U export for all/favourites/visible channels, selected-channel sharing, sleep timer, duplicate filtering, sorting, compact view, and collapsible groups.
+- Android Auto browsable media-library catalogue with all channels, favourites, recent channels, radio, categories, pagination, and search.
 
 ## Known limitations
 - CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.

@@ -15,15 +15,18 @@ The artifact is a debug build, not a production-signed release. Android may requ
 
 ## Current functionality
 
-- Import local M3U/M3U8 playlists with the Android document picker.
-- Import HTTP/HTTPS playlist URLs with redirect validation and an 8 MB size limit.
-- Browse channel groups, search channels with relevance-ranked results, and filter favourites or radio-labelled entries.
-- Play supported streams through AndroidX Media3.
-- Use the playback queue with next/previous, shuffle, repeat, and stop controls.
-- Save favourites and shuffle/repeat preferences locally.
-- Remember the last playing channel and highlight it when the playlist is restored.
+- Import one or multiple local M3U/M3U8 playlists through Android's document picker or the Android share sheet.
+- Open direct HTTP/HTTPS playlist links and import shared playlist URLs, with redirect validation, HTTPS downgrade protection, and an 8 MB download limit.
+- Resolve relative, root-relative, and protocol-relative stream addresses against the final remote playlist URL.
+- Browse channel groups; search by channel name and metadata; filter favourites, radio channels, and duplicate streams; sort and use compact/grouped views.
+- Play supported streams through AndroidX Media3 with a shared media session, playback notification, and lock-screen/media controls.
+- Use next/previous, shuffle, repeat, manual retry, and bounded automatic reconnect attempts.
+- Save favourites, shuffle/repeat preferences, recent channels, and the last selected channel locally.
+- Export all, visible, or favourite channels as M3U; inspect playlist statistics and share selected channel information.
+- Set a sleep timer, or enable the optional GPS speed warning after accepting its responsibility notice.
+- Browse the active playlist, favourites, recents, radio, groups, and search results through the Android Auto media-library surface.
 
-The CI workflow runs parser unit tests, builds the debug APK, verifies its structure, and uploads the artifact. These checks do not replace installation and playback testing on a physical Android device.
+The CI workflow runs parser and application-logic unit tests, builds the debug APK, verifies its structure/checksum, and uploads the artifact. These checks do not replace installation and playback testing on a physical Android device. The optional GPS warning is a convenience feature, not a certified speedometer or a substitute for the vehicle's speed display.
 
 ## Xiaomi, Samsung, and Huawei background playback
 
