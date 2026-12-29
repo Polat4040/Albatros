@@ -1188,7 +1188,6 @@ class MainActivity : Activity() {
             return
         }
         status.text = "Açılıyor: ${entry.name}"
-        rememberRecentChannel(entry)
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
             .putString(KEY_LAST_CHANNEL_URL, entry.url)
             .putString(KEY_LAST_CHANNEL_NAME, entry.name)
