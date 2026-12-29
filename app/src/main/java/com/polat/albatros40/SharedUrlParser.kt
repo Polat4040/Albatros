@@ -18,7 +18,7 @@ import java.net.URI
     }
 
     private fun normalizeHttpUrl(raw: String): String? {
-        var value = raw.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+        var value = raw.trimEnd('.', ',', ';', ':', '!', '?')
         while (value.endsWith(")") && value.count { it == ')' } > value.count { it == '(' }) {
             value = value.dropLast(1)
         }
