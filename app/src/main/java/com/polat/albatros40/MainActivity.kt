@@ -417,6 +417,29 @@ class MainActivity : Activity() {
             setOnClickListener { resetFilters() }
         }
         root.addView(resetFiltersButton)
+        val jumpToSelectedButton = Button(this).apply {
+            text = "SEÇİLİ KANALA GİT"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener {
+                val selectedUrl = selectedEntry?.url
+                val selectedRow = if (selectedUrl == null) null else
+                    (0 until channelList.childCount)
+                        .map { channelList.getChildAt(it) }
+                        .firstOrNull { it.tag == selectedUrl }
+                if (selectedRow != null) {
+                    scroll.smoothScrollTo(0, selectedRow.top)
+                    status.text = "Seçili kanal listede gösteriliyor."
+                } else {
+                    status.text = if (selectedUrl == null) {
+                        "Önce bir kanal seç veya oynat."
+                    } else {
+                        "Seçili kanal mevcut filtrelerde görünmüyor. Filtreleri sıfırlayabilir veya kategoriyi açabilirsin."
+                    }
+                }
+            }
+        }
+        root.addView(jumpToSelectedButton)
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
