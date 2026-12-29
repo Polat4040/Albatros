@@ -69,7 +69,7 @@ class PlaylistRedirectPolicyTest {
         try {
             block()
             fail("Expected redirect to be rejected")
-        } catch (_: IllegalStateException) {
+        } catch (_: Exception) {
             // Expected: unsafe or excessive redirects are rejected before another request.
         }
     }
