@@ -5,30 +5,32 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52558398172
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52558398172
-- Head commit: 1ac1e94015adaebd600734c539d62366ec5f5b60
-- Result: success
+- Latest verified workflow run: 52560129643
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52560129643
+- Head commit: 2ca860bd2a47afe065f2774f0dc2b4d09b1a692e
+- Result: build, tests, APK verification, and artifact upload succeeded (workflow cleanup may still be finishing).
 - Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18159493222
-- Artifact archive size: 5,163,766 bytes
-- Artifact archive SHA-256: 4205cc9993efda66c74dd3a3d629ca2b6e541024fac1193bb53687b5d0e01439
-- Artifact expires: 2027-01-28T16:00:20Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52558398172
+- Artifact ID: 18160494553
+- Artifact archive size: 5,164,984 bytes
+- Artifact archive SHA-256: 7fc5a2f8f3cebb0d77cb0e911834db7fc68ef1e761d05ecefa7740fb3ea79e4a
+- Artifact expires: 2027-01-28T16:09:45Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52560129643
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
 - Import local playlists using Android document picker.
 - Import HTTP/HTTPS playlist URLs with response and 8 MB size checks.
-- Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets.
+- Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets and HTTPS-to-HTTP downgrade redirects.
 - Channel grouping, search, favourites, and radio-name/group filter.
 - Media3 playback through a MediaSessionService.
 - Queue metadata, next/previous media-session controls, shuffle and repeat.
 - Persist shuffle/repeat preferences and favourites locally.
+- Stop playback from the app UI.
+- Remember the last selected/playing channel; update the remembered channel as playback moves through the queue. The app highlights the remembered channel on next launch but does not auto-play it.
 
 ## Known limitations
-- The workflow verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
+- CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
 - No physical Android device test has been performed.
 - This is an independently developed Albatros40 foundation, not a feature-complete Mola Plus replacement.
 - Mola Plus YouTube, web browser, voice assistant, navigation/maps, EPG, provider authentication, subtitles/audio track selection, and other features are not yet ported.
