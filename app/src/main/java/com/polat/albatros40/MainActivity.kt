@@ -1445,7 +1445,7 @@ class MainActivity : Activity() {
         downloadPlaylist(savedUrl)
     }
 
-    private fun loadPlaylist(uri: Uri, rememberForRefresh: Boolean = false) {
+    private fun loadPlaylist(uri: Uri, rememberForRefresh: Boolean? = null) {
         val loadGeneration = ++playlistLoadGeneration
         status.text = "Dosya listesi okunuyor…"
 
@@ -1469,11 +1469,13 @@ class MainActivity : Activity() {
                 val entries = M3uParser.parse(content)
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
-                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
-                        if (rememberForRefresh) putString(KEY_LAST_PLAYLIST, uri.toString())
-                        else remove(KEY_LAST_PLAYLIST)
-                        remove(KEY_LAST_PLAYLIST_URL)
-                    }.apply()
+                    if (rememberForRefresh != null) {
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+                            if (rememberForRefresh) putString(KEY_LAST_PLAYLIST, uri.toString())
+                            else remove(KEY_LAST_PLAYLIST)
+                            remove(KEY_LAST_PLAYLIST_URL)
+                        }.apply()
+                    }
                     showEntries(entries)
                     status.text = if (entries.isEmpty()) {
                         "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
