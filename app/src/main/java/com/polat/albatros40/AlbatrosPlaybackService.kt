@@ -73,11 +73,22 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val index = mediaId.removePrefix(TRACK_PREFIX).toIntOrNull()
-            val entry = index?.let { AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService).getOrNull(it) }
-            val item = if (index != null && entry != null) channelItem(index, entry) else {
-                return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
-            }
+            val entries = AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            val item = when {
+                mediaId == ROOT_ID -> folderItem(ROOT_ID, "Albatros40")
+                mediaId == ALL_CHANNELS_ID -> folderItem(ALL_CHANNELS_ID, "Tüm Kanallar")
+                mediaId.startsWith(GROUP_PREFIX) -> {
+                    val group = decodeGroupId(mediaId)
+                    if (group == null) null else folderItem(mediaId, group)
+                }
+                mediaId.startsWith(TRACK_PREFIX) -> {
+                    val index = mediaId.removePrefix(TRACK_PREFIX).toIntOrNull()
+                    index?.let { entries.getOrNull(it)?.let { entry -> channelItem(index, entry) } }
+                }
+                else -> null
+            } ?: return Futures.immediateFuture(
+                LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            )
             return Futures.immediateFuture(LibraryResult.ofItem(item, null))
         }
     }
