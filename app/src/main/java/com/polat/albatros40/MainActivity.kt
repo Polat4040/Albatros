@@ -1292,14 +1292,28 @@ class MainActivity : Activity() {
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
         AndroidAutoPlaylistStore.save(this, entries)
-        val lastUrl = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getString(KEY_LAST_CHANNEL_URL, null)
-        selectedEntry = entries.firstOrNull { it.url == lastUrl }
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val currentItem = mediaController?.currentMediaItem
+        val currentUrl = currentItem?.localConfiguration?.uri?.toString()
+        val currentTitle = currentItem?.mediaMetadata?.title?.toString()
+        val rememberedUrl = preferences.getString(KEY_LAST_CHANNEL_URL, null)
+        val rememberedName = preferences.getString(KEY_LAST_CHANNEL_NAME, null)
+        selectedEntry = PlaylistRefreshSelection.resolve(
+            entries, currentUrl, currentTitle, rememberedUrl, rememberedName
+        )
         searchInput.text.clear()
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         searchInput.parent?.let { (it as? LinearLayout)?.getChildAt(1)?.visibility = View.GONE }
         renderEntries("")
-        selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
+        if (selectedEntry != null) {
+            status.text = if (!currentUrl.isNullOrBlank()) {
+                "Liste yenilendi; oynatılan kanal korundu: ${selectedEntry?.name}."
+            } else {
+                "Son kanal hatırlandı: ${selectedEntry?.name}. Devam etmek için kanala dokun."
+            }
+        } else if (!currentUrl.isNullOrBlank()) {
+            status.text = "Liste yenilendi. Oynatılan kanal yeni listede yok; mevcut yayın kesilmeden devam ediyor."
+        }
     }
 
     private fun rememberRecentChannel(entry: M3uEntry) {
