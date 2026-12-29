@@ -16,6 +16,19 @@ class PlaybackQueueTest {
     )
 
     @Test
+    fun resolvesRecentChannelByTitleWhenSeveralChannelsShareAStreamUrl() {
+        val first = entry("News HD", "https://example.test/live")
+        val second = entry("News SD", "https://example.test/live")
+        assertEquals(second, PlaybackQueue.resolveRecentEntry(listOf(first, second), second.url, second.name))
+    }
+
+    @Test
+    fun fallsBackToStreamUrlWhenRecentTitleHasChanged() {
+        val current = entry("Renamed channel", "https://example.test/live")
+        assertEquals(current, PlaybackQueue.resolveRecentEntry(listOf(current), current.url, "Old name"))
+    }
+
+    @Test
     fun usesFullPlaylistWhenSelectedRecentChannelIsHiddenByCurrentFilters() {
         val visible = entry("Visible favorite", "https://example.test/favorite")
         val recent = entry("Recent channel", "https://example.test/recent")
