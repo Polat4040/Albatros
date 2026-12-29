@@ -54,8 +54,10 @@ class MainActivity : Activity() {
     private var favoritesOnly = false
     private var radioOnly = false
     private var hideDuplicateStreams = false
+    private var selectedCategory: String? = null
     private lateinit var favoritesButton: Button
     private lateinit var duplicatesButton: Button
+    private lateinit var categoryButton: Button
     private lateinit var radioButton: Button
     private lateinit var shuffleButton: Button
     private lateinit var repeatButton: Button
@@ -185,6 +187,13 @@ class MainActivity : Activity() {
                 text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
                 renderEntries(searchInput.text.toString())
             }
+        }
+
+        categoryButton = Button(this).apply {
+            text = "KATEGORİ: TÜMÜ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener { showCategoryFilter() }
         }
 
         duplicatesButton = Button(this).apply {
@@ -395,6 +404,7 @@ class MainActivity : Activity() {
         }
         root.addView(playlistInfoButton)
         root.addView(radioButton)
+        root.addView(categoryButton)
         root.addView(duplicatesButton)
         root.addView(sortButton)
         root.addView(viewButton)
@@ -420,9 +430,11 @@ class MainActivity : Activity() {
         favoritesOnly = preferences.getBoolean(KEY_FAVORITES_ONLY, false)
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
         hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
+        selectedCategory = preferences.getString(KEY_SELECTED_CATEGORY, null)
         favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
         radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
         updateDuplicatesButtonLabel()
+        updateCategoryButtonLabel()
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
         repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
         alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
@@ -1061,6 +1073,35 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showCategoryFilter() {
+        val categories = allEntries
+            .map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
+            .distinct()
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+        val options = listOf("Tüm kategoriler") + categories
+        val selectedIndex = selectedCategory?.let { selected ->
+            categories.indexOfFirst { it.equals(selected, ignoreCase = true) }.let { if (it >= 0) it + 1 else 0 }
+        } ?: 0
+        AlertDialog.Builder(this)
+            .setTitle("Kategori filtresi")
+            .setSingleChoiceItems(options.toTypedArray(), selectedIndex) { dialog, which ->
+                selectedCategory = if (which == 0) null else categories[which - 1]
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+                    if (selectedCategory == null) remove(KEY_SELECTED_CATEGORY)
+                    else putString(KEY_SELECTED_CATEGORY, selectedCategory)
+                }.apply()
+                updateCategoryButtonLabel()
+                renderEntries(searchInput.text.toString())
+                dialog.dismiss()
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
+    }
+
+    private fun updateCategoryButtonLabel() {
+        categoryButton.text = selectedCategory?.let { "KATEGORİ: $it" } ?: "KATEGORİ: TÜMÜ"
+    }
+
     private fun updateDuplicatesButtonLabel() {
         duplicatesButton.text = if (hideDuplicateStreams) "TEKRARLAR: GİZLİ" else "TEKRARLAR: GÖSTER"
     }
@@ -1101,13 +1142,16 @@ class MainActivity : Activity() {
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
-        val filteredEntries = if (radioOnly) uniqueFiltered.filter { entry ->
+        val radioFiltered = if (radioOnly) uniqueFiltered.filter { entry ->
             val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
             radioLabel.contains("radyo", ignoreCase = true) ||
                 radioLabel.contains("radio", ignoreCase = true) ||
                 Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
         } else uniqueFiltered
-        val entries = if (alphabeticalSort) filteredEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else filteredEntries
+        val categoryFiltered = selectedCategory?.let { category ->
+            radioFiltered.filter { (it.group?.takeIf(String::isNotBlank) ?: "Diğer").equals(category, ignoreCase = true) }
+        } ?: radioFiltered
+        val entries = if (alphabeticalSort) categoryFiltered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else categoryFiltered
         displayedEntries = entries
         updateGroupsButtonLabel()
         val categoryCount = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
@@ -1123,6 +1167,7 @@ class MainActivity : Activity() {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
                     text = when {
+                        selectedCategory != null -> "Seçili kategoride eşleşen kanal bulunamadı."
                         radioOnly -> "Bu listede radyo adı veya kategorisiyle eşleşen kanal bulunamadı."
                         favoritesOnly -> "Henüz favori kanal eklenmemiş."
                         else -> "Aramayla eşleşen kanal bulunamadı."
@@ -1253,6 +1298,7 @@ class MainActivity : Activity() {
         private const val KEY_FAVORITES_ONLY = "favorites_only_filter"
         private const val KEY_RADIO_ONLY = "radio_only_filter"
         private const val KEY_HIDE_DUPLICATES = "hide_duplicate_streams"
+        private const val KEY_SELECTED_CATEGORY = "selected_channel_category"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
