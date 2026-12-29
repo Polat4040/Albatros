@@ -145,6 +145,36 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun recentHistoryKeepsDifferentChannelsThatShareOneStreamUrl() {
+        val news = entry("News", "https://example.com/shared", "News")
+        val sports = entry("Sports", "https://example.com/shared", "Sports")
+        val history = listOf(
+            RecentChannel(sports.url, sports.name, sports.group, sports.tvgId),
+            RecentChannel(news.url, news.name, news.group, news.tvgId)
+        )
+
+        assertEquals(
+            listOf(sports, news),
+            AndroidAutoCatalogue.recentEntries(listOf(news, sports), history)
+        )
+    }
+
+    @Test
+    fun prependingOneChannelDoesNotEraseAnotherChannelOnTheSameStreamUrl() {
+        val news = entry("News", "https://example.com/shared", "News")
+        val sports = entry("Sports", "https://example.com/shared", "Sports")
+        val history = listOf(RecentChannel(news.url, news.name, news.group, news.tvgId))
+
+        assertEquals(
+            listOf(
+                RecentChannel(sports.url, sports.name, sports.group, sports.tvgId),
+                RecentChannel(news.url, news.name, news.group, news.tvgId)
+            ),
+            AndroidAutoCatalogue.prependRecent(history, sports)
+        )
+    }
+
+    @Test
     fun searchMatchesChannelNameGroupAndTvgIdWithoutCaseSensitivity() {
         val news = entry("World News HD", "https://example.com/news", "Documentary")
             .copy(tvgId = "world.news")
