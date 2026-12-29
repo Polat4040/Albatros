@@ -576,7 +576,7 @@ class MainActivity : Activity() {
                                 when (playbackState) {
                                     Player.STATE_BUFFERING -> status.text = "Yayın yükleniyor…"
                                     Player.STATE_READY -> {
-                                        cancelAutomaticRetry(resetAttempts = true)
+                                        cancelAutomaticRetry()
                                         if (controller.playWhenReady && !controller.isPlaying) {
                                             status.text = "Yayın hazır; oynatma başlatılıyor…"
                                         }
