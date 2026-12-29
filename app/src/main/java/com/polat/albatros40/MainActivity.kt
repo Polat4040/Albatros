@@ -547,8 +547,8 @@ class MainActivity : Activity() {
         root.addView(backgroundPlaybackHelpButton)
         root.addView(radioButton)
         root.addView(categoryButton)
-        root.addView(duplicatesButton)
-        root.addView(sortButton)        root.addView(viewButton)
+        root.addView(duplicatesButton)        root.addView(sortButton)
+        root.addView(viewButton)
         root.addView(groupsButton)
         root.addView(speedLimitButton)
         root.addView(sleepTimerButton)
@@ -1097,8 +1097,7 @@ class MainActivity : Activity() {
                 if (which == options.lastIndex) {
                     sleepTimerDeadlineMs = 0L
                     sleepTimerExpiredPending = false
-                    cancelAutomaticRetry(resetAttempts = true)
-                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+                    cancelAutomaticRetry(resetAttempts = true)                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                     mainHandler.removeCallbacks(sleepTimerTick)
                     sleepTimerButton.text = "UYKU ZAMANLAYICI"
                     status.text = "Uyku zamanlayıcısı kapatıldı."
@@ -1117,7 +1116,8 @@ class MainActivity : Activity() {
     private fun refreshSleepTimer() {
         mainHandler.removeCallbacks(sleepTimerTick)
         sleepTimerDeadlineMs = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)        if (sleepTimerDeadlineMs > 0L) mainHandler.post(sleepTimerTick)
+            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
+        if (sleepTimerDeadlineMs > 0L) mainHandler.post(sleepTimerTick)
         else sleepTimerButton.text = "UYKU ZAMANLAYICI"
     }
 
@@ -1647,8 +1647,7 @@ class MainActivity : Activity() {
         val details = buildString {
             appendLine("Kanal: ${entry.name}")
             appendLine("Kategori: ${entry.group ?: "Belirtilmemiş"}")
-            appendLine("TVG kimliği: ${entry.tvgId ?: "Belirtilmemiş"}")
-            appendLine("Yayın adresi:")
+            appendLine("TVG kimliği: ${entry.tvgId ?: "Belirtilmemiş"}")            appendLine("Yayın adresi:")
             append(entry.url)
         }
         AlertDialog.Builder(this)
@@ -1666,7 +1665,8 @@ class MainActivity : Activity() {
                     putExtra(Intent.EXTRA_TEXT, details)
                 }
                 startActivity(Intent.createChooser(shareIntent, "Kanal bilgisini paylaş"))
-            }            .setNegativeButton("KAPAT", null)
+            }
+            .setNegativeButton("KAPAT", null)
             .show()
     }
 
