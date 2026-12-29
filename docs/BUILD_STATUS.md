@@ -4,6 +4,22 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
+- Latest verified workflow run: 52610544333 (run #282)
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52610544333
+- Head commit: a0b773d7534fc220ac85b65392aba50b950d6976
+- Commit: Test Android Auto catalogue pagination
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
+- Android Auto catalogue pagination is delegated to a pure helper with bounds and overflow handling; tests cover normal pages, negative page values, non-positive page size, out-of-range pages, and very large offsets.
+- The playback service now uses the shared catalogue group-normalization helper.
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18183170698
+- Artifact archive size: 5,736,000 bytes
+- Artifact archive SHA-256: 2f2c710ae0d7e55d8e0a6eae97029571e600e1cf62fec540f8cbb586b2d379a9
+- Artifact expires: 2027-01-28T20:48:18Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52610544333
+
+## Latest verified build
+- Repository: Polat4040/Albatros
 - Latest verified workflow run: 52607534218 (run #275)
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52607534218
 - Head commit: d8ed04f101b0dd388bcb65f1e68ba864648bb39b
