@@ -1001,6 +1001,13 @@ class MainActivity : Activity() {
             status.text = "Oynatıcı hazırlanıyor: ${entry.name}"
             return
         }
+        // Keep navigation within the active search/favorites/radio results.
+        val queue = PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
+        val startIndex = PlaybackQueue.findStartIndex(queue, entry)
+        if (startIndex == null) {
+            status.text = "Seçilen kanal artık listede yok. Listeyi yenileyip tekrar dene."
+            return
+        }
         status.text = "Açılıyor: ${entry.name}"
         rememberRecentChannel(entry)
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -1008,13 +1015,6 @@ class MainActivity : Activity() {
             .putString(KEY_LAST_CHANNEL_NAME, entry.name)
             .apply()
         try {
-            // Keep navigation within the active search/favorites/radio results.
-            val queue = PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
-            val startIndex = PlaybackQueue.findStartIndex(queue, entry)
-            if (startIndex == null) {
-                status.text = "Seçilen kanal artık listede yok. Listeyi yenileyip tekrar dene."
-                return
-            }
             activePlaybackQueue = queue
             val mediaItems = queue.map { channel ->
                 val metadata = MediaMetadata.Builder()
