@@ -1,5 +1,6 @@
 package com.polat.albatros40
 
+import androidx.media3.common.AudioAttributes
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -14,7 +15,12 @@ class AlbatrosPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val exoPlayer = ExoPlayer.Builder(this).build()
+        val exoPlayer = ExoPlayer.Builder(this).build().apply {
+            // Respect other apps' audio and pause if audio output becomes noisy
+            // (for example, wired headphones are unplugged).
+            setAudioAttributes(AudioAttributes.DEFAULT, true)
+            setHandleAudioBecomingNoisy(true)
+        }
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer).build()
     }
