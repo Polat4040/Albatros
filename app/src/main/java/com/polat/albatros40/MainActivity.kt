@@ -1544,7 +1544,7 @@ class MainActivity : Activity() {
         updated.put(org.json.JSONObject().put("url", entry.url).put("name", entry.name))
         for (index in 0 until recent.length()) {
             val item = recent.optJSONObject(index) ?: continue
-            if (item.optString("url") == entry.url) continue
+            if (PlaybackQueue.isSameRecentEntry(item.optString("url"), item.optString("name"), entry.url, entry.name)) continue
             if (updated.length() >= MAX_RECENT_CHANNELS) break
             updated.put(item)
         }
