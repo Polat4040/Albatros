@@ -943,6 +943,24 @@ class MainActivity : Activity() {
                                 status.text = "Yayın hatası: ${error.errorCodeName}."
                                 scheduleAutomaticRetry()
                             }
+                            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                                shuffleEnabled = shuffleModeEnabled
+                                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_SHUFFLE, shuffleEnabled)
+                                    .apply()
+                                shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+                            }
+                            override fun onRepeatModeChanged(repeatMode: Int) {
+                                repeatEnabled = repeatMode != Player.REPEAT_MODE_OFF
+                                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_REPEAT, repeatEnabled)
+                                    .apply()
+                                repeatButton.text = when (repeatMode) {
+                                    Player.REPEAT_MODE_ALL -> "TEKRAR: TÜM LİSTE"
+                                    Player.REPEAT_MODE_ONE -> "TEKRAR: TEK KANAL"
+                                    else -> "TEKRAR: KAPALI"
+                                }
+                            }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
                                 mainHandler.removeCallbacks(stablePlaybackRetryReset)
