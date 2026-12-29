@@ -109,6 +109,39 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun exactMediaIdWinsWhenUrlAndTitleAreNotEnoughToDistinguishEntries() {
+        val sameUrlAndTitleDifferentGroup = M3uEntry(
+            name = "News",
+            url = "https://example.test/live",
+            durationSeconds = null,
+            group = "Sports",
+            tvgId = null,
+            logoUrl = null,
+            attributes = emptyMap()
+        )
+        val target = M3uEntry(
+            name = "News",
+            url = "https://example.test/live",
+            durationSeconds = null,
+            group = "World",
+            tvgId = null,
+            logoUrl = null,
+            attributes = emptyMap()
+        )
+        assertEquals(
+            target,
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(sameUrlAndTitleDifferentGroup, target),
+                emptyList(),
+                0,
+                target.url,
+                target.name,
+                M3uEntryIdentity.forEntry(target)
+            )
+        )
+    }
+
+    @Test
     fun fallsBackToLoadedPlaylistWhenTheServiceQueueIsUnavailable() {
         val fallback = entry("Restored channel", "https://example.test/live")
         assertEquals(
