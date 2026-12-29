@@ -48,14 +48,15 @@ internal object AndroidAutoCatalogue {
         val normalized = query.trim()
         if (normalized.isEmpty()) return emptyList()
         return entries.mapNotNull { entry ->
+            val group = groupName(entry)
             val rank = when {
                 entry.name.equals(normalized, ignoreCase = true) -> 0
                 entry.tvgId?.equals(normalized, ignoreCase = true) == true -> 1
-                entry.group?.equals(normalized, ignoreCase = true) == true -> 2
+                group.equals(normalized, ignoreCase = true) -> 2
                 entry.name.startsWith(normalized, ignoreCase = true) -> 3
                 entry.name.contains(normalized, ignoreCase = true) -> 4
-                entry.group?.startsWith(normalized, ignoreCase = true) == true -> 5
-                entry.group?.contains(normalized, ignoreCase = true) == true -> 6
+                group.startsWith(normalized, ignoreCase = true) -> 5
+                group.contains(normalized, ignoreCase = true) -> 6
                 entry.tvgId?.startsWith(normalized, ignoreCase = true) == true -> 7
                 entry.tvgId?.contains(normalized, ignoreCase = true) == true -> 8
                 else -> return@mapNotNull null

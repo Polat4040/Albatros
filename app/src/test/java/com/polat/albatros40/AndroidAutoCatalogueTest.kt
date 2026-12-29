@@ -151,6 +151,17 @@ class AndroidAutoCatalogueTest {
 
 
     @Test
+    fun searchUsesNormalizedVisibleGroupNames() {
+        val padded = entry("Channel One", "https://example.com/1", " News ")
+        val missing = entry("Channel Two", "https://example.com/2", "   ")
+        val entries = listOf(padded, missing)
+
+        assertEquals(listOf(padded), AndroidAutoCatalogue.searchEntries(entries, "News"))
+        assertEquals(listOf(missing), AndroidAutoCatalogue.searchEntries(entries, "Diğer"))
+        assertEquals(listOf(padded), AndroidAutoCatalogue.searchEntries(entries, "  New"))
+    }
+
+    @Test
     fun searchPrioritizesExactAndNameMatchesBeforeGroupAndTvgIdMatches() {
         val byId = entry("Other", "https://example.com/id", "Misc").copy(tvgId = "news.id")
         val byGroup = entry("Other two", "https://example.com/group", "News HD")
