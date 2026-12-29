@@ -125,4 +125,35 @@ class M3uParserTest {
         assertEquals(0, M3uParser.parse(playlist).size)
     }
 
+    @Test
+    fun preservesCommasInsideQuotedAttributesAndEscapedQuotes() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="News, World" tvg-name="A \\"quoted\\" channel",Channel, HD
+            https://example.test/news.m3u8
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+
+        assertEquals("Channel, HD", entry.name)
+        assertEquals("News, World", entry.group)
+        assertEquals("A \\"quoted\\" channel", entry.attributes["tvg-name"])
+    }
+
+    @Test
+    fun extGroupAppliesToOneEntryAndDoesNotLeakToTheNext() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="Original",First
+            #EXTGRP:Override
+            https://example.test/first
+            #EXTINF:-1 group-title="Second",Second
+            https://example.test/second
+        """.trimIndent()
+
+        val entries = M3uParser.parse(playlist)
+
+        assertEquals(listOf("Override", "Second"), entries.map { it.group })
+    }
+
 }
