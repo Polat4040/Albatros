@@ -411,7 +411,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         val history = (0 until stored.length()).mapNotNull { index ->
             val item = stored.optJSONObject(index) ?: return@mapNotNull null
-            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
             RecentChannel(
                 url = url,
                 name = item.optString("name").takeIf { it.isNotBlank() && it != "null" },
@@ -450,7 +450,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         val recent = (0 until json.length()).mapNotNull { index ->
             val item = json.optJSONObject(index) ?: return@mapNotNull null
-            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
             RecentChannel(
                 url = url,
                 name = item.optString("name").takeIf { it.isNotBlank() && it != "null" },

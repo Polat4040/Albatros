@@ -1655,7 +1655,7 @@ class MainActivity : Activity() {
         }
         val entries = (0 until recent.length()).mapNotNull { index ->
             val item = recent.optJSONObject(index) ?: return@mapNotNull null
-            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
             val name = item.optString("name").ifBlank { url }
             val group = item.optString("group").takeIf { it.isNotBlank() && it != "null" }
             val tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
