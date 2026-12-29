@@ -5,17 +5,17 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52580847207
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52580847207
-- Head commit: 6de3cb3a15195120e43a6f79d18950555c6d4fd9
+- Latest verified workflow run: 52584093436
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52584093436
+- Head commit: 509119cf917e8ca1fe7e6c279dfde191a18990c8
 - Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- The latest change validates shared HTTP/HTTPS playlist URLs, skips malformed candidates, strips trailing punctuation while preserving balanced URL delimiters, and adds regression tests.
+- The latest change guards late MediaController callbacks after Activity teardown. App version is 1.0.1 (versionCode 2).
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18171255083
-- Artifact archive size: 5,706,894 bytes
-- Artifact archive SHA-256: 7427bb87aed63422af6d178ba777527f3ded767243622152ad34ea30761996a0
-- Artifact expires: 2027-01-28T18:01:51Z
+- Artifact ID: 18169399738
+- Artifact archive size: 5,708,068 bytes
+- Artifact archive SHA-256: 67320df9a10f5e298402d995c29eec930e858dd92fc5c162a7bb9359d286746a0
+- Artifact expires: 2027-01-28T18:19:47Z
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52580847207
 
 ## Implemented foundation
