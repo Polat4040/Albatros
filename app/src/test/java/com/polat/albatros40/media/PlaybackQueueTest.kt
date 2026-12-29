@@ -93,6 +93,30 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun staleMediaIdDoesNotFallBackToAnotherChannelWithMatchingUrlAndTitle() {
+        val replacement = entry("News", "https://example.test/live")
+        val removed = M3uEntry(
+            name = "News",
+            url = replacement.url,
+            durationSeconds = null,
+            group = "Removed group",
+            tvgId = null,
+            logoUrl = null,
+            attributes = emptyMap()
+        )
+        assertNull(
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(replacement),
+                emptyList(),
+                0,
+                replacement.url,
+                replacement.name,
+                M3uEntryIdentity.forEntry(removed)
+            )
+        )
+    }
+
+    @Test
     fun titleMatchTakesPriorityOverStaleQueueIndexForDuplicateUrl() {
         val staleIndex = entry("First channel", "https://example.test/live")
         val current = entry("Second channel", "https://example.test/live")
