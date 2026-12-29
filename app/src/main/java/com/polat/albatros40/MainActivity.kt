@@ -330,6 +330,13 @@ class MainActivity : Activity() {
             setOnClickListener { showFavoritesManager() }
         }
         root.addView(manageFavoritesButton)
+        val recentButton = Button(this).apply {
+            text = "SON ÇALINANLAR"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { showRecentChannels() }
+        }
+        root.addView(recentButton)
         val playlistInfoButton = Button(this).apply {
             text = "LİSTE BİLGİSİ"
             setTextColor(white)
@@ -415,6 +422,7 @@ class MainActivity : Activity() {
                                     ?: allEntries.firstOrNull { it.url == currentUrl }
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
+                                    rememberRecentChannel(currentEntry)
                                     updateSelectedRowHighlight()
                                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                                         .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
@@ -518,6 +526,7 @@ class MainActivity : Activity() {
             return
         }
         status.text = "Açılıyor: ${entry.name}"
+        rememberRecentChannel(entry)
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
             .putString(KEY_LAST_CHANNEL_URL, entry.url)
             .putString(KEY_LAST_CHANNEL_NAME, entry.name)
@@ -791,6 +800,62 @@ class MainActivity : Activity() {
         selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
     }
 
+    private fun rememberRecentChannel(entry: M3uEntry) {
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val recent = org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
+        val updated = org.json.JSONArray()
+        updated.put(org.json.JSONObject().put("url", entry.url).put("name", entry.name))
+        for (index in 0 until recent.length()) {
+            val item = recent.optJSONObject(index) ?: continue
+            if (item.optString("url") == entry.url) continue
+            if (updated.length() >= MAX_RECENT_CHANNELS) break
+            updated.put(item)
+        }
+        preferences.edit().putString(KEY_RECENT_CHANNELS, updated.toString()).apply()
+    }
+
+    private fun showRecentChannels() {
+        val raw = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getString(KEY_RECENT_CHANNELS, "[]") ?: "[]"
+        val recent = runCatching { org.json.JSONArray(raw) }.getOrElse { org.json.JSONArray() }
+        if (recent.length() == 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Son çalınanlar")
+                .setMessage("Henüz çalınmış kanal yok.")
+                .setPositiveButton("TAMAM", null)
+                .show()
+            return
+        }
+        val entries = (0 until recent.length()).mapNotNull { index ->
+            val item = recent.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val name = item.optString("name").ifBlank { url }
+            M3uEntry(name, url, null, null, null, null, emptyMap())
+        }
+        if (entries.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Son çalınanlar")
+            .setItems(entries.map { it.name }.toTypedArray()) { _, which ->
+                val recentEntry = entries[which]
+                val playlistEntry = allEntries.firstOrNull { it.url == recentEntry.url }
+                if (playlistEntry != null) {
+                    selectedEntry = playlistEntry
+                    playEntry(playlistEntry)
+                    updateSelectedRowHighlight()
+                } else {
+                    status.text = "Bu kanal mevcut listede yok. Yeniden açmak için ilgili listeyi yükle."
+                    Toast.makeText(this, recentEntry.name, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNeutralButton("GEÇMİŞİ TEMİZLE") { _, _ ->
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .remove(KEY_RECENT_CHANNELS).apply()
+                Toast.makeText(this, "Son çalınanlar temizlendi.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
+    }
+
     private fun showPlaylistInfo() {
         if (allEntries.isEmpty()) {
             AlertDialog.Builder(this)
@@ -1052,6 +1117,8 @@ class MainActivity : Activity() {
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
         private const val KEY_COMPACT_VIEW = "compact_channel_view"
         private const val KEY_COLLAPSED_GROUPS = "collapsed_channel_groups"
+        private const val KEY_RECENT_CHANNELS = "recent_played_channels"
+        private const val MAX_RECENT_CHANNELS = 20
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
     }
