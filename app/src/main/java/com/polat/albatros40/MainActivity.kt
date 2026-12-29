@@ -735,6 +735,9 @@ class MainActivity : Activity() {
                     } ?: error("Paylaşılan dosyalardan biri okunamadı.")
                     combinedEntries += M3uParser.parse(content)
                 }
+                if (combinedEntries.isEmpty()) {
+                    error("Paylaşılan dosyalarda okunabilir M3U kanalı bulunamadı.")
+                }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     // Clear the previous refresh source only after every shared file was read successfully.
@@ -743,11 +746,7 @@ class MainActivity : Activity() {
                         .remove(KEY_LAST_PLAYLIST_URL)
                         .apply()
                     showEntries(combinedEntries)
-                    status.text = if (combinedEntries.isEmpty()) {
-                        "Paylaşılan dosyalarda okunabilir M3U kanalı bulunamadı."
-                    } else {
-                        "${uris.size} dosyadan ${combinedEntries.size} kanal birleştirildi. Bu birleşik liste oturum boyunca kullanılacak."
-                    }
+                    status.text = "${uris.size} dosyadan ${combinedEntries.size} kanal birleştirildi. Bu birleşik liste oturum boyunca kullanılacak."
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -1358,6 +1357,9 @@ class MainActivity : Activity() {
                 }
 
                 val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8), currentUrl.toExternalForm())
+                if (entries.isEmpty()) {
+                    error("Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı; mevcut liste korundu.")
+                }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     showEntries(entries)
@@ -1365,11 +1367,7 @@ class MainActivity : Activity() {
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                             .putString(KEY_LAST_PLAYLIST_URL, address).remove(KEY_LAST_PLAYLIST).apply()
                     }
-                    status.text = if (entries.isEmpty()) {
-                        "Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı."
-                    } else {
-                        "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
-                    }
+                    status.text = "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -1467,6 +1465,9 @@ class MainActivity : Activity() {
                 } ?: error("Dosya okunamadı.")
 
                 val entries = M3uParser.parse(content)
+                if (entries.isEmpty()) {
+                    error("Dosyada okunabilir M3U kanal kaydı bulunamadı.")
+                }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     if (rememberForRefresh != null) {

@@ -18,6 +18,13 @@ Last verified: 2026-12-29
 - Artifact archive SHA-256: `0c1b68481c9d49f36e9e6536277feecd25d619f7a4f868e73e0709c9e89170f6`
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52626860642
 
+
+## Next candidate build
+- App version: 1.0.6 (versionCode 7).
+- Empty or unreadable local, remote, and multi-file imports no longer replace the currently displayed playlist or clear its saved refresh source.
+- A shared multi-file import only replaces the current list after at least one valid channel has been parsed across the selected files.
+- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 
