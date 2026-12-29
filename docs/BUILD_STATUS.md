@@ -4,52 +4,22 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Latest verified workflow run: 52610544333 (run #282)
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52610544333
-- Head commit: a0b773d7534fc220ac85b65392aba50b950d6976
-- Commit: Test Android Auto catalogue pagination
+- Workflow run: #307
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52617608898
+- Commit: 8a57ff4bb06abd5cdf214126ad873aa11e569da1
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
-- Android Auto catalogue pagination is delegated to a pure helper with bounds and overflow handling; tests cover normal pages, negative page values, non-positive page size, out-of-range pages, and very large offsets.
-- The playback service now uses the shared catalogue group-normalization helper.
+- Added Android Auto media-library search across channel name, category, and TVG ID, with paginated results and search-result count notifications.
+- Added pure catalogue search tests for case-insensitive name/category/TVG ID matching and blank-query handling.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18183170698
-- Artifact archive size: 5,736,000 bytes
-- Artifact archive SHA-256: 2f2c710ae0d7e55d8e0a6eae97029571e600e1cf62fec540f8cbb586b2d379a9
-- Artifact expires: 2027-01-28T20:48:18Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52610544333
+- Artifact ID: 18184483091
+- Artifact archive size: 5,743,790 bytes
+- Artifact archive SHA-256: ae2fd4f7962ce524db00c92aa1a2643b5d360927cacf5bf5109ff7bd24722b1a
+- Artifact expires: 2027-01-28T21:29:10Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52617608898
+- App version in the next documented build: 1.0.3 (versionCode 4).
 
-## Latest verified build
-- Repository: Polat4040/Albatros
-- Latest verified workflow run: 52607534218 (run #275)
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52607534218
-- Head commit: d8ed04f101b0dd388bcb65f1e68ba864648bb39b
-- Commit: Remove duplicate Activity onDestroy override
-- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
-- Activity teardown removes pending retry/timer callbacks, cancels automatic retry, detaches the player listener, clears the PlayerView reference, and releases only the Activity's MediaController future. The playback service is intended to remain independent.
-- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18179589956
-- Artifact archive size: 5,735,991 bytes
-- Artifact archive SHA-256: 56f41f89b842e5eb26c14a9b816acb3c1a4fe859e9b2bd6129edff71a6074989
-- Artifact expires: 2027-01-28T20:31:27Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52607534218
-
-- Repository: Polat4040/Albatros
-- Branch: main
-- Latest verified workflow run: 52605965462 (run #268)
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52605965462
-- Head commit: b26c8b15a957abe47cf356c034a49b5c66dfb22d
-- Commit: Correct invalid repeat-mode cycling expectation
-- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- Repeat mode is now handled by a small pure helper: OFF → ALL → ONE → OFF; invalid stored modes normalize to OFF, and labels are tested.
-- The speed-warning path rejects missing, non-finite, negative, stale, and (when provided by Android) insufficiently accurate GPS speed readings. Speed accuracy must be finite and at most 5 m/s; reading age must be 0–10 seconds.
-- The speed trigger also rejects non-finite and negative values and retains the 100 km/h warning / 95 km/h reset hysteresis.
-- App version remains 1.0.2 (versionCode 3).
-- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18181505907
-- Artifact archive size: 5,734,940 bytes
-- Artifact archive SHA-256: 1fd1bdf6c376e2252e17b7efc655a93553a369830b1f29c702cf5e3a31471417
-- Artifact expires: 2027-01-28T20:22:36Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52605965462
+## Verification boundary
+CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
