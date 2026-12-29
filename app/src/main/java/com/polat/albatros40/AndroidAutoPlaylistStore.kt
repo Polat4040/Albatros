@@ -23,7 +23,8 @@ internal object AndroidAutoPlaylistStore {
         context.sendBroadcast(Intent(ACTION_RECENTS_UPDATED).setPackage(context.packageName))
     }
 
-    fun save(context: Context, entries: List<M3uEntry>): Boolean = runCatching {
+    fun save(context: Context, entries: List<M3uEntry>): Boolean {
+        val persisted = runCatching {
             val array = JSONArray()
             entries.forEach { entry ->
                 val attributes = JSONObject()
@@ -48,12 +49,16 @@ internal object AndroidAutoPlaylistStore {
                 atomicFile.failWrite(stream)
                 throw error
             }
+        }.isSuccess
 
-            context.sendBroadcast(
-                Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName)
-            )
-            true
-        }.getOrDefault(false)
+        if (!persisted) return false
+
+        // A refresh notification is best-effort; it must not turn a successful disk save into a failure.
+        runCatching {
+            context.sendBroadcast(Intent(ACTION_PLAYLIST_UPDATED).setPackage(context.packageName))
+        }
+        return true
+    }
 
     fun load(context: Context): List<M3uEntry> = runCatching {
         val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
