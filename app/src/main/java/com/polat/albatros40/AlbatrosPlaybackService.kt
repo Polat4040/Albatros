@@ -194,7 +194,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 mediaId == RADIO_ID -> folderItem(RADIO_ID, "Radyo")
                 mediaId.startsWith(GROUP_PREFIX) -> {
                     val group = decodeGroupId(mediaId)
-                    if (group == null) null else folderItem(mediaId, group)
+                    if (group == null || group !in AndroidAutoCatalogue.groupNames(entries)) {
+                        null
+                    } else {
+                        folderItem(mediaId, group)
+                    }
                 }
                 mediaId.startsWith(TRACK_PREFIX) -> {
                     entries.firstOrNull { AndroidAutoMediaId.forEntry(it) == mediaId }
