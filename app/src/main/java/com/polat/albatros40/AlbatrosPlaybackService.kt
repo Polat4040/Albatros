@@ -45,6 +45,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         if (player?.isPlaying == true) automaticRetryPolicy.reset()
     }
     private val knownGroupNames = linkedSetOf<String>()
+    private var pendingRecentEntry: com.polat.albatros40.media.M3uEntry? = null
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -241,13 +242,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
                 // Record playback in the service so Android Auto sessions work even when
                 // MainActivity is not running or connected to the media session.
-                val entry = PlaybackResumptionSelection.resolve(
+                pendingRecentEntry = PlaybackResumptionSelection.resolve(
                     entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)),
                     mediaId = mediaId,
                     url = url,
                     title = title
                 )
-                if (entry != null) rememberRecentEntry(entry)
+                recordPendingRecentIfPlaying()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -257,6 +258,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 serviceHandler.removeCallbacks(stablePlaybackRetryReset)
                 if (isPlaying) {
+                    recordPendingRecentIfPlaying()
                     serviceHandler.postDelayed(stablePlaybackRetryReset, STABLE_PLAYBACK_RETRY_RESET_MS)
                 }
             }
@@ -416,6 +418,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         preferences.edit().putString(KEY_RECENT_CHANNELS, json.toString()).apply()
         AndroidAutoPlaylistStore.notifyRecentsUpdated(this)
+    }
+
+    private fun recordPendingRecentIfPlaying() {
+        if (player?.isPlaying != true) return
+        val entry = pendingRecentEntry ?: return
+        pendingRecentEntry = null
+        rememberRecentEntry(entry)
     }
 
     private fun recentEntries(entries: List<com.polat.albatros40.media.M3uEntry>): List<com.polat.albatros40.media.M3uEntry> {
