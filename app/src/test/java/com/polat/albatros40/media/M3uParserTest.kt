@@ -116,6 +116,40 @@ class M3uParserTest {
     }
 
     @Test
+    fun rejectsMalformedAbsoluteNetworkUrls() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Missing host
+            https://
+            #EXTINF:-1,Whitespace in URL
+            https://example.test/live stream
+            #EXTINF:-1,Valid URL
+            https://example.test/live.m3u8
+        """.trimIndent()
+
+        assertEquals(
+            listOf("https://example.test/live.m3u8"),
+            M3uParser.parse(playlist).map { it.url }
+        )
+    }
+
+    @Test
+    fun acceptsLocalFileUriOnlyWithPath() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Missing path
+            file://
+            #EXTINF:-1,Valid file
+            file:///storage/emulated/0/live.ts
+        """.trimIndent()
+
+        assertEquals(
+            listOf("file:///storage/emulated/0/live.ts"),
+            M3uParser.parse(playlist).map { it.url }
+        )
+    }
+
+    @Test
     fun ignoresRelativeUrlsWithoutBaseAddress() {
         val playlist = """
             #EXTM3U
