@@ -129,7 +129,7 @@ class M3uParserTest {
     fun preservesCommasInsideQuotedAttributesAndEscapedQuotes() {
         val playlist = """
             #EXTM3U
-            #EXTINF:-1 group-title="News, World" tvg-name="A \\"quoted\\" channel",Channel, HD
+            #EXTINF:-1 group-title="News, World" tvg-name="A \"quoted\" channel",Channel, HD
             https://example.test/news.m3u8
         """.trimIndent()
 
@@ -137,7 +137,7 @@ class M3uParserTest {
 
         assertEquals("Channel, HD", entry.name)
         assertEquals("News, World", entry.group)
-        assertEquals("A \\"quoted\\" channel", entry.attributes["tvg-name"])
+        assertEquals("A \"quoted\" channel", entry.attributes["tvg-name"])
     }
 
     @Test
