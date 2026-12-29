@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.ComponentName
+import android.content.ClipboardManager
+import android.content.ClipData
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -505,6 +507,13 @@ class MainActivity : Activity() {
             }
         }
         root.addView(jumpToSelectedButton)
+        val selectedChannelInfoButton = Button(this).apply {
+            text = "SEÇİLİ KANAL BİLGİSİ / PAYLAŞ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { showSelectedChannelInfo() }
+        }
+        root.addView(selectedChannelInfoButton)
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
@@ -1146,6 +1155,43 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             Toast.makeText(this, "Dışa aktarma başarısız: ${error.message ?: "dosya yazılamadı"}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun showSelectedChannelInfo() {
+        val entry = selectedEntry
+        if (entry == null) {
+            AlertDialog.Builder(this)
+                .setTitle("Kanal bilgisi")
+                .setMessage("Önce listeden bir kanal seç veya oynat.")
+                .setPositiveButton("TAMAM", null)
+                .show()
+            return
+        }
+        val details = buildString {
+            appendLine("Kanal: \${entry.name}")
+            appendLine("Kategori: \${entry.group ?: "Belirtilmemiş"}")
+            appendLine("TVG kimliği: \${entry.tvgId ?: "Belirtilmemiş"}")
+            appendLine("Yayın adresi:")
+            append(entry.url)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Kanal bilgisi")
+            .setMessage(details)
+            .setPositiveButton("ADRESİ KOPYALA") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 kanal adresi", entry.url))
+                Toast.makeText(this, "Yayın adresi panoya kopyalandı.", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("PAYLAŞ") { _, _ ->
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Albatros40 • \${entry.name}")
+                    putExtra(Intent.EXTRA_TEXT, details)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Kanal bilgisini paylaş"))
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
     }
 
     private fun showRecentChannels() {
