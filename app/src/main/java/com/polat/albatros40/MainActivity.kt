@@ -223,6 +223,13 @@ class MainActivity : Activity() {
         root.addView(urlButton)
         root.addView(refreshButton)
         root.addView(favoritesButton)
+        val manageFavoritesButton = Button(this).apply {
+            text = "FAVORİLERİ YÖNET"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { showFavoritesManager() }
+        }
+        root.addView(manageFavoritesButton)
         root.addView(radioButton)
         root.addView(playbackOptions)
         root.addView(status)
@@ -611,6 +618,52 @@ class MainActivity : Activity() {
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         renderEntries("")
         selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
+    }
+
+    private fun showFavoritesManager() {
+        val favorites = allEntries.filter { it.url in favoriteUrls }
+        if (favorites.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Favoriler")
+                .setMessage("Henüz favori kanal eklenmemiş. Bir kanalın üzerine uzun basarak favorilere ekleyebilirsin.")
+                .setPositiveButton("TAMAM", null)
+                .show()
+            return
+        }
+        val labels = favorites.map { it.name }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Favori kanallar • ${favorites.size}")
+            .setItems(labels) { _, which ->
+                val entry = favorites[which]
+                AlertDialog.Builder(this)
+                    .setTitle("Favoriden çıkarılsın mı?")
+                    .setMessage(entry.name)
+                    .setNegativeButton("VAZGEÇ", null)
+                    .setPositiveButton("ÇIKAR") { _, _ ->
+                        favoriteUrls.remove(entry.url)
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
+                        renderEntries(searchInput.text.toString())
+                        Toast.makeText(this, "Favoriler güncellendi.", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+            .setNeutralButton("TÜMÜNÜ TEMİZLE") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Tüm favoriler temizlensin mi?")
+                    .setMessage("Bu işlem geri alınamaz.")
+                    .setNegativeButton("İPTAL", null)
+                    .setPositiveButton("TEMİZLE") { _, _ ->
+                        favoriteUrls.clear()
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putStringSet(KEY_FAVORITES, emptySet()).apply()
+                        renderEntries(searchInput.text.toString())
+                        Toast.makeText(this, "Favoriler temizlendi.", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
     }
 
     private fun updateSelectedRowHighlight() {
