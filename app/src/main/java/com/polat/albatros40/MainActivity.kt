@@ -213,15 +213,19 @@ class MainActivity : Activity() {
         }
         status.text = "Açılıyor: ${entry.name}"
         try {
-            val metadata = MediaMetadata.Builder()
-                .setTitle(entry.name)
-                .setArtist(entry.group ?: "Albatros40")
-                .build()
-            val mediaItem = MediaItem.Builder()
-                .setUri(Uri.parse(entry.url))
-                .setMediaMetadata(metadata)
-                .build()
-            player.setMediaItem(mediaItem)
+            val queue = allEntries
+            val startIndex = queue.indexOfFirst { it.url == entry.url }.coerceAtLeast(0)
+            val mediaItems = queue.map { channel ->
+                val metadata = MediaMetadata.Builder()
+                    .setTitle(channel.name)
+                    .setArtist(channel.group ?: "Albatros40")
+                    .build()
+                MediaItem.Builder()
+                    .setUri(Uri.parse(channel.url))
+                    .setMediaMetadata(metadata)
+                    .build()
+            }
+            player.setMediaItems(mediaItems, startIndex, 0L)
             player.prepare()
             player.play()
         } catch (error: Exception) {
