@@ -410,6 +410,13 @@ class MainActivity : Activity() {
             setOnClickListener { showPlaylistInfo() }
         }
         root.addView(playlistInfoButton)
+        val resetFiltersButton = Button(this).apply {
+            text = "FİLTRELERİ SIFIRLA"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { resetFilters() }
+        }
+        root.addView(resetFiltersButton)
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
@@ -1095,6 +1102,26 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("KAPAT", null)
             .show()
+    }
+
+    private fun resetFilters() {
+        favoritesOnly = false
+        radioOnly = false
+        hideDuplicateStreams = false
+        selectedCategory = null
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putBoolean(KEY_FAVORITES_ONLY, false)
+            .putBoolean(KEY_RADIO_ONLY, false)
+            .putBoolean(KEY_HIDE_DUPLICATES, false)
+            .remove(KEY_SELECTED_CATEGORY)
+            .apply()
+        favoritesButton.text = "★ FAVORİLERİ GÖSTER"
+        radioButton.text = "RADYO MODU: KAPALI"
+        updateDuplicatesButtonLabel()
+        updateCategoryButtonLabel()
+        searchInput.text.clear()
+        renderEntries("")
+        status.text = "Filtreler sıfırlandı; tüm kanallar gösteriliyor."
     }
 
     private fun showCategoryFilter() {
