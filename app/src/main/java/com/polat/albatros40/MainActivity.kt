@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uEntryIdentity
+import com.polat.albatros40.media.FavoriteChannelIdentity
 import com.polat.albatros40.media.M3uParser
 import com.polat.albatros40.media.PlaybackQueue
 import com.polat.albatros40.media.PlaylistRefreshSelection
