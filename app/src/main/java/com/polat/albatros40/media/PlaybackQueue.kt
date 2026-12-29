@@ -1,13 +1,27 @@
 package com.polat.albatros40.media
 
 /**
- * Finds the selected entry in the exact playback queue.
- * Prefer full entry equality so channels sharing a stream URL keep their own metadata.
+ * Resolves the UI entry represented by the player's current MediaItem.
+ * The queue index is authoritative when its URL matches, preserving channel
+ * metadata even when several channels share one stream URL.
  */
 internal object PlaybackQueue {
     fun findStartIndex(queue: List<M3uEntry>, selected: M3uEntry): Int? {
         val exactIndex = queue.indexOf(selected)
         if (exactIndex >= 0) return exactIndex
         return queue.indexOfFirst { it.url == selected.url }.takeIf { it >= 0 }
+    }
+
+    fun resolveCurrentEntry(
+        queue: List<M3uEntry>,
+        fallbackEntries: List<M3uEntry>,
+        currentIndex: Int,
+        currentUrl: String
+    ): M3uEntry? {
+        queue.getOrNull(currentIndex)
+            ?.takeIf { it.url == currentUrl }
+            ?.let { return it }
+        return queue.firstOrNull { it.url == currentUrl }
+            ?: fallbackEntries.firstOrNull { it.url == currentUrl }
     }
 }
