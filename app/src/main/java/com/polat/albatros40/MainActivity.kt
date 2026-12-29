@@ -248,6 +248,7 @@ class MainActivity : Activity() {
                                 val currentEntry = allEntries.firstOrNull { it.url == currentUrl }
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
+                                    updateSelectedRowHighlight()
                                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                                         .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
                                         .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
@@ -527,6 +528,18 @@ class MainActivity : Activity() {
         selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
     }
 
+    private fun updateSelectedRowHighlight() {
+        for (i in 0 until channelList.childCount) {
+            val child = channelList.getChildAt(i)
+            if (child is TextView && child.contentDescription?.startsWith("Kanalı seç:") == true) {
+                val isSelected = child.contentDescription == ("Kanalı seç: " + selectedEntry?.name)
+                child.setBackgroundColor(
+                    if (isSelected) Color.rgb(20, 75, 91) else Color.TRANSPARENT
+                )
+            }
+        }
+    }
+
     private fun renderEntries(query: String) {
         channelList.removeAllViews()
         val normalizedQuery = query.trim()
@@ -595,13 +608,7 @@ class MainActivity : Activity() {
                     setOnClickListener {
                         selectedEntry = entry
                         playEntry(entry)
-                        for (i in 0 until channelList.childCount) {
-                            val child = channelList.getChildAt(i)
-                            if (child is TextView && child.contentDescription?.startsWith("Kanalı seç:") == true) {
-                                child.setBackgroundColor(Color.TRANSPARENT)
-                            }
-                        }
-                        setBackgroundColor(Color.rgb(20, 75, 91))
+                        updateSelectedRowHighlight()
                     }
                 }
                 channelList.addView(row)
