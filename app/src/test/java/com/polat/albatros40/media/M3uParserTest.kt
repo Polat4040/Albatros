@@ -222,4 +222,16 @@ class M3uParserTest {
 
         assertEquals(listOf(null, null, null, 12.5), entries.map { it.durationSeconds })
     }
+
+    @Test
+    fun parsesDurationWhenExtInfAttributesAreSeparatedByTabs() {
+        val playlist = "#EXTM3U\\n#EXTINF:42\\ttvg-id=\\\"tabbed\\\"\\tgroup-title=\\\"News\\\",Tabbed channel\\nhttps://example.test/tabbed.m3u8"
+
+        val entry = M3uParser.parse(playlist).single()
+
+        assertEquals(42.0, entry.durationSeconds!!, 0.0)
+        assertEquals("tabbed", entry.tvgId)
+        assertEquals("News", entry.group)
+        assertEquals("Tabbed channel", entry.name)
+    }
 }
