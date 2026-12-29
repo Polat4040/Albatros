@@ -1,10 +1,13 @@
 package com.polat.albatros40
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -15,11 +18,14 @@ import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uParser
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var channelList: LinearLayout
     private lateinit var searchInput: EditText
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
 
@@ -54,10 +60,17 @@ class MainActivity : Activity() {
         }
 
         val importButton = Button(this).apply {
-            text = "M3U / M3U8 LİSTESİ AÇ"
+            text = "DOSYADAN M3U / M3U8 AÇ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(20, 116, 128))
             setOnClickListener { openPlaylistPicker() }
+        }
+
+        val urlButton = Button(this).apply {
+            text = "İNTERNET LİNKİNDEN LİSTE AÇ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(24, 83, 105))
+            setOnClickListener { showUrlImportDialog() }
         }
 
         status = TextView(this).apply {
@@ -96,6 +109,7 @@ class MainActivity : Activity() {
         root.addView(title)
         root.addView(subtitle)
         root.addView(importButton)
+        root.addView(urlButton)
         root.addView(status)
         root.addView(searchInput)
         root.addView(scroll, LinearLayout.LayoutParams(
@@ -104,6 +118,90 @@ class MainActivity : Activity() {
 
         setContentView(root)
         restoreLastPlaylist()
+    }
+
+    private fun showUrlImportDialog() {
+        val urlInput = EditText(this).apply {
+            hint = "https://ornek.com/liste.m3u"
+            setSingleLine(true)
+            setTextColor(Color.BLACK)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(urlInput)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("M3U internet adresi")
+            .setMessage("Yalnızca HTTP veya HTTPS bağlantıları desteklenir.")
+            .setView(container)
+            .setNegativeButton("İPTAL", null)
+            .setPositiveButton("LİSTEYİ YÜKLE", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val address = urlInput.text.toString().trim()
+                val parsed = runCatching { URL(address) }.getOrNull()
+                if (parsed == null || parsed.protocol !in listOf("http", "https")) {
+                    urlInput.error = "Geçerli bir HTTP/HTTPS adresi gir."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                downloadPlaylist(address)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun downloadPlaylist(address: String) {
+        status.text = "İnternet listesi indiriliyor…"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(address).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12_000
+                    readTimeout = 15_000
+                    requestMethod = "GET"
+                    instanceFollowRedirects = false
+                    setRequestProperty("Accept", "application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*")
+                }
+                connection.connect()
+                val response = connection.responseCode
+                if (response !in 200..299) error("Sunucu HTTP $response yanıtı verdi.")
+                if (connection.contentLengthLong > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
+                val bytes = connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_PLAYLIST_BYTES) error("Liste 8 MB sınırını aşıyor.")
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                val entries = M3uParser.parse(bytes.toString(Charsets.UTF_8))
+                mainHandler.post {
+                    showEntries(entries)
+                    status.text = if (entries.isEmpty()) {
+                        "Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı."
+                    } else {
+                        "${entries.size} kanal internetten yüklendi. Oynatma henüz bağlanmadı."
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    status.text = "İnternet listesi yüklenemedi: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                    Toast.makeText(this, "Liste indirilemedi.", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun openPlaylistPicker() {
@@ -242,5 +340,6 @@ class MainActivity : Activity() {
         private const val REQUEST_PLAYLIST = 4102
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
+        private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
     }
 }
