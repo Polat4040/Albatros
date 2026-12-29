@@ -46,6 +46,14 @@ class SharedUrlParserTest {
     }
 
     @Test
+    fun preservesBalancedParenthesesAtUrlEnd() {
+        assertEquals(
+            "https://example.test/list.m3u?filter=(news)",
+            SharedUrlParser.extract("https://example.test/list.m3u?filter=(news)")
+        )
+    }
+
+    @Test
     fun rejectsHttpCandidateWithoutHost() {
         assertNull(SharedUrlParser.extract("https:///list.m3u"))
     }
