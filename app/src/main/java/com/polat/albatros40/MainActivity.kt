@@ -745,6 +745,10 @@ class MainActivity : Activity() {
             future.addListener({
                 runCatching { future.get() }
                     .onSuccess { controller ->
+                        // Ignore a late connection callback after this Activity has been replaced or destroyed.
+                        if (isFinishing || isDestroyed || controllerFuture !== future) {
+                            return@onSuccess
+                        }
                         mediaController = controller
                         if (sleepTimerExpiredPending) {
                             sleepTimerExpiredPending = false
@@ -807,8 +811,9 @@ class MainActivity : Activity() {
                             playEntry(queued)
                         }
                     }
-                    .onFailure {
-                        status.text = "Arka plan oynatıcısı başlatılamadı: ${it.localizedMessage ?: "Bağlantı hatası"}"
+                    .onFailure { error ->
+                        if (isFinishing || isDestroyed || controllerFuture !== future) return@onFailure
+                        status.text = "Arka plan oynatıcısı başlatılamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
         }
