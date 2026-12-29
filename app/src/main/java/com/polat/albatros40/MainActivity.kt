@@ -365,6 +365,13 @@ class MainActivity : Activity() {
             setOnClickListener { exportFavorites() }
         }
         root.addView(exportFavoritesButton)
+        val exportPlaylistButton = Button(this).apply {
+            text = "TÜM LİSTEYİ DIŞA AKTAR"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { exportPlaylist() }
+        }
+        root.addView(exportPlaylistButton)
         val playlistInfoButton = Button(this).apply {
             text = "LİSTE BİLGİSİ"
             setTextColor(white)
@@ -732,6 +739,10 @@ class MainActivity : Activity() {
             writeFavoritesExport(uri)
             return
         }
+        if (requestCode == REQUEST_EXPORT_PLAYLIST) {
+            writePlaylistExport(uri, allEntries, "liste")
+            return
+        }
         if (requestCode != REQUEST_PLAYLIST) return
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         var persisted = false
@@ -865,12 +876,29 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_EXPORT_FAVORITES)
     }
 
+    private fun exportPlaylist() {
+        if (allEntries.isEmpty()) {
+            Toast.makeText(this, "Önce dışa aktarılacak bir liste yükle.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/x-mpegurl"
+            putExtra(Intent.EXTRA_TITLE, "Albatros40-Tum-Kanallar.m3u")
+        }
+        startActivityForResult(intent, REQUEST_EXPORT_PLAYLIST)
+    }
+
     private fun writeFavoritesExport(uri: Uri) {
         val favorites = allEntries.filter { it.url in favoriteUrls }
+        writePlaylistExport(uri, favorites, "favori kanal")
+    }
+
+    private fun writePlaylistExport(uri: Uri, entries: List<M3uEntry>, label: String) {
         try {
             contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
                 writer.appendLine("#EXTM3U")
-                favorites.forEach { entry ->
+                entries.forEach { entry ->
                     val attributes = entry.attributes.toMutableMap()
                     if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
                     val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
@@ -886,7 +914,7 @@ class MainActivity : Activity() {
                     writer.appendLine(entry.url)
                 }
             } ?: error("Dosya oluşturma akışı açılamadı.")
-            Toast.makeText(this, "${favorites.size} favori kanal M3U dosyasına aktarıldı.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "${entries.size} $label M3U dosyasına aktarıldı.", Toast.LENGTH_LONG).show()
         } catch (error: Exception) {
             Toast.makeText(this, "Dışa aktarma başarısız: ${error.message ?: "dosya yazılamadı"}", Toast.LENGTH_LONG).show()
         }
@@ -1192,6 +1220,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_PLAYLIST = 4102
         private const val REQUEST_EXPORT_FAVORITES = 4103
+        private const val REQUEST_EXPORT_PLAYLIST = 4104
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
