@@ -567,6 +567,63 @@ class MainActivity : Activity() {
         refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(incoming: Intent?) {
+        if (incoming == null) return
+        when (incoming.action) {
+            Intent.ACTION_SEND -> {
+                val sharedUri = incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (sharedUri != null) {
+                    loadSharedPlaylistUri(sharedUri, incoming.flags)
+                    return
+                }
+                val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT)
+                    ?: incoming.getStringExtra(Intent.EXTRA_SUBJECT)
+                    ?: return
+                val sharedUrl = Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE)
+                    .find(sharedText)?.value
+                    ?.trimEnd('.', ',', ';', ')', ']', '}')
+                if (sharedUrl != null) {
+                    downloadPlaylist(sharedUrl)
+                } else {
+                    status.text = "Paylaşılan metinde HTTP veya HTTPS liste bağlantısı bulunamadı."
+                }
+            }
+            Intent.ACTION_VIEW -> {
+                val sharedUri = incoming.data ?: return
+                when (sharedUri.scheme?.lowercase()) {
+                    "http", "https" -> downloadPlaylist(sharedUri.toString())
+                    "content", "file" -> loadSharedPlaylistUri(sharedUri, incoming.flags)
+                }
+            }
+        }
+    }
+
+    private fun loadSharedPlaylistUri(uri: Uri, intentFlags: Int) {
+        val readFlags = intentFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        var persisted = false
+        if (readFlags != 0 && intentFlags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, readFlags)
+                persisted = true
+            } catch (_: SecurityException) {
+                // Shared content providers commonly grant temporary access only.
+            }
+        }
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+            if (persisted) putString(KEY_LAST_PLAYLIST, uri.toString())
+            else remove(KEY_LAST_PLAYLIST)
+            remove(KEY_LAST_PLAYLIST_URL)
+        }.apply()
+        loadPlaylist(uri)
     }
 
     private fun openNotificationSettings() {
