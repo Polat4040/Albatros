@@ -2,44 +2,43 @@
 
 Last verified: 2026-12-29
 
-## Repository and build pipeline
+## Latest verified build
 - Repository: Polat4040/Albatros
-- Default branch: main
-- GitHub Actions workflow: .github/workflows/android.yml
-- Latest checked workflow run: 52548187674 (run #17)
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52548187674
-- Head commit: dcd915443e96d59a9a9acd50f9cb6cf640d75ab5
+- Branch: main
+- Latest verified workflow run: 52558398172
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52558398172
+- Head commit: 1ac1e94015adaebd600734c539d62366ec5f5b60
 - Result: success
-- Build task: :app:assembleDebug
-- Verified steps: checkout, JDK 17 setup, Gradle setup, debug APK build, APK structure verification/checksum, artifact upload
-- Artifact: Albatros40-debug-apk (ZIP containing app-debug.apk and checksum)
-- Artifact ID: 18156291109
-- Artifact size: 850,015 bytes
-- Artifact expires: 2027-01-28T15:05:44Z
-- Artifact archive digest: sha256:921f92a23d801820195dff84424ef853cbdcd2fa689f9d83cd9fd43d393ac2a7
+- Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18159493222
+- Artifact archive size: 5,163,766 bytes
+- Artifact archive SHA-256: 4205cc9993efda66c74dd3a3d629ca2b6e541024fac1193bb53687b5d0e01439
+- Artifact expires: 2027-01-28T16:00:20Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52558398172
 
-## APK inspected
-- Previously extracted APK size: 857,256 bytes
-- Previously extracted APK SHA-256: 27b090bf7c9b632e1ed8ba062482a4e914035444dfd1627cb1a8d5119d7e4850
-- Contains AndroidManifest.xml and DEX bytecode.
-- Current launcher activity is still the Albatros40 preparation/placeholder screen.
-- This APK is not yet the merged Mola Plus application.
-- The artifact archive digest above is for the uploaded ZIP artifact, not the APK file hash.
+## Implemented foundation
+- M3U/M3U8 parser and parser unit tests.
+- Import local playlists using Android document picker.
+- Import HTTP/HTTPS playlist URLs with response and 8 MB size checks.
+- Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets.
+- Channel grouping, search, favourites, and radio-name/group filter.
+- Media3 playback through a MediaSessionService.
+- Queue metadata, next/previous media-session controls, shuffle and repeat.
+- Persist shuffle/repeat preferences and favourites locally.
 
-## Source recovery investigation
-- The linked GitHub account exposes only the new Albatros repository.
-- Public searches for the old repository names Albatrosates and Polat980 returned no matches.
-- Two similarly named public repositories, yazilimvar-design/mola-plus and nakkohen34-hash/mola-plus, were inspected. Both README files link to the same unavailable moris545454/mola-plus release page; searches did not locate Android source code in either repository. Neither is confirmed as a source mirror.
-- No recovered source or verified APK download was found in these leads.
+## Known limitations
+- The workflow verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
+- No physical Android device test has been performed.
+- This is an independently developed Albatros40 foundation, not a feature-complete Mola Plus replacement.
+- Mola Plus YouTube, web browser, voice assistant, navigation/maps, EPG, provider authentication, subtitles/audio track selection, and other features are not yet ported.
+- Playlist parsing does not guarantee that a stream is reachable or supported by Media3; provider-specific authentication/DRM and some protocols remain unsupported.
 
-## Migration rule
-- Mola Plus remains the base application.
-- Preserve all Mola Plus features that work.
-- Use Albatros only to replace a feature that is confirmed missing or failing in Mola Plus.
-- Verify each migrated feature and check that unrelated working behavior remains intact.
+## Mola Plus migration rule
+- Mola Plus remains the primary/base application.
+- Preserve working Mola Plus features.
+- Use Albatros only to replace a feature confirmed missing or broken in Mola Plus.
+- Do not merge APK/DEX files. Implement migrations as normal Android source modules and verify them individually.
 
-## Blocking input
-The current repository contains the starter Android source project, not the original Mola Plus or Albatros Android source projects. The previously uploaded compiled APKs are not currently exposed as readable source files in this working session. A safe, maintainable feature migration needs the original Android Studio source project, or accessible APK binaries together with a suitable decompilation/build toolchain.
-
-## Do not misrepresent the build
-A successful GitHub Actions build confirms only that the starter project compiles and passes the configured archive-structure checks. It does not confirm that Mola Plus features have been migrated or that the resulting APK has been device-tested.
+## Source/tooling blocker
+The supplied archives contain compiled APKs and assets, not an original Gradle/Kotlin/Java Android Studio source project. A safe feature migration needs the original source project or a suitable APK decompilation and Android build toolchain. A successful starter-project CI build must not be described as proof of Mola Plus parity.
