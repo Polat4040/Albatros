@@ -16,6 +16,26 @@ class PlaybackQueueTest {
     )
 
     @Test
+    fun usesFullPlaylistWhenSelectedRecentChannelIsHiddenByCurrentFilters() {
+        val visible = entry("Visible favorite", "https://example.test/favorite")
+        val recent = entry("Recent channel", "https://example.test/recent")
+        assertEquals(
+            listOf(visible, recent),
+            PlaybackQueue.selectQueue(listOf(visible), listOf(visible, recent), recent)
+        )
+    }
+
+    @Test
+    fun keepsFilteredQueueWhenItContainsSelectedChannel() {
+        val visible = entry("Visible favorite", "https://example.test/favorite")
+        val hidden = entry("Hidden channel", "https://example.test/hidden")
+        assertEquals(
+            listOf(visible),
+            PlaybackQueue.selectQueue(listOf(visible), listOf(visible, hidden), visible)
+        )
+    }
+
+    @Test
     fun selectsTheExactEntryWhenSeveralChannelsShareAStreamUrl() {
         val first = entry("First channel", "https://example.test/live")
         val second = entry("Second channel", "https://example.test/live")
