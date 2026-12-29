@@ -47,6 +47,10 @@ class MainActivity : Activity() {
     private var radioOnly = false
     private lateinit var favoritesButton: Button
     private lateinit var radioButton: Button
+    private lateinit var shuffleButton: Button
+    private lateinit var repeatButton: Button
+    private var shuffleEnabled = false
+    private var repeatEnabled = false
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -114,6 +118,33 @@ class MainActivity : Activity() {
             }
         }
 
+        val playbackOptions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+        }
+        shuffleButton = Button(this).apply {
+            text = "KARIŞTIR: KAPALI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                shuffleEnabled = !shuffleEnabled
+                mediaController?.shuffleModeEnabled = shuffleEnabled
+                text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+            }
+        }
+        repeatButton = Button(this).apply {
+            text = "TEKRAR: KAPALI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                repeatEnabled = !repeatEnabled
+                mediaController?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
+            }
+        }
+        playbackOptions.addView(shuffleButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        playbackOptions.addView(repeatButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
         status = TextView(this).apply {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
@@ -159,6 +190,7 @@ class MainActivity : Activity() {
         root.addView(urlButton)
         root.addView(favoritesButton)
         root.addView(radioButton)
+        root.addView(playbackOptions)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -183,6 +215,8 @@ class MainActivity : Activity() {
                 runCatching { future.get() }
                     .onSuccess { controller ->
                         mediaController = controller
+                        controller.shuffleModeEnabled = shuffleEnabled
+                        controller.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                         playerView.player = controller
                         controller.addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
