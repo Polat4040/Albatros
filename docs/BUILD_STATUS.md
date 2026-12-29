@@ -4,29 +4,29 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #351
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52630466435
-- Commit: 6f2ab786ba479c6dfbc201ee074a6c77f9a78637
+- Workflow run: #354
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52631323848
+- Commit: 38a4358f23e432ffa5e0ca9a94ce72bfb812d87a
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
 - App version: 1.1.2 (versionCode 13).
 - Automatic retry scheduling and retry-budget ownership are managed by the MediaSession playback service while it remains active. Retry delays are 2/5/10 seconds, with a maximum of three attempts and a reset after 30 seconds of stable playback.
-- Sleep timer enforcement is also service-owned and uses the persisted absolute deadline.
+- Retry scheduling checks the persisted sleep-timer deadline before scheduling and again immediately before retrying; an expired timer stops playback instead.
+- Sleep timer enforcement is service-owned and uses the persisted absolute deadline.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18191755775
+- Artifact archive size: 5,746,836 bytes
+- Artifact archive SHA-256: `cd23eed4c68ba23e1cc2b2d303168bf31ca1df3413928c392c3cf566a02d9e83`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52631323848
+
+## Previous verified build
+- Workflow run: #351
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52630466435
+- Commit: 6f2ab786ba479c6dfbc201ee074a6c77f9a78637
+- App version: 1.1.2 (versionCode 13).
 - Artifact ID: 18190998055
 - Artifact archive size: 5,746,682 bytes
 - Artifact archive SHA-256: `87f3d007f9f479e128003e559a9936e00ed3d97195d88a324fccd6abf73b963a`
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52630466435
-
-## Previous verified build
-- Workflow run: #350
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629966072
-- Commit: eac125736b175d133f4e5d8534bef632672f08e3
-- App version: 1.1.1 (versionCode 12).
-- The sleep timer is enforced by the MediaSession playback service and remains scheduled when the phone Activity is destroyed.
-- Artifact ID: 18191430297
-- Artifact archive size: 5,746,346 bytes
-- Artifact archive SHA-256: `ed464c5ca1c5a60ac4f5e27bb1c8c500e88295988f8f81e0e090aa14b266ab12`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52629966072
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
