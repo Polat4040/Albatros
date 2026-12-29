@@ -233,6 +233,8 @@ class M3uParserTest {
             https://example.test:65536/live
             #EXTINF:-1,Invalid RTSP port
             rtsp://example.test:70000/live
+            #EXTINF:-1,Invalid zero port
+            https://example.test:0/live
         """.trimIndent()
 
         assertEquals(

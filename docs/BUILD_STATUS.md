@@ -18,6 +18,13 @@ Last verified: 2026-12-29
 - Artifact archive SHA-256: `d5b496e9afce6e42d00e20998b34de262327d029fa0bb19d8aacd97c2cd1315f`
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52627368470
 
+
+## Next candidate build
+- App version: 1.0.7 (versionCode 8).
+- Tightens M3U network-stream port validation: an omitted port or a port from 1 through 65535 is accepted; port 0 and out-of-range ports are rejected. File URIs continue to reject explicit ports.
+- Regression tests include zero, maximum valid, and out-of-range ports.
+- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 
