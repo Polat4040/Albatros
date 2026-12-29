@@ -58,6 +58,7 @@ class M3uParserTest {
         val playlist = "\uFEFF#EXTM3U\n#EXTINF:-1,One\nhttps://one.test/a\n#EXTINF:-1,Two\nhttps://two.test/b"
         assertEquals(listOf("One", "Two"), M3uParser.parse(playlist).map { it.name })
     }
+
     @Test
     fun resolvesRelativeStreamUrlsAgainstRemotePlaylistAddress() {
         val playlist = """
@@ -156,4 +157,22 @@ class M3uParserTest {
         assertEquals(listOf("Override", "Second"), entries.map { it.group })
     }
 
+    @Test
+    fun rejectsNonFiniteAndNegativeDurationsButKeepsValidDecimalDuration() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:NaN,Not finite
+            https://example.test/nan
+            #EXTINF:Infinity,Also not finite
+            https://example.test/infinity
+            #EXTINF:-2,Negative
+            https://example.test/negative
+            #EXTINF:12.5,Valid decimal
+            https://example.test/decimal
+        """.trimIndent()
+
+        val entries = M3uParser.parse(playlist)
+
+        assertEquals(listOf(null, null, null, 12.5), entries.map { it.durationSeconds })
+    }
 }
