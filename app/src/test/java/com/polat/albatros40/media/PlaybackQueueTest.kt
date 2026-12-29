@@ -36,6 +36,16 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun returnsEmptyQueueWhenSelectedChannelIsNoLongerInAnyPlaylist() {
+        val visible = entry("Visible channel", "https://example.test/visible")
+        val missing = entry("Removed channel", "https://example.test/removed")
+        assertEquals(
+            emptyList<M3uEntry>(),
+            PlaybackQueue.selectQueue(listOf(visible), listOf(visible), missing)
+        )
+    }
+
+    @Test
     fun selectsTheExactEntryWhenSeveralChannelsShareAStreamUrl() {
         val first = entry("First channel", "https://example.test/live")
         val second = entry("Second channel", "https://example.test/live")
