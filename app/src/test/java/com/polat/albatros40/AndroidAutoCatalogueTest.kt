@@ -96,6 +96,35 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun prependRecentMovesPlayedChannelToFrontAndDeduplicatesIt() {
+        val first = entry("First", "https://example.com/1", "News")
+        val second = entry("Second", "https://example.com/2", "Sports")
+        val history = listOf(
+            RecentChannel(first.url, first.name, first.group, first.tvgId),
+            RecentChannel(second.url, second.name, second.group, second.tvgId)
+        )
+
+        assertEquals(
+            listOf(
+                RecentChannel(second.url, second.name, second.group, second.tvgId),
+                RecentChannel(first.url, first.name, first.group, first.tvgId)
+            ),
+            AndroidAutoCatalogue.prependRecent(history, second)
+        )
+    }
+
+    @Test
+    fun prependRecentEnforcesLimitAndHandlesNonPositiveLimit() {
+        val current = entry("Current", "https://example.com/current", "News")
+        val history = (1..3).map {
+            RecentChannel("https://example.com/$it", "Channel $it", "News", null)
+        }
+
+        assertEquals(2, AndroidAutoCatalogue.prependRecent(history, current, limit = 2).size)
+        assertEquals(emptyList<RecentChannel>(), AndroidAutoCatalogue.prependRecent(history, current, limit = 0))
+    }
+
+    @Test
     fun recentEntriesDeduplicateAndRespectLimit() {
         val first = entry("First", "https://example.com/1", "News")
         val history = listOf(
