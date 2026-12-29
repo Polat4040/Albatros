@@ -357,12 +357,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val activePlayer = player ?: return
         val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (currentUrl != automaticRetryPolicy.targetUrl || !activePlayer.playWhenReady) return
-        runCatching {
+        try {
             activePlayer.seekToDefaultPosition()
             activePlayer.prepare()
             activePlayer.play()
-        }.onFailure {
+        } catch (_: RuntimeException) {
             // A synchronous player failure must consume the remaining bounded retry budget too.
+            // Do not swallow fatal Errors such as OutOfMemoryError or ThreadDeath.
             scheduleAutomaticRetry()
         }
     }
