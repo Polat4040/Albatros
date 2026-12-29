@@ -19,4 +19,14 @@ class SpeedLimitTriggerTest {
         assertFalse(SpeedLimitTrigger.shouldReset(99f))
         assertTrue(SpeedLimitTrigger.shouldReset(94.9f))
     }
+    @Test
+    fun ignoresNonFiniteAndNegativeSpeedValues() {
+        assertFalse(SpeedLimitTrigger.shouldWarn(Float.NaN, false))
+        assertFalse(SpeedLimitTrigger.shouldWarn(Float.POSITIVE_INFINITY, false))
+        assertFalse(SpeedLimitTrigger.shouldWarn(-1f, false))
+        assertFalse(SpeedLimitTrigger.shouldReset(Float.NaN))
+        assertFalse(SpeedLimitTrigger.shouldReset(Float.NEGATIVE_INFINITY))
+        assertFalse(SpeedLimitTrigger.shouldReset(-1f))
+    }
+
 }
