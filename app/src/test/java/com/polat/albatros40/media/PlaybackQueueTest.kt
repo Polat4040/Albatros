@@ -16,6 +16,22 @@ class PlaybackQueueTest {
     )
 
     @Test
+    fun recentHistoryKeepsDifferentChannelsThatShareAStreamUrl() {
+        assertEquals(false, PlaybackQueue.isSameRecentEntry(
+            "https://example.test/live", "News HD",
+            "https://example.test/live", "News SD"
+        ))
+    }
+
+    @Test
+    fun recentHistoryRecognizesTheSameChannelByUrlAndTitle() {
+        assertEquals(true, PlaybackQueue.isSameRecentEntry(
+            "https://example.test/live", "News HD",
+            "https://example.test/live", "News HD"
+        ))
+    }
+
+    @Test
     fun resolvesRecentChannelByTitleWhenSeveralChannelsShareAStreamUrl() {
         val first = entry("News HD", "https://example.test/live")
         val second = entry("News SD", "https://example.test/live")
