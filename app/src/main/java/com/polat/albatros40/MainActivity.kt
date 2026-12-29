@@ -1287,6 +1287,7 @@ class MainActivity : Activity() {
 
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
+        AndroidAutoPlaylistStore.save(this, entries)
         val lastUrl = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getString(KEY_LAST_CHANNEL_URL, null)
         selectedEntry = entries.firstOrNull { it.url == lastUrl }
