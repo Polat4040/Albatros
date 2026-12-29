@@ -1111,7 +1111,7 @@ class MainActivity : Activity() {
 
     private fun notifySleepTimerChanged() {
         sendBroadcast(
-            Intent(AlbatrosPlaybackService.ACTION_SLEEP_TIMER_UPDATED)
+            Intent(ALBATROS_ACTION_SLEEP_TIMER_UPDATED)
                 .setPackage(packageName)
         )
     }

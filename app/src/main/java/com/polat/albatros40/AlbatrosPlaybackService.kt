@@ -21,6 +21,8 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
+internal const val ALBATROS_ALBATROS_ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
+
 /** Shared playback session and browsable catalogue for Android Auto and Android media controllers. */
 class AlbatrosPlaybackService : MediaLibraryService() {
     private var player: ExoPlayer? = null
@@ -35,9 +37,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED &&
                 intent.action != AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED &&
                 intent.action != AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED &&
-                intent.action != ACTION_SLEEP_TIMER_UPDATED
+                intent.action != ALBATROS_ACTION_SLEEP_TIMER_UPDATED
             ) return
-            if (intent.action == ACTION_SLEEP_TIMER_UPDATED) {
+            if (intent.action == ALBATROS_ACTION_SLEEP_TIMER_UPDATED) {
                 refreshSleepTimer()
             } else {
                 refreshBrowserCatalogue()
@@ -173,7 +175,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED).apply {
             addAction(AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED)
             addAction(AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED)
-            addAction(ACTION_SLEEP_TIMER_UPDATED)
+            addAction(ALBATROS_ACTION_SLEEP_TIMER_UPDATED)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -319,7 +321,6 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         const val KEY_FAVORITE_IDS = "favorite_channel_ids"
         const val KEY_RECENT_CHANNELS = "recent_played_channels"
         const val TRACK_PREFIX = "albatros_track:"
-        const val ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
         const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
     }
 }
