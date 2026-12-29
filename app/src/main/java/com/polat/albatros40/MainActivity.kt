@@ -295,8 +295,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
+        val searchBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         searchInput = EditText(this).apply {
-            hint = "Kanal veya kategori ara"
+            hint = "Kanal, kategori veya TVG kimliği ara"
             setHintTextColor(muted)
             setTextColor(white)
             textSize = 15f
@@ -311,6 +315,23 @@ class MainActivity : Activity() {
             })
             visibility = View.GONE
         }
+
+        val clearSearchButton = Button(this).apply {
+            text = "TEMİZLE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener { searchInput.text.clear() }
+            visibility = View.GONE
+        }
+        searchInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                clearSearchButton.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        searchBar.addView(searchInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        searchBar.addView(clearSearchButton)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -357,7 +378,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             (210 * resources.displayMetrics.density).toInt()
         ))
-        root.addView(searchInput)
+        root.addView(searchBar)
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
@@ -796,6 +817,7 @@ class MainActivity : Activity() {
         selectedEntry = entries.firstOrNull { it.url == lastUrl }
         searchInput.text.clear()
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+        searchInput.parent?.let { (it as? LinearLayout)?.getChildAt(1)?.visibility = View.GONE }
         renderEntries("")
         selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
     }
