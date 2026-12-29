@@ -30,12 +30,13 @@ internal object AndroidAutoCatalogue {
         for (item in recent) {
             val hasMetadata = !item.group.isNullOrBlank() || !item.tvgId.isNullOrBlank()
             val match = if (hasMetadata) {
-                entries.firstOrNull {
+                entries.singleOrNull {
                     it.url == item.url && it.name == item.name && it.group == item.group && it.tvgId == item.tvgId
                 }
             } else {
-                entries.firstOrNull { it.url == item.url && it.name == item.name }
-                    ?: entries.firstOrNull { it.url == item.url }
+                entries.filter { it.url == item.url && (item.name.isNullOrBlank() || it.name == item.name) }
+                    .singleOrNull()
+                    ?: if (item.name.isNullOrBlank()) null else entries.singleOrNull { it.url == item.url }
             } ?: continue
             selected.putIfAbsent(com.polat.albatros40.media.M3uEntryIdentity.forEntry(match), match)
             if (selected.size >= limit) break
