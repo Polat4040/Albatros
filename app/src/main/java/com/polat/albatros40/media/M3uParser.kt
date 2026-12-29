@@ -43,7 +43,7 @@ object M3uParser {
                             name = item.name.ifBlank { resolvedUrl },
                             url = resolvedUrl,
                             durationSeconds = item.durationSeconds,
-                            group = currentGroup ?: item.attributes["group-title"],
+                            group = currentGroup ?: item.attributes["group-title"]?.trim()?.ifEmpty { null },
                             tvgId = item.attributes["tvg-id"],
                             logoUrl = item.attributes["tvg-logo"],
                             attributes = item.attributes

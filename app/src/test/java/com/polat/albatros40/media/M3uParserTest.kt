@@ -23,6 +23,19 @@ class M3uParserTest {
     }
 
     @Test
+    fun trimsWhitespaceAroundGroupTitleAndTreatsBlankGroupAsMissing() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="  News  ",News channel
+            https://example.test/news
+            #EXTINF:-1 group-title="   ",Ungrouped channel
+            https://example.test/other
+        """.trimIndent()
+
+        assertEquals(listOf("News", null), M3uParser.parse(playlist).map { it.group })
+    }
+
+    @Test
     fun parsesDurationAndExtGroupOverride() {
         val playlist = """
             #EXTM3U
