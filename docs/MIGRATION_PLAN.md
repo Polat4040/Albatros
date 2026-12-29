@@ -6,7 +6,7 @@
 2. Keep every Mola Plus feature that works correctly.
 3. Identify missing or failing features before changing code.
 4. Use the corresponding Albatros implementation only to repair or fill a verified gap.
-5. Test each transferred feature and check that unrelated Mola Plus behavior still works.
+5. Test each transferred feature and check that unrelated working behavior still works.
 
 ## Available inputs and verified findings
 
@@ -14,7 +14,9 @@
 - APK archive integrity passed; the inventory records 1,762 entries, 3 DEX files, 747 assets, package `dev.akis.player`, version 1.5 / versionCode 18, minSdk 30, and targetSdk 35.
 - The embedded release notes describe IPTV/live TV, music/radio, YouTube/web, maps/navigation, driving assistant, car mode, sign-in, and update functions.
 - The current `Polat4040/Albatros` repository contains only the starter Android project and documentation. Its Kotlin app entry point is still a placeholder screen.
-- The APK's embedded update-check reference points to `moris545454/mola-plus`; the corresponding GitHub repository endpoint returned 404 during the follow-up check. No source was recovered from that location.
+- The APK's embedded update-check reference points to `moris545454/mola-plus`; the corresponding GitHub repository endpoint returned 404 during the follow-up check.
+- Additional public GitHub search leads `yazilimvar-design/mola-plus` and `nakkohen34-hash/mola-plus` were checked. Their README files point back to the same `moris545454/mola-plus` releases and promotional site. Searches within those repositories did not surface Android source files or the `dev.akis.player` package. They are not verified source-code mirrors.
+- A public repository search for `Albatrosates` and `Polat980` returned no matching repositories; this does not prove that a private, renamed, or deleted repository never existed.
 - Neither original Android Studio source project is present in the current build workspace. The Albatros compiled APK is also not available in the workspace.
 - The current environment has Java but no `jadx`, `apktool`, `aapt`, or local Gradle executable. Therefore full APK decompilation, resource extraction, and reliable repackaging cannot currently be performed here.
 
@@ -24,6 +26,7 @@
 - [x] Record package name, version, SDK range, manifest component families, and important permission groups.
 - [x] Inventory feature claims from the APK's embedded release notes.
 - [x] Check the embedded Mola Plus GitHub source reference; it returned 404 and is not an available source.
+- [x] Search public GitHub for the old Albatros/Mola Plus repository names and inspect the two README-only Mola Plus leads.
 - [x] Inspect the Albatros40 repository tree and confirm the app code is still a starter screen.
 - [ ] Obtain maintainable Mola Plus source, or make the original APK and a full reverse-engineering toolchain available together.
 - [ ] Obtain Albatros source/APK to compare only against verified Mola Plus gaps.
