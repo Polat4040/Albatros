@@ -96,7 +96,7 @@ class SpeedMonitorService : Service() {
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            stopSelf()
+            disableFeatureAfterStartupFailure()
             return START_NOT_STICKY
         }
 
@@ -115,13 +115,21 @@ class SpeedMonitorService : Service() {
             }
             startMonitoring()
         } catch (_: SecurityException) {
-            stopForegroundCompat()
-            stopSelf()
+            disableFeatureAfterStartupFailure()
         } catch (_: IllegalArgumentException) {
-            stopForegroundCompat()
-            stopSelf()
+            disableFeatureAfterStartupFailure()
         }
         return START_STICKY
+    }
+
+    /** Keep the persisted toggle honest if Android refuses GPS foreground startup. */
+    private fun disableFeatureAfterStartupFailure() {
+        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_SPEED_LIMIT_ENABLED, false)
+            .apply()
+        stopMonitoring()
+        stopForegroundCompat()
+        stopSelf()
     }
 
     private fun startMonitoring() {
