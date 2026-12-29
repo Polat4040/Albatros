@@ -547,7 +547,8 @@ class MainActivity : Activity() {
         root.addView(backgroundPlaybackHelpButton)
         root.addView(radioButton)
         root.addView(categoryButton)
-        root.addView(duplicatesButton)        root.addView(sortButton)
+        root.addView(duplicatesButton)
+        root.addView(sortButton)
         root.addView(viewButton)
         root.addView(groupsButton)
         root.addView(speedLimitButton)
@@ -1097,7 +1098,8 @@ class MainActivity : Activity() {
                 if (which == options.lastIndex) {
                     sleepTimerDeadlineMs = 0L
                     sleepTimerExpiredPending = false
-                    cancelAutomaticRetry(resetAttempts = true)                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+                    cancelAutomaticRetry(resetAttempts = true)
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                     mainHandler.removeCallbacks(sleepTimerTick)
                     sleepTimerButton.text = "UYKU ZAMANLAYICI"
                     status.text = "Uyku zamanlayıcısı kapatıldı."
@@ -1647,7 +1649,8 @@ class MainActivity : Activity() {
         val details = buildString {
             appendLine("Kanal: ${entry.name}")
             appendLine("Kategori: ${entry.group ?: "Belirtilmemiş"}")
-            appendLine("TVG kimliği: ${entry.tvgId ?: "Belirtilmemiş"}")            appendLine("Yayın adresi:")
+            appendLine("TVG kimliği: ${entry.tvgId ?: "Belirtilmemiş"}")
+            appendLine("Yayın adresi:")
             append(entry.url)
         }
         AlertDialog.Builder(this)
