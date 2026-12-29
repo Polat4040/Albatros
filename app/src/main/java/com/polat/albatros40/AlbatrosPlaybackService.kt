@@ -64,7 +64,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                     }
                 }
                 ALL_CHANNELS_ID -> entries.map(::channelItem)
-                RADIO_ID -> entries.filter(::isRadioEntry).map(::channelItem)
+                RADIO_ID -> entries.filter(AndroidAutoCategory::isRadioEntry).map(::channelItem)
                 else -> {
                     val group = decodeGroupId(parentId)
                     if (group == null) emptyList() else entries.mapIndexedNotNull { index, entry ->
@@ -148,7 +148,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val groups = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
         session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
-        session.notifyChildrenChanged(RADIO_ID, entries.count(::isRadioEntry), null)
+        session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
         groups.forEach { group ->
             val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
             session.notifyChildrenChanged(groupId(group), count, null)
@@ -177,13 +177,6 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             .setUri(Uri.parse(entry.url))
             .setMediaMetadata(metadata)
             .build()
-    }
-
-    private fun isRadioEntry(entry: com.polat.albatros40.media.M3uEntry): Boolean {
-        val label = "${entry.group.orEmpty()} ${entry.name}"
-        return label.contains("radyo", ignoreCase = true) ||
-            label.contains("radio", ignoreCase = true) ||
-            Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
     }
 
     private fun folderMetadata(title: String): MediaMetadata = MediaMetadata.Builder()
