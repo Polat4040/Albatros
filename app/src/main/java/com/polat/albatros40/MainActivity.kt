@@ -1730,6 +1730,7 @@ class MainActivity : Activity() {
             .setNeutralButton("GEÇMİŞİ TEMİZLE") { _, _ ->
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .remove(KEY_RECENT_CHANNELS).apply()
+                AndroidAutoPlaylistStore.notifyRecentsUpdated(this)
                 Toast.makeText(this, "Son çalınanlar temizlendi.", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("KAPAT", null)

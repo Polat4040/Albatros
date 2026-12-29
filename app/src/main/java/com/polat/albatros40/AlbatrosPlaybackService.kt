@@ -71,7 +71,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 }
                 ALL_CHANNELS_ID -> entries.map(::channelItem)
                 FAVORITES_ID -> AndroidAutoCatalogue.favoriteEntries(entries, favoriteIds()).map(::channelItem)
-                RECENTS_ID -> AndroidAutoCatalogue.recentEntries(entries, getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).getString(KEY_RECENT_CHANNELS, "[]") ?: "[]").map(::channelItem)
+                RECENTS_ID -> recentEntries(entries).map(::channelItem)
                 RADIO_ID -> entries.filter(AndroidAutoCategory::isRadioEntry).map(::channelItem)
                 else -> {
                     val group = decodeGroupId(parentId)
@@ -160,7 +160,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         session.notifyChildrenChanged(ROOT_ID, 4 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
         session.notifyChildrenChanged(FAVORITES_ID, AndroidAutoCatalogue.favoriteEntries(entries, favoriteIds()).size, null)
-        session.notifyChildrenChanged(RECENTS_ID, AndroidAutoCatalogue.recentEntries(entries, getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).getString(KEY_RECENT_CHANNELS, "[]") ?: "[]").size, null)
+        session.notifyChildrenChanged(RECENTS_ID, recentEntries(entries).size, null)
         session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
         affectedGroups.forEach { group ->
             val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
@@ -168,6 +168,22 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         knownGroupNames.clear()
         knownGroupNames.addAll(groups)
+    }
+
+    private fun recentEntries(entries: List<com.polat.albatros40.media.M3uEntry>): List<com.polat.albatros40.media.M3uEntry> {
+        val raw = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).getString(KEY_RECENT_CHANNELS, "[]") ?: "[]"
+        val json = runCatching { org.json.JSONArray(raw) }.getOrElse { org.json.JSONArray() }
+        val recent = (0 until json.length()).mapNotNull { index ->
+            val item = json.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            RecentChannel(
+                url = url,
+                name = item.optString("name").takeIf { it.isNotBlank() },
+                group = item.optString("group").takeIf { it.isNotBlank() && it != "null" },
+                tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+        return AndroidAutoCatalogue.recentEntries(entries, recent)
     }
 
     private fun favoriteIds(): Set<String> = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
