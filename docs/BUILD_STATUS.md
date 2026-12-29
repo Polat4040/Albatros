@@ -8,18 +8,17 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #342
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52628407761
-- Commit: 6070a2e1d58ced34b4d28d44504026bc558a9cc
+- Workflow run: #344
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52629046133
+- Commit: a0e8375fb5ae6753d89b03f0887eaa2241efecb4
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
-- App version: 1.0.8 (versionCode 9).
-- Remote playlist URLs and URLs received through Android sharing reject port 0 and ports outside 1–65535 while allowing omitted ports.
-- Shared-link extraction skips invalid candidates and selects the next valid HTTP(S) URL.
+- App version: 1.0.9 (versionCode 10).
+- Android Auto and phone playback now have regression tests confirming exact media-ID mapping when stream URLs collide and rejection of stale/unknown IDs.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18189594700
-- Artifact archive size: 5,744,963 bytes
-- Artifact archive SHA-256: `c0fab15ea3d282701b43cabff2fe02ec9ca88160c5433e397c24834089b6c5da`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52628407761
+- Artifact ID: 18190951068
+- Artifact archive size: 5,744,965 bytes
+- Artifact archive SHA-256: `e58bee2f49b62b9b103364563b56137db0d37a37869079753e33c94872f7d1f5`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52629046133
 
 ## Previous verified build
 - Workflow run: #339
