@@ -1,0 +1,116 @@
+package com.polat.albatros40.media
+
+/**
+ * Small, engine-independent M3U/M3U8 metadata parser.
+ *
+ * It parses playlist metadata only; it does not fetch URLs or start playback.
+ */
+data class M3uEntry(
+    val name: String,
+    val url: String,
+    val durationSeconds: Double?,
+    val group: String?,
+    val tvgId: String?,
+    val logoUrl: String?,
+    val attributes: Map<String, String>
+)
+
+object M3uParser {
+    fun parse(content: String): List<M3uEntry> {
+        val result = mutableListOf<M3uEntry>()
+        var pending: PendingEntry? = null
+        var currentGroup: String? = null
+
+        content.removePrefix("\uFEFF").lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            if (line.isEmpty()) return@forEach
+
+            when {
+                line.startsWith("#EXTINF:", ignoreCase = true) -> {
+                    pending = parseExtInf(line.substringAfter(':'))
+                }
+                line.startsWith("#EXTGRP:", ignoreCase = true) -> {
+                    currentGroup = line.substringAfter(':').trim().ifEmpty { null }
+                }
+                line.startsWith("#") -> Unit
+                else -> {
+                    val item = pending
+                    if (item != null && isUsableUrl(line)) {
+                        result += M3uEntry(
+                            name = item.name.ifBlank { line },
+                            url = line,
+                            durationSeconds = item.durationSeconds,
+                            group = currentGroup ?: item.attributes["group-title"],
+                            tvgId = item.attributes["tvg-id"],
+                            logoUrl = item.attributes["tvg-logo"],
+                            attributes = item.attributes
+                        )
+                    }
+                    pending = null
+                    currentGroup = null
+                }
+            }
+        }
+        return result
+    }
+
+    private fun isUsableUrl(value: String): Boolean {
+        val lower = value.lowercase()
+        return lower.startsWith("http://") ||
+            lower.startsWith("https://") ||
+            lower.startsWith("rtsp://") ||
+            lower.startsWith("rtmp://") ||
+            lower.startsWith("udp://") ||
+            lower.startsWith("rtp://") ||
+            lower.startsWith("file://")
+    }
+
+    private data class PendingEntry(
+        val name: String,
+        val durationSeconds: Double?,
+        val attributes: Map<String, String>
+    )
+
+    private fun parseExtInf(value: String): PendingEntry {
+        val comma = findTitleSeparator(value)
+        val metadata = if (comma >= 0) value.substring(0, comma) else value
+        val title = if (comma >= 0) value.substring(comma + 1).trim() else ""
+
+        val durationToken = metadata.trimStart().substringBefore(' ').trim()
+        val duration = durationToken.toDoubleOrNull()?.takeUnless { it < 0 }
+
+        return PendingEntry(
+            name = title,
+            durationSeconds = duration,
+            attributes = parseAttributes(metadata)
+        )
+    }
+
+    private fun findTitleSeparator(value: String): Int {
+        var quoted = false
+        var escaped = false
+        value.forEachIndexed { index, char ->
+            when {
+                escaped -> escaped = false
+                char == '\\' && quoted -> escaped = true
+                char == '"' -> quoted = !quoted
+                char == ',' && !quoted -> return index
+            }
+        }
+        return -1
+    }
+
+    private fun parseAttributes(metadata: String): Map<String, String> {
+        val attributes = linkedMapOf<String, String>()
+        val pattern = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"((?:\\.|[^"])*)"|'([^']*)'|([^\s,]+))""")
+        pattern.findAll(metadata).forEach { match ->
+            val key = match.groupValues[1].lowercase()
+            val value = match.groupValues[2]
+                .ifEmpty { match.groupValues[3].ifEmpty { match.groupValues[4] } }
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\")
+            attributes[key] = value
+        }
+        return attributes
+    }
+}
