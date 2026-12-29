@@ -6,8 +6,12 @@ package com.polat.albatros40.media
  * the phone Activity while the MediaSession service remains active.
  */
 internal class AutomaticRetryPolicy(
-    private val delaysMs: LongArray
+    delaysMs: LongArray
 ) {
+    private val retryDelaysMs = delaysMs.copyOf().also { delays ->
+        require(delays.all { it >= 0L }) { "Retry delays must not be negative." }
+    }
+
     var attempts: Int = 0
         private set
 
@@ -15,10 +19,10 @@ internal class AutomaticRetryPolicy(
         private set
 
     val maxAttempts: Int
-        get() = delaysMs.size
+        get() = retryDelaysMs.size
 
     val isExhausted: Boolean
-        get() = attempts >= delaysMs.size
+        get() = attempts >= retryDelaysMs.size
 
     fun nextDelay(
         currentUrl: String,
@@ -33,7 +37,7 @@ internal class AutomaticRetryPolicy(
         if (isExhausted) return null
 
         targetUrl = currentUrl
-        return delaysMs[attempts++]
+        return retryDelaysMs[attempts++]
     }
 
     /** Clears a scheduled target; optionally starts a fresh retry budget as well. */

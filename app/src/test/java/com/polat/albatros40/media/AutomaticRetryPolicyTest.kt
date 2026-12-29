@@ -88,4 +88,25 @@ class AutomaticRetryPolicyTest {
         assertNull(policy.targetUrl)
         assertEquals(2_000L, policy.nextDelay("https://example.test/live", true, false))
     }
+    @Test
+    fun rejectsNegativeRetryDelaysAtConstruction() {
+        try {
+            AutomaticRetryPolicy(longArrayOf(2_000L, -1L))
+            throw AssertionError("Expected negative retry delay to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: invalid schedules must not silently become immediate retries.
+        }
+    }
+
+    @Test
+    fun copiesRetryScheduleSoCallerCannotMutateActivePolicy() {
+        val delays = longArrayOf(2_000L, 5_000L)
+        val policy = AutomaticRetryPolicy(delays)
+        delays[0] = 0L
+        delays[1] = -1L
+
+        assertEquals(2_000L, policy.nextDelay("https://example.test/live", true, false))
+        assertEquals(5_000L, policy.nextDelay("https://example.test/live", true, false))
+    }
+
 }
