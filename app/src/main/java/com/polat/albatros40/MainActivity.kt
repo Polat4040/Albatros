@@ -294,11 +294,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener {
-                repeatMode = when (repeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
-                }
+                repeatMode = RepeatPlaybackMode.next(repeatMode)
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putInt(KEY_REPEAT_MODE, repeatMode)
                     .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
@@ -584,7 +580,9 @@ class MainActivity : Activity() {
         updateDuplicatesButtonLabel()
         updateCategoryButtonLabel()
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
-        repeatMode = preferences.getInt(KEY_REPEAT_MODE, if (preferences.getBoolean(KEY_REPEAT, false)) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF)
+        repeatMode = RepeatPlaybackMode.normalize(
+            preferences.getInt(KEY_REPEAT_MODE, if (preferences.getBoolean(KEY_REPEAT, false)) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF)
+        )
         alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
         compactView = preferences.getBoolean(KEY_COMPACT_VIEW, false)
         shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
@@ -925,11 +923,7 @@ class MainActivity : Activity() {
         stopService(Intent(this, SpeedMonitorService::class.java))
     }
 
-    private fun repeatModeLabel(mode: Int): String = when (mode) {
-        Player.REPEAT_MODE_ALL -> "TEKRAR: TÜM LİSTE"
-        Player.REPEAT_MODE_ONE -> "TEKRAR: TEK KANAL"
-        else -> "TEKRAR: KAPALI"
-    }
+    private fun repeatModeLabel(mode: Int): String = RepeatPlaybackMode.label(mode)
 
     private fun initializePlayer() {
         val token = SessionToken(this, ComponentName(this, AlbatrosPlaybackService::class.java))
