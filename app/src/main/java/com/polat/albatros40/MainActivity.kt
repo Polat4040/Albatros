@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private lateinit var repeatButton: Button
     private var shuffleEnabled = false
     private var repeatEnabled = false
+    private var playlistLoadGeneration = 0
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -350,6 +351,7 @@ class MainActivity : Activity() {
     }
 
     private fun downloadPlaylist(address: String) {
+        val loadGeneration = ++playlistLoadGeneration
         status.text = "İnternet listesi indiriliyor…"
         Thread {
             try {
@@ -410,6 +412,7 @@ class MainActivity : Activity() {
 
                 val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8), currentUrl.toExternalForm())
                 mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     showEntries(entries)
                     if (entries.isNotEmpty()) {
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -423,6 +426,7 @@ class MainActivity : Activity() {
                 }
             } catch (error: Exception) {
                 mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     status.text = "İnternet listesi yüklenemedi: ${error.localizedMessage ?: "Bağlantı hatası"}"
                     Toast.makeText(this, "Liste indirilemedi.", Toast.LENGTH_SHORT).show()
                 }
@@ -477,6 +481,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadPlaylist(uri: Uri) {
+        ++playlistLoadGeneration
         try {
             val content = contentResolver.openInputStream(uri)?.use { input ->
                 val output = java.io.ByteArrayOutputStream()
