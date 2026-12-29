@@ -13,6 +13,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -112,6 +113,37 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             )
         }
 
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            val entries = AndroidAutoMediaId.distinctEntries(
+                AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            )
+            val entry = PlaybackResumptionSelection.resolve(
+                entries = entries,
+                mediaId = preferences.getString(KEY_LAST_CHANNEL_MEDIA_ID, null),
+                url = preferences.getString(KEY_LAST_CHANNEL_URL, null),
+                title = preferences.getString(KEY_LAST_CHANNEL_NAME, null)
+            ) ?: return Futures.immediateFailedFuture(
+                IllegalStateException("Devam ettirilecek kayıtlı kanal bulunamadı.")
+            )
+
+            // Live streams resume from their default position. The callback is only invoked
+            // after a media-button or system resumption request, never just on service creation.
+            val restoredItem = channelItem(entry)
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(
+                    listOf(restoredItem),
+                    0,
+                    C.TIME_UNSET
+                )
+            )
+        }
+
         override fun onSearch(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -195,6 +227,18 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 cancelAutomaticRetry(resetAttempts = true)
+                val item = mediaItem ?: return
+                val url = item.localConfiguration?.uri?.toString()?.takeIf { it.isNotBlank() } ?: return
+                val title = item.mediaMetadata.title?.toString()
+                val mediaId = item.mediaId.takeIf { it.isNotBlank() }
+                getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
+                    .putString(KEY_LAST_CHANNEL_URL, url)
+                    .putString(KEY_LAST_CHANNEL_NAME, title)
+                    .apply {
+                        if (mediaId == null) remove(KEY_LAST_CHANNEL_MEDIA_ID)
+                        else putString(KEY_LAST_CHANNEL_MEDIA_ID, mediaId)
+                    }
+                    .apply()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -409,6 +453,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         const val KEY_RECENT_CHANNELS = "recent_played_channels"
         const val TRACK_PREFIX = "albatros_track:"
         const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
+        const val KEY_LAST_CHANNEL_URL = "last_channel_url"
+        const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
+        const val KEY_LAST_CHANNEL_MEDIA_ID = "last_channel_media_id"
         const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
     }
 }
