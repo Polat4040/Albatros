@@ -615,7 +615,9 @@ class MainActivity : Activity() {
                 }
             }
             Intent.ACTION_VIEW -> {
-                val sharedUri = incoming.data ?: return
+                val sharedUri = incoming.data
+                    ?: incoming.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                    ?: return
                 when (sharedUri.scheme?.lowercase()) {
                     "http", "https" -> downloadPlaylist(sharedUri.toString())
                     "content", "file" -> loadSharedPlaylistUri(sharedUri, incoming.flags)
