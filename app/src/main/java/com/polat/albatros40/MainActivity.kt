@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -18,6 +19,8 @@ import com.polat.albatros40.media.M3uParser
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var channelList: LinearLayout
+    private lateinit var searchInput: EditText
+    private var allEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
 
     private val navy = Color.rgb(10, 31, 55)
@@ -68,6 +71,23 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
+        searchInput = EditText(this).apply {
+            hint = "Kanal veya kategori ara"
+            setHintTextColor(muted)
+            setTextColor(white)
+            textSize = 15f
+            setSingleLine(true)
+            setPadding(12, 8, 12, 8)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    renderEntries(s?.toString().orEmpty())
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+            visibility = View.GONE
+        }
+
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(channelList)
@@ -77,6 +97,7 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(importButton)
         root.addView(status)
+        root.addView(searchInput)
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
@@ -141,14 +162,39 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
             Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
+            allEntries = emptyList()
+            searchInput.visibility = View.GONE
             channelList.removeAllViews()
         }
     }
 
     private fun showEntries(entries: List<M3uEntry>) {
+        allEntries = entries
         selectedEntry = null
+        searchInput.text.clear()
+        searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+        renderEntries("")
+    }
+
+    private fun renderEntries(query: String) {
         channelList.removeAllViews()
-        if (entries.isEmpty()) return
+        val normalizedQuery = query.trim()
+        val entries = if (normalizedQuery.isEmpty()) allEntries else allEntries.filter {
+            it.name.contains(normalizedQuery, ignoreCase = true) ||
+                (it.group?.contains(normalizedQuery, ignoreCase = true) == true)
+        }
+        if (entries.isEmpty()) {
+            if (allEntries.isNotEmpty()) {
+                val empty = TextView(this).apply {
+                    text = "Aramayla eşleşen kanal bulunamadı."
+                    textSize = 14f
+                    setTextColor(muted)
+                    setPadding(8, 16, 8, 16)
+                }
+                channelList.addView(empty)
+            }
+            return
+        }
 
         val grouped = entries.groupBy { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
         grouped.forEach { (groupName, groupEntries) ->
