@@ -22,6 +22,13 @@ internal object PlaybackQueue {
         return queue.indexOfFirst { it.url == selected.url }.takeIf { it >= 0 }
     }
 
+    fun isSameRecentEntry(
+        firstUrl: String,
+        firstTitle: String,
+        secondUrl: String,
+        secondTitle: String
+    ): Boolean = firstUrl == secondUrl && firstTitle == secondTitle
+
     fun resolveRecentEntry(
         entries: List<M3uEntry>,
         recentUrl: String,
