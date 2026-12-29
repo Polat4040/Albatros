@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uParser
+import com.polat.albatros40.media.PlaybackQueue
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import androidx.media3.common.MediaItem
@@ -971,7 +972,7 @@ class MainActivity : Activity() {
             // Keep navigation within the active search/favorites/radio results.
             val queue = displayedEntries.ifEmpty { allEntries }
             activePlaybackQueue = queue
-            val startIndex = queue.indexOfFirst { it.url == entry.url }.coerceAtLeast(0)
+            val startIndex = PlaybackQueue.findStartIndex(queue, entry) ?: 0
             val mediaItems = queue.map { channel ->
                 val metadata = MediaMetadata.Builder()
                     .setTitle(channel.name)
