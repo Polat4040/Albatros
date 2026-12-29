@@ -579,6 +579,20 @@ class MainActivity : Activity() {
     private fun handleIncomingIntent(incoming: Intent?) {
         if (incoming == null) return
         when (incoming.action) {
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val sharedUris = incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                    ?.distinct()
+                    .orEmpty()
+                if (sharedUris.isNotEmpty()) {
+                    if (sharedUris.size == 1) {
+                        loadSharedPlaylistUri(sharedUris.first(), incoming.flags)
+                    } else {
+                        loadSharedPlaylistUris(sharedUris)
+                    }
+                } else {
+                    status.text = "Paylaşılan dosya listesi bulunamadı."
+                }
+            }
             Intent.ACTION_SEND -> {
                 val sharedUri = incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
                 if (sharedUri != null) {
@@ -624,6 +638,59 @@ class MainActivity : Activity() {
             remove(KEY_LAST_PLAYLIST_URL)
         }.apply()
         loadPlaylist(uri)
+    }
+
+    private fun loadSharedPlaylistUris(uris: List<Uri>) {
+        val loadGeneration = ++playlistLoadGeneration
+        status.text = "${uris.size} paylaşılan liste okunuyor…"
+        // A combined import is session-only: individual provider grants may be temporary.
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .remove(KEY_LAST_PLAYLIST)
+            .remove(KEY_LAST_PLAYLIST_URL)
+            .apply()
+        Thread {
+            try {
+                var totalBytes = 0
+                val combinedEntries = mutableListOf<M3uEntry>()
+                uris.forEach { uri ->
+                    val content = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            if (totalBytes > MAX_PLAYLIST_BYTES) {
+                                error("Birleşik listeler toplam 8 MB sınırını aşıyor.")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toString(Charsets.UTF_8.name())
+                    } ?: error("Paylaşılan dosyalardan biri okunamadı.")
+                    combinedEntries += M3uParser.parse(content)
+                }
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    showEntries(combinedEntries)
+                    status.text = if (combinedEntries.isEmpty()) {
+                        "Paylaşılan dosyalarda okunabilir M3U kanalı bulunamadı."
+                    } else {
+                        "${uris.size} dosyadan ${combinedEntries.size} kanal birleştirildi. Bu birleşik liste oturum boyunca kullanılacak."
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    allEntries = emptyList()
+                    displayedEntries = emptyList()
+                    selectedEntry = null
+                    searchInput.visibility = View.GONE
+                    channelList.removeAllViews()
+                    status.text = "Paylaşılan listeler açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
+                    Toast.makeText(this, "Paylaşılan M3U dosyaları okunamadı.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
     }
 
     private fun openNotificationSettings() {
