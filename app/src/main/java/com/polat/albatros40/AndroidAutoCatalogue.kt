@@ -24,6 +24,13 @@ internal object AndroidAutoCatalogue {
     fun favoriteEntries(entries: List<M3uEntry>, favoriteIds: Set<String>): List<M3uEntry> =
         entries.filter { com.polat.albatros40.media.FavoriteChannelIdentity.isFavorite(favoriteIds, it) }
 
+    /** Adds a service-observed playback to the newest-first history without duplicates. */
+    fun prependRecent(recent: List<RecentChannel>, entry: M3uEntry, limit: Int = 20): List<RecentChannel> {
+        if (limit <= 0) return emptyList()
+        val current = RecentChannel(entry.url, entry.name, entry.group, entry.tvgId)
+        return (listOf(current) + recent.filterNot { it == current }).take(limit)
+    }
+
     fun recentEntries(entries: List<M3uEntry>, recent: List<RecentChannel>, limit: Int = 20): List<M3uEntry> {
         if (limit <= 0) return emptyList()
         val selected = linkedMapOf<String, M3uEntry>()
