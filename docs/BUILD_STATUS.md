@@ -6,22 +6,23 @@ Last verified: 2026-12-29
 - Repository: Polat4040/Albatros
 - Default branch: main
 - GitHub Actions workflow: .github/workflows/android.yml
-- Latest checked workflow run: 52547844088
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52547844088
-- Head commit: eb4115884e5a988ee91bda9fe1daba5efe78220a
+- Latest checked workflow run: 52548187674 (run #17)
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52548187674
+- Head commit: dcd915443e96d59a9a9acd50f9cb6cf640d75ab5
 - Result: success
 - Build task: :app:assembleDebug
-- Verified steps: Gradle build, APK structure verification/checksum, artifact upload
+- Verified steps: checkout, JDK 17 setup, Gradle setup, debug APK build, APK structure verification/checksum, artifact upload
 - Artifact: Albatros40-debug-apk (ZIP containing app-debug.apk and checksum)
-- Artifact ID: 18155593556
-- Artifact expires: 2027-01-28T15:04:04Z
-- Artifact archive digest: sha256:3115dbf92806a5618fdc4023d750eb67ddc5f2c0c2e37a57d9699e8ec6d6e376
+- Artifact ID: 18156291109
+- Artifact size: 850,015 bytes
+- Artifact expires: 2027-01-28T15:05:44Z
+- Artifact archive digest: sha256:921f92a23d801820195dff84424ef853cbdcd2fa689f9d83cd9fd43d393ac2a7
 
 ## APK inspected
 - Previously extracted APK size: 857,256 bytes
 - Previously extracted APK SHA-256: 27b090bf7c9b632e1ed8ba062482a4e914035444dfd1627cb1a8d5119d7e4850
 - Contains AndroidManifest.xml and DEX bytecode.
-- This is the current starter/scaffold application. Its launcher activity displays the Albatros40 preparation screen.
+- Current launcher activity is still the Albatros40 preparation/placeholder screen.
 - This APK is not yet the merged Mola Plus application.
 - The artifact archive digest above is for the uploaded ZIP artifact, not the APK file hash.
 
@@ -38,7 +39,7 @@ Last verified: 2026-12-29
 - Verify each migrated feature and check that unrelated working behavior remains intact.
 
 ## Blocking input
-The current repository contains the starter Android source project, not the original Mola Plus or Albatros Android source projects. The previously uploaded compiled APKs are not currently exposed as readable source files in this working session. A compiled APK can be inspected, but a safe, maintainable feature migration and rebuild needs the original Android Studio project/source (or the APK binaries made available for reverse-engineering, together with a suitable decompilation/build toolchain).
+The current repository contains the starter Android source project, not the original Mola Plus or Albatros Android source projects. The previously uploaded compiled APKs are not currently exposed as readable source files in this working session. A safe, maintainable feature migration needs the original Android Studio source project, or accessible APK binaries together with a suitable decompilation/build toolchain.
 
 ## Do not misrepresent the build
 A successful GitHub Actions build confirms only that the starter project compiles and passes the configured archive-structure checks. It does not confirm that Mola Plus features have been migrated or that the resulting APK has been device-tested.
