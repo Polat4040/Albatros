@@ -2,8 +2,8 @@ package com.polat.albatros40.media
 
 /**
  * Resolves the UI entry represented by the player's current MediaItem.
- * The queue index is authoritative when its URL matches, preserving channel
- * metadata even when several channels share one stream URL.
+ * Prefer its title when stream URLs collide, then use the queue index and URL
+ * fallbacks so Android Auto playback can be reflected accurately in the phone UI.
  */
 internal object PlaybackQueue {
     fun selectQueue(
@@ -26,8 +26,15 @@ internal object PlaybackQueue {
         queue: List<M3uEntry>,
         fallbackEntries: List<M3uEntry>,
         currentIndex: Int,
-        currentUrl: String
+        currentUrl: String,
+        currentTitle: String? = null
     ): M3uEntry? {
+        if (!currentTitle.isNullOrBlank()) {
+            queue.firstOrNull { it.url == currentUrl && it.name == currentTitle }
+                ?.let { return it }
+            fallbackEntries.firstOrNull { it.url == currentUrl && it.name == currentTitle }
+                ?.let { return it }
+        }
         queue.getOrNull(currentIndex)
             ?.takeIf { it.url == currentUrl }
             ?.let { return it }
