@@ -83,11 +83,11 @@ class MainActivity : Activity() {
         override fun onLocationChanged(location: Location) {
             if (!speedLimitEnabled || !location.hasSpeed()) return
             val speedKmh = location.speed * 3.6f
-            if (speedKmh >= SPEED_LIMIT_KMH && !speedWarningShown) {
+            if (SpeedLimitTrigger.shouldWarn(speedKmh, speedWarningShown)) {
                 speedWarningShown = true
-                status.text = "HIZ UYARISI: ${speedKmh.toInt()} km/s — 100 km/s sınırına ulaşıldı."
-                Toast.makeText(this@MainActivity, "Dikkat: 100 km/s hız sınırına ulaşıldı.", Toast.LENGTH_LONG).show()
-            } else if (speedKmh < SPEED_WARNING_RESET_KMH) {
+                status.text = "HIZ UYARISI: ${speedKmh.toInt()} km/s — 100 km/sa sınırına ulaşıldı."
+                Toast.makeText(this@MainActivity, "Dikkat: 100 km/sa hız sınırına ulaşıldı.", Toast.LENGTH_LONG).show()
+            } else if (SpeedLimitTrigger.shouldReset(speedKmh)) {
                 speedWarningShown = false
             }
         }
@@ -323,7 +323,7 @@ class MainActivity : Activity() {
             }
         }
         speedLimitButton = Button(this).apply {
-            text = "100 KM/S HIZ UYARISI: KAPALI"
+            text = "100 KM/SA HIZ UYARISI: KAPALI"
             setTextColor(white)
             setBackgroundColor(Color.rgb(110, 75, 35))
             setOnClickListener { toggleSpeedLimitWarning() }
@@ -815,15 +815,15 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_SPEED_LOCATION) {
-            val granted = grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
-            if (granted && speedLimitEnabled) {
+            val fineGranted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (fineGranted && speedLimitEnabled) {
                 startSpeedMonitoring()
             } else {
                 speedLimitEnabled = false
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
                 updateSpeedLimitButtonLabel()
-                status.text = "Konum izni verilmedi; 100 km/s hız uyarısı kapalı kaldı."
+                status.text = "Konum izni verilmedi; 100 km/sa hız uyarısı kapalı kaldı."
             }
         } else if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -841,12 +841,12 @@ class MainActivity : Activity() {
                 .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
             stopSpeedMonitoring()
             updateSpeedLimitButtonLabel()
-            status.text = "100 km/s hız uyarısı kapatıldı."
+            status.text = "100 km/sa hız uyarısı kapatıldı."
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("100 km/s hız uyarısı")
-            .setMessage("Bu özellik GPS hız bilgisini kullanarak 100 km/s seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
+            .setTitle("100 km/sa hız uyarısı")
+            .setMessage("Bu özellik GPS hız bilgisini kullanarak 100 km/sa seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
             .setPositiveButton("EVET, KABUL EDİYORUM") { _, _ ->
                 speedLimitEnabled = true
                 speedWarningShown = false
@@ -861,13 +861,13 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
                 stopSpeedMonitoring()
                 updateSpeedLimitButtonLabel()
-                status.text = "100 km/s hız uyarısı kapalı bırakıldı."
+                status.text = "100 km/sa hız uyarısı kapalı bırakıldı."
             }
             .show()
     }
 
     private fun updateSpeedLimitButtonLabel() {
-        speedLimitButton.text = if (speedLimitEnabled) "100 KM/S HIZ UYARISI: AÇIK" else "100 KM/S HIZ UYARISI: KAPALI"
+        speedLimitButton.text = if (speedLimitEnabled) "100 KM/SA HIZ UYARISI: AÇIK" else "100 KM/SA HIZ UYARISI: KAPALI"
     }
 
     private fun startSpeedMonitoring() {
@@ -876,9 +876,9 @@ class MainActivity : Activity() {
             android.content.pm.PackageManager.PERMISSION_GRANTED
         val coarseGranted = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!fineGranted && !coarseGranted) {
+        if (!fineGranted) {
             requestPermissions(
-                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION),
                 REQUEST_SPEED_LOCATION
             )
             return
@@ -891,7 +891,7 @@ class MainActivity : Activity() {
         }
         try {
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, speedLocationListener, Looper.getMainLooper())
-            status.text = "100 km/s hız uyarısı etkin. GPS hızı izleniyor."
+            status.text = "100 km/sa hız uyarısı etkin. GPS hızı izleniyor."
         } catch (_: SecurityException) {
             status.text = "GPS izni alınamadı; hız uyarısı çalışmıyor."
         } catch (error: IllegalArgumentException) {
@@ -1931,8 +1931,6 @@ class MainActivity : Activity() {
         private const val REQUEST_EXPORT_VISIBLE = 4105
         private const val REQUEST_POST_NOTIFICATIONS = 4106
         private const val REQUEST_SPEED_LOCATION = 4107
-        private const val SPEED_LIMIT_KMH = 100f
-        private const val SPEED_WARNING_RESET_KMH = 95f
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val PREFERENCES = "albatros40_preferences"
