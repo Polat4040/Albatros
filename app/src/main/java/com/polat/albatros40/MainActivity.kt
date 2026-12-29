@@ -55,7 +55,9 @@ class MainActivity : Activity() {
     private lateinit var shuffleButton: Button
     private lateinit var repeatButton: Button
     private lateinit var sortButton: Button
+    private lateinit var viewButton: Button
     private var alphabeticalSort = false
+    private var compactView = false
     private var shuffleEnabled = false
     private var repeatEnabled = false
     private var playlistLoadGeneration = 0
@@ -133,6 +135,19 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_SORT_ALPHABETICAL, alphabeticalSort).apply()
                 updateSortButtonLabel()
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
+        viewButton = Button(this).apply {
+            text = "GÖRÜNÜM: RAHAT"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                compactView = !compactView
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_COMPACT_VIEW, compactView).apply()
+                updateViewButtonLabel()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -250,6 +265,7 @@ class MainActivity : Activity() {
         root.addView(manageFavoritesButton)
         root.addView(radioButton)
         root.addView(sortButton)
+        root.addView(viewButton)
         root.addView(playbackOptions)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
@@ -271,9 +287,11 @@ class MainActivity : Activity() {
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
         repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
         alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
+        compactView = preferences.getBoolean(KEY_COMPACT_VIEW, false)
         shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
         repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
         updateSortButtonLabel()
+        updateViewButtonLabel()
         initializePlayer()
         restoreLastPlaylist()
     }
@@ -691,6 +709,10 @@ class MainActivity : Activity() {
         sortButton.text = if (alphabeticalSort) "SIRALAMA: A-Z" else "SIRALAMA: LİSTE"
     }
 
+    private fun updateViewButtonLabel() {
+        viewButton.text = if (compactView) "GÖRÜNÜM: KOMPAKT" else "GÖRÜNÜM: RAHAT"
+    }
+
     private fun updateSelectedRowHighlight() {
         for (i in 0 until channelList.childCount) {
             val child = channelList.getChildAt(i)
@@ -752,14 +774,14 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(10, 8, 8, 8)
+                    setPadding(10, if (compactView) 3 else 8, 8, if (compactView) 3 else 8)
                     if (entry.url == selectedEntry?.url) setBackgroundColor(Color.rgb(20, 75, 91))
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
                     tag = entry.url
                 }
-                val logoSize = (48 * resources.displayMetrics.density).toInt()
+                val logoSize = ((if (compactView) 34 else 48) * resources.displayMetrics.density).toInt()
                 val logo = ImageView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(logoSize, logoSize)
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -777,14 +799,30 @@ class MainActivity : Activity() {
                     }
                 }
                 row.addView(logo)
-                val label = TextView(this).apply {
-                    text = "  ${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
-                    textSize = 15f
-                    setTextColor(white)
-                    setPadding(8, 8, 8, 8)
+                val textColumn = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
+                    setPadding(8, if (compactView) 1 else 5, 4, if (compactView) 1 else 5)
                 }
-                row.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                val label = TextView(this).apply {
+                    text = "${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
+                    textSize = if (compactView) 13f else 15f
+                    setTextColor(white)
+                    maxLines = 2
+                }
+                textColumn.addView(label)
+                val secondaryText = entry.tvgId?.takeIf { it.isNotBlank() }
+                    ?: entry.group?.takeIf { it.isNotBlank() }
+                if (!compactView && secondaryText != null) {
+                    val detail = TextView(this).apply {
+                        text = secondaryText
+                        textSize = 11f
+                        setTextColor(muted)
+                        maxLines = 1
+                    }
+                    textColumn.addView(detail)
+                }
+                row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 row.setOnLongClickListener {
                     if (favoriteUrls.add(entry.url)) {
                         Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
@@ -826,6 +864,7 @@ class MainActivity : Activity() {
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
+        private const val KEY_COMPACT_VIEW = "compact_channel_view"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
     }
