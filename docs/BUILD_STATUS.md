@@ -5,17 +5,17 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52563490880
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52563490880
-- Head commit: c14285ebc0c0fb50373c5cfd897221f17913b445
+- Latest verified workflow run: 52564405045
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52564405045
+- Head commit: 0e6268b3e7d99f138757045a1aeb380f1baaecea
 - Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
 - Parser regression tests include quoted attributes with embedded commas/escaped quotes, one-entry-only EXTGRP scoping, and rejection of NaN, Infinity, and negative durations while preserving valid decimal durations.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18161807592
-- Artifact archive size: 5,166,538 bytes
-- Artifact archive SHA-256: 51d98fb785bfa5a251630d614360b88bed7132aed27b2c4a2d1224d1bebb5227
-- Artifact expires: 2027-01-28T16:27:23Z
+- Artifact ID: 18161918377
+- Artifact archive size: 5,166,981 bytes
+- Artifact archive SHA-256: 375deef885421917195f165e10ae96a98f3a0d628c68a1c8b528741e1a9fcf09
+- Artifact expires: 2027-01-28T16:32:06Z
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52563046968
 
 ## Implemented foundation
@@ -23,6 +23,7 @@ Last verified: 2026-12-29
 - Import local playlists using Android document picker.
 - Import HTTP/HTTPS playlist URLs with response and 8 MB size checks.
 - Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets and HTTPS-to-HTTP downgrade redirects.
+- Allow cleartext traffic for legacy HTTP playlist/stream providers; prefer HTTPS because HTTP traffic is unencrypted.
 - Channel grouping, search, favourites, and radio-name/group filter.
 - Media3 playback through a MediaSessionService.
 - Queue metadata, next/previous media-session controls, shuffle and repeat.
@@ -32,6 +33,7 @@ Last verified: 2026-12-29
 - Resolve relative, root-relative, and protocol-relative stream URLs in remote playlists against the final URL after HTTP redirects.
 - Refresh the last imported playlist from its saved file URI or internet URL with one tap.
 - Ignore stale asynchronous playlist download results when a newer playlist has been selected.
+- Read and parse local document-provider playlists on a background thread so slow providers do not block the UI; discard stale results after a newer import or Activity teardown.
 - Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
 
 ## Known limitations
