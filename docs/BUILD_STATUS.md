@@ -18,6 +18,13 @@ Last verified: 2026-12-29
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52625982316
 - App version: 1.0.4 (versionCode 5).
 
+
+## Next candidate build
+- App version: 1.0.5 (versionCode 6).
+- Includes additional M3U URL validation that rejects network stream URLs with ports outside 0–65535 and file URIs with explicit ports.
+- Regression tests cover the maximum valid port, out-of-range HTTP/RTSP ports, and file URI ports.
+- The change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 
