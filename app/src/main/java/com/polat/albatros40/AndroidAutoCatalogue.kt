@@ -43,7 +43,6 @@ internal object AndroidAutoCatalogue {
             } else {
                 entries.filter { it.url == item.url && (item.name.isNullOrBlank() || it.name == item.name) }
                     .singleOrNull()
-                    ?: if (item.name.isNullOrBlank()) null else entries.singleOrNull { it.url == item.url }
             } ?: continue
             selected.putIfAbsent(com.polat.albatros40.media.M3uEntryIdentity.forEntry(match), match)
             if (selected.size >= limit) break

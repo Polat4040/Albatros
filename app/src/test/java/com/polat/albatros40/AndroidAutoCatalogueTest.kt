@@ -80,6 +80,16 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun recentEntriesDoNotFallBackToUniqueUrlWhenStoredChannelNameNoLongerMatches() {
+        val current = entry("Replacement Channel", "https://example.com/shared", "News")
+        val staleHistory = listOf(
+            RecentChannel("https://example.com/shared", "Old Channel Name", null, null)
+        )
+
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(listOf(current), staleHistory))
+    }
+
+    @Test
     fun recentEntriesRejectUrlOnlyFallbackWhenSeveralChannelsShareStream() {
         val first = entry("News HD", "https://example.com/shared", "News")
         val second = entry("News SD", "https://example.com/shared", "News")
