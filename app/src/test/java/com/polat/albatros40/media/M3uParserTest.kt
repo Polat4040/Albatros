@@ -1,0 +1,61 @@
+package com.polat.albatros40.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class M3uParserTest {
+    @Test
+    fun parsesExtendedInfoAndQuotedAttributes() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="news.tr" tvg-logo="https://example.test/logo.png" group-title="Haber",Haber, HD
+            https://example.test/live.m3u8
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+        assertEquals("Haber, HD", entry.name)
+        assertEquals("https://example.test/live.m3u8", entry.url)
+        assertEquals("Haber", entry.group)
+        assertEquals("news.tr", entry.tvgId)
+        assertEquals("https://example.test/logo.png", entry.logoUrl)
+        assertNull(entry.durationSeconds)
+    }
+
+    @Test
+    fun parsesDurationAndExtGroupOverride() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:125 group-title="Movies",Film
+            #EXTGRP:Favorites
+            https://example.test/movie.mp4
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+        assertEquals(125.0, entry.durationSeconds!!, 0.0)
+        assertEquals("Favorites", entry.group)
+    }
+
+    @Test
+    fun ignoresCommentsAndIncompleteEntries() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Missing URL
+            #EXTVLCOPT:http-user-agent=Test
+            #EXTINF:-1,Valid
+            https://example.test/valid
+            #EXTINF:-1,Not a URL
+            just-a-label
+        """.trimIndent()
+
+        val entries = M3uParser.parse(playlist)
+        assertEquals(1, entries.size)
+        assertEquals("Valid", entries.single().name)
+    }
+
+    @Test
+    fun supportsBomAndMultipleEntries() {
+        val playlist = "\uFEFF#EXTM3U\n#EXTINF:-1,One\nhttps://one.test/a\n#EXTINF:-1,Two\nhttps://two.test/b"
+        assertEquals(listOf("One", "Two"), M3uParser.parse(playlist).map { it.name })
+    }
+}
