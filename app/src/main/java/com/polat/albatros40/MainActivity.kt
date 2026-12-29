@@ -65,6 +65,37 @@ class MainActivity : Activity() {
     private lateinit var viewButton: Button
     private lateinit var groupsButton: Button
     private lateinit var playPauseButton: Button
+    private lateinit var sleepTimerButton: Button
+    private var sleepTimerDeadlineMs = 0L
+    private var sleepTimerExpiredPending = false
+    private val sleepTimerTick = object : Runnable {
+        override fun run() {
+            val remainingMs = sleepTimerDeadlineMs - System.currentTimeMillis()
+            if (sleepTimerDeadlineMs <= 0L) {
+                sleepTimerButton.text = "UYKU ZAMANLAYICI"
+                return
+            }
+            if (remainingMs <= 0L) {
+                sleepTimerDeadlineMs = 0L
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+                sleepTimerButton.text = "UYKU ZAMANLAYICI"
+                val controller = mediaController
+                if (controller != null) {
+                    controller.stop()
+                    status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
+                } else {
+                    sleepTimerExpiredPending = true
+                    status.text = "Uyku zamanlayıcısı doldu; oynatıcı hazır olduğunda durdurulacak."
+                }
+                return
+            }
+            val totalSeconds = (remainingMs + 999L) / 1000L
+            val minutes = totalSeconds / 60L
+            val seconds = totalSeconds % 60L
+            sleepTimerButton.text = "UYKU: %02d:%02d".format(minutes, seconds)
+            mainHandler.postDelayed(this, 1000L)
+        }
+    }
     private var alphabeticalSort = false
     private var compactView = false
     private var shuffleEnabled = false
@@ -235,6 +266,13 @@ class MainActivity : Activity() {
                 text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
             }
         }
+        sleepTimerButton = Button(this).apply {
+            text = "UYKU ZAMANLAYICI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { showSleepTimerDialog() }
+        }
+
         val retryButton = Button(this).apply {
             text = "TEKRAR DENE"
             setTextColor(white)
@@ -446,6 +484,7 @@ class MainActivity : Activity() {
         root.addView(sortButton)
         root.addView(viewButton)
         root.addView(groupsButton)
+        root.addView(sleepTimerButton)
         root.addView(playbackOptions)
         root.addView(channelNavigation)
         root.addView(status)
@@ -480,6 +519,7 @@ class MainActivity : Activity() {
         repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
         updateSortButtonLabel()
         updateViewButtonLabel()
+        refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
     }
@@ -491,6 +531,11 @@ class MainActivity : Activity() {
                 runCatching { future.get() }
                     .onSuccess { controller ->
                         mediaController = controller
+                        if (sleepTimerExpiredPending) {
+                            sleepTimerExpiredPending = false
+                            controller.stop()
+                            status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
+                        }
                         controller.shuffleModeEnabled = shuffleEnabled
                         controller.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                         playerView.player = controller
@@ -544,6 +589,39 @@ class MainActivity : Activity() {
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
         }
+    }
+
+    private fun showSleepTimerDialog() {
+        val options = arrayOf("15 dakika", "30 dakika", "45 dakika", "1 saat", "1 saat 30 dakika", "2 saat", "Zamanlayıcıyı kapat")
+        val minutes = intArrayOf(15, 30, 45, 60, 90, 120)
+        AlertDialog.Builder(this)
+            .setTitle("Uyku zamanlayıcısı")
+            .setItems(options) { _, which ->
+                if (which == options.lastIndex) {
+                    sleepTimerDeadlineMs = 0L
+                    sleepTimerExpiredPending = false
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+                    mainHandler.removeCallbacks(sleepTimerTick)
+                    sleepTimerButton.text = "UYKU ZAMANLAYICI"
+                    status.text = "Uyku zamanlayıcısı kapatıldı."
+                } else {
+                    sleepTimerDeadlineMs = System.currentTimeMillis() + minutes[which] * 60_000L
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putLong(KEY_SLEEP_TIMER_DEADLINE, sleepTimerDeadlineMs).apply()
+                    refreshSleepTimer()
+                    status.text = "${minutes[which]} dakika sonra oynatma durdurulacak."
+                }
+            }
+            .setNegativeButton("VAZGEÇ", null)
+            .show()
+    }
+
+    private fun refreshSleepTimer() {
+        mainHandler.removeCallbacks(sleepTimerTick)
+        sleepTimerDeadlineMs = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
+        if (sleepTimerDeadlineMs > 0L) mainHandler.post(sleepTimerTick)
+        else sleepTimerButton.text = "UYKU ZAMANLAYICI"
     }
 
     private fun togglePlayback() {
@@ -662,6 +740,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(sleepTimerTick)
         playerView.player = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -1380,6 +1459,7 @@ class MainActivity : Activity() {
         private const val KEY_COMPACT_VIEW = "compact_channel_view"
         private const val KEY_COLLAPSED_GROUPS = "collapsed_channel_groups"
         private const val KEY_RECENT_CHANNELS = "recent_played_channels"
+        private const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
         private const val MAX_RECENT_CHANNELS = 20
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
