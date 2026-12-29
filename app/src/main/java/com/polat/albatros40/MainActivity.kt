@@ -580,9 +580,11 @@ class MainActivity : Activity() {
         if (incoming == null) return
         when (incoming.action) {
             Intent.ACTION_SEND_MULTIPLE -> {
-                val sharedUris = incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-                    ?.distinct()
-                    .orEmpty()
+                val extraUris = incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                val clipUris = incoming.clipData?.let { clip ->
+                    (0 until clip.itemCount).mapNotNull { index -> clip.getItemAt(index).uri }
+                }.orEmpty()
+                val sharedUris = (extraUris + clipUris).distinct()
                 if (sharedUris.isNotEmpty()) {
                     if (sharedUris.size == 1) {
                         loadSharedPlaylistUri(sharedUris.first(), incoming.flags)
@@ -595,6 +597,7 @@ class MainActivity : Activity() {
             }
             Intent.ACTION_SEND -> {
                 val sharedUri = incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                    ?: incoming.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
                 if (sharedUri != null) {
                     loadSharedPlaylistUri(sharedUri, incoming.flags)
                     return
