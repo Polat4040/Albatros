@@ -1718,12 +1718,7 @@ class MainActivity : Activity() {
         val categoryCount = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
         val uniqueStreams = allEntries.map { it.url }.toSet().size
         val duplicateCount = allEntries.size - uniqueStreams
-        val radioCount = allEntries.count { entry ->
-            val label = "${entry.group.orEmpty()} ${entry.name}"
-            label.contains("radyo", ignoreCase = true) ||
-                label.contains("radio", ignoreCase = true) ||
-                Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
-        }
+        val radioCount = allEntries.count(AndroidAutoCategory::isRadioEntry)
         val message = buildString {
             appendLine("Toplam kanal: ${allEntries.size}")
             appendLine("Kategori: $categoryCount")
