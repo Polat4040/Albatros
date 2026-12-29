@@ -602,12 +602,10 @@ class MainActivity : Activity() {
                     loadSharedPlaylistUri(sharedUri, incoming.flags)
                     return
                 }
-                val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT)
-                    ?: incoming.getStringExtra(Intent.EXTRA_SUBJECT)
-                    ?: return
-                val sharedUrl = Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE)
-                    .find(sharedText)?.value
-                    ?.trimEnd('.', ',', ';', ')', ']', '}')
+                val sharedUrl = SharedUrlParser.extract(
+                    incoming.getStringExtra(Intent.EXTRA_TEXT),
+                    incoming.getStringExtra(Intent.EXTRA_SUBJECT)
+                )
                 if (sharedUrl != null) {
                     downloadPlaylist(sharedUrl)
                 } else {
