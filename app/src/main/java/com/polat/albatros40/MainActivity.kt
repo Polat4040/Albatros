@@ -1654,11 +1654,8 @@ class MainActivity : Activity() {
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
-        val radioFiltered = if (radioOnly) uniqueFiltered.filter { entry ->
-            val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
-            radioLabel.contains("radyo", ignoreCase = true) ||
-                radioLabel.contains("radio", ignoreCase = true) ||
-                Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
+        val radioFiltered = if (radioOnly) {
+            uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry)
         } else uniqueFiltered
         val categoryFiltered = selectedCategory?.let { category ->
             radioFiltered.filter { (it.group?.takeIf(String::isNotBlank) ?: "Diğer").equals(category, ignoreCase = true) }
