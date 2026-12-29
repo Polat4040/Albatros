@@ -3,6 +3,7 @@ package com.polat.albatros40
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ComponentName
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -21,7 +22,9 @@ import com.polat.albatros40.media.M3uParser
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import java.net.HttpURLConnection
@@ -32,7 +35,9 @@ class MainActivity : Activity() {
     private lateinit var channelList: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var playerView: PlayerView
-    private var exoPlayer: ExoPlayer? = null
+    private var mediaController: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var pendingEntry: M3uEntry? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
@@ -171,22 +176,38 @@ class MainActivity : Activity() {
     }
 
     private fun initializePlayer() {
-        exoPlayer = ExoPlayer.Builder(this).build().also { player ->
-            playerView.player = player
-            player.addListener(object : Player.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    status.text = "Oynatma hatası: ${error.errorCodeName}"
-                }
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
-                }
-            })
+        val token = SessionToken(this, ComponentName(this, AlbatrosPlaybackService::class.java))
+        controllerFuture = MediaController.Builder(this, token).buildAsync().also { future ->
+            future.addListener({
+                runCatching { future.get() }
+                    .onSuccess { controller ->
+                        mediaController = controller
+                        playerView.player = controller
+                        controller.addListener(object : Player.Listener {
+                            override fun onPlayerError(error: PlaybackException) {
+                                status.text = "Oynatma hatası: ${error.errorCodeName}"
+                            }
+                            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                                if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
+                            }
+                        })
+                        pendingEntry?.let { queued ->
+                            pendingEntry = null
+                            playEntry(queued)
+                        }
+                    }
+                    .onFailure {
+                        status.text = "Arka plan oynatıcısı başlatılamadı: ${it.localizedMessage ?: "Bağlantı hatası"}"
+                    }
+            }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
         }
     }
 
     private fun playEntry(entry: M3uEntry) {
-        val player = exoPlayer ?: run {
-            status.text = "Oynatıcı şu anda kullanılamıyor."
+        val player = mediaController
+        if (player == null) {
+            pendingEntry = entry
+            status.text = "Oynatıcı hazırlanıyor: ${entry.name}"
             return
         }
         status.text = "Açılıyor: ${entry.name}"
@@ -200,16 +221,19 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
-        exoPlayer?.pause()
+        // Playback is owned by MediaSessionService and intentionally continues in background.
         super.onStop()
     }
 
     override fun onDestroy() {
         playerView.player = null
-        exoPlayer?.release()
-        exoPlayer = null
+        mediaController?.release()
+        mediaController = null
+        controllerFuture?.cancel(false)
+        controllerFuture = null
         super.onDestroy()
     }
+
     private fun showUrlImportDialog() {
         val urlInput = EditText(this).apply {
             hint = "https://ornek.com/liste.m3u"
