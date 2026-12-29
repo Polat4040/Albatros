@@ -946,8 +946,7 @@ class MainActivity : Activity() {
                 playerView.player = controller
                 val listener = object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
-                        status.text = "Yayın hatası: ${error.errorCodeName}."
-                        status.text = "Yayın hatası: " + error.errorCodeName + ". Arka planda yeniden denenecek."
+                        status.text = "Yayın hatası: ${error.errorCodeName}. Arka planda yeniden denenecek."
                     }
                     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                         shuffleEnabled = shuffleModeEnabled

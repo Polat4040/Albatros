@@ -60,14 +60,20 @@ object M3uParser {
     private fun resolveUrl(value: String, baseUrl: String?): String? {
         if (isUsableUrl(value)) return value
         if (baseUrl.isNullOrBlank()) return null
-        return runCatching {
+        return try {
             URI(baseUrl).resolve(value).toString().takeIf(::isUsableUrl)
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun isUsableUrl(value: String): Boolean {
         if (value.any { it.isWhitespace() }) return false
-        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        val uri = try {
+            URI(value)
+        } catch (_: Exception) {
+            return false
+        }
         return when (uri.scheme?.lowercase()) {
             "http", "https", "rtsp", "rtmp", "udp", "rtp" ->
                 !uri.host.isNullOrBlank() && (uri.port == -1 || uri.port in 1..65535)

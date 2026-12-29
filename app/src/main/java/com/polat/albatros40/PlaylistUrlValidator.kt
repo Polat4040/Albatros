@@ -9,13 +9,15 @@ import java.net.URI
 internal object PlaylistUrlValidator {
     fun isValid(value: String): Boolean {
         if (value.isBlank() || value.any(Char::isWhitespace)) return false
-        return runCatching {
+        return try {
             val uri = URI(value)
             val scheme = uri.scheme?.lowercase()
             (scheme == "http" || scheme == "https") &&
                 !uri.host.isNullOrBlank() &&
                 uri.userInfo == null &&
                 (uri.port == -1 || uri.port in 1..65535)
-        }.getOrDefault(false)
+        } catch (_: Exception) {
+            false
+        }
     }
 }
