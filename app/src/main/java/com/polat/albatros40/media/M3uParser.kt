@@ -1,5 +1,7 @@
 package com.polat.albatros40.media
 
+import java.net.URI
+
 /**
  * Small, engine-independent M3U/M3U8 metadata parser.
  *
@@ -16,7 +18,7 @@ data class M3uEntry(
 )
 
 object M3uParser {
-    fun parse(content: String): List<M3uEntry> {
+    fun parse(content: String, baseUrl: String? = null): List<M3uEntry> {
         val result = mutableListOf<M3uEntry>()
         var pending: PendingEntry? = null
         var currentGroup: String? = null
@@ -35,10 +37,11 @@ object M3uParser {
                 line.startsWith("#") -> Unit
                 else -> {
                     val item = pending
-                    if (item != null && isUsableUrl(line)) {
+                    val resolvedUrl = resolveUrl(line, baseUrl)
+                    if (item != null && resolvedUrl != null) {
                         result += M3uEntry(
-                            name = item.name.ifBlank { line },
-                            url = line,
+                            name = item.name.ifBlank { resolvedUrl },
+                            url = resolvedUrl,
                             durationSeconds = item.durationSeconds,
                             group = currentGroup ?: item.attributes["group-title"],
                             tvgId = item.attributes["tvg-id"],
@@ -52,6 +55,14 @@ object M3uParser {
             }
         }
         return result
+    }
+
+    private fun resolveUrl(value: String, baseUrl: String?): String? {
+        if (isUsableUrl(value)) return value
+        if (baseUrl.isNullOrBlank()) return null
+        return runCatching {
+            URI(baseUrl).resolve(value).toString().takeIf(::isUsableUrl)
+        }.getOrNull()
     }
 
     private fun isUsableUrl(value: String): Boolean {
