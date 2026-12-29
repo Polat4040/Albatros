@@ -21,7 +21,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
-internal const val ALBATROS_ALBATROS_ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
+internal const val ALBATROS_ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
 
 /** Shared playback session and browsable catalogue for Android Auto and Android media controllers. */
 class AlbatrosPlaybackService : MediaLibraryService() {
