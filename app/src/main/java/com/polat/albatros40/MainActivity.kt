@@ -227,10 +227,9 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         playerView.player = null
-        mediaController?.release()
-        mediaController = null
-        controllerFuture?.cancel(false)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
+        mediaController = null
         super.onDestroy()
     }
 
