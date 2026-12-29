@@ -515,6 +515,13 @@ class MainActivity : Activity() {
             setOnClickListener { showSelectedChannelInfo() }
         }
         root.addView(selectedChannelInfoButton)
+        val notificationSettingsButton = Button(this).apply {
+            text = "BİLDİRİM AYARLARI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener { openNotificationSettings() }
+        }
+        root.addView(notificationSettingsButton)
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
@@ -560,6 +567,19 @@ class MainActivity : Activity() {
         refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
+    }
+
+    private fun openNotificationSettings() {
+        val notificationIntent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        try {
+            startActivity(notificationIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        }
     }
 
     private fun requestMediaNotificationPermission() {
