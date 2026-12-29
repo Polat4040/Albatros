@@ -39,6 +39,24 @@ class AndroidAutoCatalogueTest {
         )
     }
 
+    @Test
+    fun paginationHandlesNegativePagesAndZeroPageSize() {
+        val items = listOf("A", "B", "C", "D")
+
+        assertEquals(listOf("A", "B"), AndroidAutoCatalogue.page(items, page = 0, pageSize = 2))
+        assertEquals(listOf("C", "D"), AndroidAutoCatalogue.page(items, page = 1, pageSize = 2))
+        assertEquals(items, AndroidAutoCatalogue.page(items, page = -1, pageSize = 0))
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 1, pageSize = 0))
+    }
+
+    @Test
+    fun paginationReturnsEmptyForOutOfRangeAndOverflowSizedOffsets() {
+        val items = listOf("A", "B", "C")
+
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 2, pageSize = 2))
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = Int.MAX_VALUE, pageSize = Int.MAX_VALUE))
+    }
+
     private fun entry(name: String, url: String, group: String?) = M3uEntry(
         name = name,
         url = url,
