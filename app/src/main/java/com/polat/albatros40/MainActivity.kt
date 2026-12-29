@@ -1010,8 +1010,12 @@ class MainActivity : Activity() {
         try {
             // Keep navigation within the active search/favorites/radio results.
             val queue = PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
+            val startIndex = PlaybackQueue.findStartIndex(queue, entry)
+            if (startIndex == null) {
+                status.text = "Seçilen kanal artık listede yok. Listeyi yenileyip tekrar dene."
+                return
+            }
             activePlaybackQueue = queue
-            val startIndex = PlaybackQueue.findStartIndex(queue, entry) ?: 0
             val mediaItems = queue.map { channel ->
                 val metadata = MediaMetadata.Builder()
                     .setTitle(channel.name)
