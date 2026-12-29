@@ -307,7 +307,6 @@ class MainActivity : Activity() {
                 text = repeatModeLabel(repeatMode)
             }
         }
-        }
         speedLimitButton = Button(this).apply {
             text = "100 KM/SA HIZ UYARISI: KAPALI"
             setTextColor(white)
