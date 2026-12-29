@@ -942,8 +942,22 @@ class MainActivity : Activity() {
                             controller.stop()
                             status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                         }
-                        controller.shuffleModeEnabled = shuffleEnabled
-                        controller.repeatMode = repeatMode
+                        // If Android Auto (or another media controller) already owns an active item,
+                        // adopt its live modes instead of overwriting them with stale phone preferences.
+                        if (controller.currentMediaItem == null || pendingEntry != null) {
+                            controller.shuffleModeEnabled = shuffleEnabled
+                            controller.repeatMode = repeatMode
+                        } else {
+                            shuffleEnabled = controller.shuffleModeEnabled
+                            repeatMode = RepeatPlaybackMode.normalize(controller.repeatMode)
+                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                .putBoolean(KEY_SHUFFLE, shuffleEnabled)
+                                .putInt(KEY_REPEAT_MODE, repeatMode)
+                                .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
+                                .apply()
+                            shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+                            repeatButton.text = repeatModeLabel(repeatMode)
+                        }
                         playerView.player = controller
                         controller.addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
@@ -1011,6 +1025,7 @@ class MainActivity : Activity() {
                                 }
                             }
                         })
+                        if (pendingEntry == null) syncCurrentPlayback(controller)
                         pendingEntry?.let { queued ->
                             pendingEntry = null
                             playEntry(queued)
@@ -1022,6 +1037,35 @@ class MainActivity : Activity() {
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
         }
+    }
+
+    /** Reflects an item already playing in the shared MediaSession (for example from Android Auto). */
+    private fun syncCurrentPlayback(controller: MediaController) {
+        val mediaItem = controller.currentMediaItem ?: return
+        val currentUrl = mediaItem.localConfiguration?.uri?.toString() ?: return
+        val currentEntry = PlaybackQueue.resolveCurrentEntry(
+            activePlaybackQueue,
+            allEntries,
+            controller.currentMediaItemIndex,
+            currentUrl,
+            mediaItem.mediaMetadata.title?.toString(),
+            mediaItem.mediaId
+        ) ?: return
+
+        if (activePlaybackQueue.isEmpty()) activePlaybackQueue = allEntries
+        selectedEntry = currentEntry
+        rememberRecentChannel(currentEntry)
+        updateSelectedRowHighlight()
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
+            .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
+            .apply()
+        status.text = if (controller.isPlaying || controller.playWhenReady) {
+            "Şimdi oynatılıyor: ${currentEntry.name}"
+        } else {
+            "Seçili kanal: ${currentEntry.name}"
+        }
+        playPauseButton.text = if (controller.isPlaying || controller.playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
     }
 
     private fun showSleepTimerDialog() {
