@@ -284,8 +284,10 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
     override fun onDestroy() {
+        cancelAutomaticRetry(resetAttempts = true)
+        pendingRecentEntry = null
+        knownGroupNames.clear()
         serviceHandler.removeCallbacks(sleepTimerRunnable)
-        serviceHandler.removeCallbacks(streamRetryRunnable)
         serviceHandler.removeCallbacks(stablePlaybackRetryReset)
         if (playlistReceiverRegistered) {
             unregisterReceiver(playlistUpdatedReceiver)
