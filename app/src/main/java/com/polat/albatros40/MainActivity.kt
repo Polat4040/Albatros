@@ -259,6 +259,17 @@ class MainActivity : Activity() {
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
                             }
+                            override fun onPlaybackStateChanged(playbackState: Int) {
+                                when (playbackState) {
+                                    Player.STATE_BUFFERING -> status.text = "Yayın yükleniyor…"
+                                    Player.STATE_READY -> {
+                                        if (controller.playWhenReady && !controller.isPlaying) {
+                                            status.text = "Yayın hazır; oynatma başlatılıyor…"
+                                        }
+                                    }
+                                    Player.STATE_ENDED -> status.text = "Yayın sona erdi."
+                                }
+                            }
                             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                                 val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
                                 val currentIndex = controller.currentMediaItemIndex
