@@ -227,6 +227,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 cancelAutomaticRetry(resetAttempts = true)
+                // Never let a previous item's pending history entry leak across a null/invalid transition.
+                pendingRecentEntry = null
                 val item = mediaItem ?: return
                 val url = item.localConfiguration?.uri?.toString()?.takeIf { it.isNotBlank() } ?: return
                 val title = item.mediaMetadata.title?.toString()
