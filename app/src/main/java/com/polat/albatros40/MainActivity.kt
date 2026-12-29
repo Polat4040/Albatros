@@ -1003,6 +1003,15 @@ class MainActivity : Activity() {
         val entries = if (alphabeticalSort) filteredEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else filteredEntries
         displayedEntries = entries
         updateGroupsButtonLabel()
+        val categoryCount = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
+        val summary = TextView(this).apply {
+            text = "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(6, 10, 6, 8)
+            contentDescription = "Gösterilen kanal sayısı: ${entries.size}, kategori sayısı: ${categoryCount}"
+        }
+        channelList.addView(summary)
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
