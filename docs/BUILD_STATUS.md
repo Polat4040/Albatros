@@ -5,18 +5,18 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52579548428
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52579548428
-- Head commit: d571c4a828a5aa5e35e8d0f77d0479d3c069717a
+- Latest verified workflow run: 52580288280
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52580288280
+- Head commit: 1e574190a97d4a1359e7076fb241659b92bf037d
 - Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- The latest change handles ClipData URI fallback for ACTION_VIEW in addition to ACTION_SEND and ACTION_SEND_MULTIPLE playlist sharing.
+- The latest change extracts playlist URLs from both shared EXTRA_TEXT and EXTRA_SUBJECT and includes unit tests for body/subject fallback, punctuation cleanup, and FTP rejection.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18167199923
-- Artifact archive size: 5,704,769 bytes
-- Artifact archive SHA-256: 6e7e34b38322e66e9085ee3abde0f6d2210512007bb8c4279dd977f843d0a3ce
-- Artifact expires: 2027-01-28T17:54:27Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52579548428
+- Artifact ID: 18170745714
+- Artifact archive size: 5,705,216 bytes
+- Artifact archive SHA-256: bc589ec5f414db75e4493570585d887ae867edb24e238d10f991b54d78e8acf1
+- Artifact expires: 2027-01-28T17:58:29Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52580288280
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
