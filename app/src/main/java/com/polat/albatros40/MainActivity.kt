@@ -912,111 +912,108 @@ class MainActivity : Activity() {
         val token = SessionToken(this, ComponentName(this, AlbatrosPlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, token).buildAsync().also { future ->
             future.addListener({
-                runCatching { future.get() }
-                    .onSuccess { controller ->
-                        // Ignore a late connection callback after this Activity has been replaced or destroyed.
-                        if (isFinishing || isDestroyed || controllerFuture !== future) {
-                            return@onSuccess
+                val controller = try {
+                    future.get()
+                } catch (error: Exception) {
+                    if (isFinishing || isDestroyed || controllerFuture !== future) return@addListener
+                    status.text = "Arka plan oynatıcısı başlatılamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                    return@addListener
+                }
+                if (isFinishing || isDestroyed || controllerFuture !== future) return@addListener
+                mediaController = controller
+                if (sleepTimerExpiredPending) {
+                    sleepTimerExpiredPending = false
+                    notifyRetryBudgetReset()
+                    controller.stop()
+                    status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
+                }
+                // If Android Auto (or another media controller) already owns an active item,
+                // adopt its live modes instead of overwriting them with stale phone preferences.
+                if (controller.currentMediaItem == null || pendingEntry != null) {
+                    controller.shuffleModeEnabled = shuffleEnabled
+                    controller.repeatMode = repeatMode
+                } else {
+                    shuffleEnabled = controller.shuffleModeEnabled
+                    repeatMode = RepeatPlaybackMode.normalize(controller.repeatMode)
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putBoolean(KEY_SHUFFLE, shuffleEnabled)
+                        .putInt(KEY_REPEAT_MODE, repeatMode)
+                        .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
+                        .apply()
+                    shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+                    repeatButton.text = repeatModeLabel(repeatMode)
+                }
+                playerView.player = controller
+                val listener = object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        status.text = "Yayın hatası: ${error.errorCodeName}."
+                        status.text = "Yayın hatası: " + error.errorCodeName + ". Arka planda yeniden denenecek."
+                    }
+                    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                        shuffleEnabled = shuffleModeEnabled
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putBoolean(KEY_SHUFFLE, shuffleEnabled)
+                            .apply()
+                        shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+                    }
+                    override fun onRepeatModeChanged(repeatMode: Int) {
+                        this@MainActivity.repeatMode = repeatMode
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putInt(KEY_REPEAT_MODE, repeatMode)
+                            .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
+                            .apply()
+                        repeatButton.text = repeatModeLabel(repeatMode)
+                    }
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
+                        if (isPlaying) {
+                            selectedEntry?.let(::rememberRecentChannel)
+                            status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
                         }
-                        mediaController = controller
-                        if (sleepTimerExpiredPending) {
-                            sleepTimerExpiredPending = false
-                            notifyRetryBudgetReset()
-                            controller.stop()
-                            status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
+                    }
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        playPauseButton.text = if (playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
+                    }
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        when (playbackState) {
+                            Player.STATE_BUFFERING -> status.text = "Yayın yükleniyor…"
+                            Player.STATE_READY -> {
+                                if (controller.playWhenReady && !controller.isPlaying) {
+                                    status.text = "Yayın hazır; oynatma başlatılıyor…"
+                                }
+                            }
+                            Player.STATE_ENDED -> status.text = "Yayın sona erdi."
                         }
-                        // If Android Auto (or another media controller) already owns an active item,
-                        // adopt its live modes instead of overwriting them with stale phone preferences.
-                        if (controller.currentMediaItem == null || pendingEntry != null) {
-                            controller.shuffleModeEnabled = shuffleEnabled
-                            controller.repeatMode = repeatMode
-                        } else {
-                            shuffleEnabled = controller.shuffleModeEnabled
-                            repeatMode = RepeatPlaybackMode.normalize(controller.repeatMode)
+                    }
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
+                        val currentEntry = PlaybackQueue.resolveCurrentEntry(
+                            activePlaybackQueue,
+                            allEntries,
+                            controller.currentMediaItemIndex,
+                            currentUrl,
+                            mediaItem.mediaMetadata.title?.toString(),
+                            mediaItem.mediaId
+                        )
+                        if (currentEntry != null) {
+                            selectedEntry = currentEntry
+                            if (controller.isPlaying) rememberRecentChannel(currentEntry)
+                            updateSelectedRowHighlight()
                             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                .putBoolean(KEY_SHUFFLE, shuffleEnabled)
-                                .putInt(KEY_REPEAT_MODE, repeatMode)
-                                .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
+                                .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
+                                .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
                                 .apply()
-                            shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
-                            repeatButton.text = repeatModeLabel(repeatMode)
-                        }
-                        playerView.player = controller
-                        val listener = object : Player.Listener {
-                            override fun onPlayerError(error: PlaybackException) {
-                                status.text = "Yayın hatası: ${error.errorCodeName}."
-                                status.text = "Yayın hatası: " + error.errorCodeName + ". Arka planda yeniden denenecek."
-                            }
-                            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-                                shuffleEnabled = shuffleModeEnabled
-                                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                    .putBoolean(KEY_SHUFFLE, shuffleEnabled)
-                                    .apply()
-                                shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
-                            }
-                            override fun onRepeatModeChanged(repeatMode: Int) {
-                                this@MainActivity.repeatMode = repeatMode
-                                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                    .putInt(KEY_REPEAT_MODE, repeatMode)
-                                    .putBoolean(KEY_REPEAT, repeatMode != Player.REPEAT_MODE_OFF)
-                                    .apply()
-                                repeatButton.text = repeatModeLabel(repeatMode)
-                            }
-                            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                                playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
-                                if (isPlaying) {
-                                    selectedEntry?.let(::rememberRecentChannel)
-                                    status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
-                                }
-                            }
-                            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                                playPauseButton.text = if (playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
-                            }
-                            override fun onPlaybackStateChanged(playbackState: Int) {
-                                when (playbackState) {
-                                    Player.STATE_BUFFERING -> status.text = "Yayın yükleniyor…"
-                                    Player.STATE_READY -> {
-                                        if (controller.playWhenReady && !controller.isPlaying) {
-                                            status.text = "Yayın hazır; oynatma başlatılıyor…"
-                                        }
-                                    }
-                                    Player.STATE_ENDED -> status.text = "Yayın sona erdi."
-                                }
-                            }
-                            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                                val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
-                                val currentEntry = PlaybackQueue.resolveCurrentEntry(
-                                    activePlaybackQueue,
-                                    allEntries,
-                                    controller.currentMediaItemIndex,
-                                    currentUrl,
-                                    mediaItem.mediaMetadata.title?.toString(),
-                                    mediaItem.mediaId
-                                )
-                                if (currentEntry != null) {
-                                    selectedEntry = currentEntry
-                                    if (controller.isPlaying) rememberRecentChannel(currentEntry)
-                                    updateSelectedRowHighlight()
-                                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                        .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
-                                        .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
-                                        .apply()
-                                    status.text = "Şimdi oynatılıyor: ${currentEntry.name}"
-                                }
-                            }
-                        }
-                        playerListener = listener
-                        controller.addListener(listener)
-                        if (pendingEntry == null) syncCurrentPlayback(controller)
-                        pendingEntry?.let { queued ->
-                            pendingEntry = null
-                            playEntry(queued)
+                            status.text = "Şimdi oynatılıyor: ${currentEntry.name}"
                         }
                     }
-                    .onFailure { error ->
-                        if (isFinishing || isDestroyed || controllerFuture !== future) return@onFailure
-                        status.text = "Arka plan oynatıcısı başlatılamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
-                    }
+                }
+                playerListener = listener
+                controller.addListener(listener)
+                if (pendingEntry == null) syncCurrentPlayback(controller)
+                pendingEntry?.let { queued ->
+                    pendingEntry = null
+                    playEntry(queued)
+                }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
         }
     }
@@ -1159,11 +1156,11 @@ class MainActivity : Activity() {
             return
         }
         status.text = "Yayın yeniden bağlanıyor…"
-        runCatching {
+        try {
             controller.seekToDefaultPosition()
             controller.prepare()
             controller.play()
-        }.onFailure { error ->
+        } catch (error: Exception) {
             status.text = "Yeniden bağlanılamadı: " + (error.localizedMessage ?: "Bilinmeyen hata")
         }
     }
@@ -1496,9 +1493,11 @@ class MainActivity : Activity() {
 
     private fun rememberRecentChannel(entry: M3uEntry) {
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-        val recent = runCatching {
+        val recent = try {
             org.json.JSONArray(preferences.getString(KEY_RECENT_CHANNELS, "[]") ?: "[]")
-        }.getOrElse { org.json.JSONArray() }
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
         val updated = org.json.JSONArray()
         updated.put(
             org.json.JSONObject()
@@ -1642,7 +1641,11 @@ class MainActivity : Activity() {
     private fun showRecentChannels() {
         val raw = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getString(KEY_RECENT_CHANNELS, "[]") ?: "[]"
-        val recent = runCatching { org.json.JSONArray(raw) }.getOrElse { org.json.JSONArray() }
+        val recent = try {
+            org.json.JSONArray(raw)
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
         if (recent.length() == 0) {
             AlertDialog.Builder(this)
                 .setTitle("Son çalınanlar")
