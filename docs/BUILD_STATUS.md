@@ -5,18 +5,21 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52584093436
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52584093436
-- Head commit: 509119cf917e8ca1fe7e6c279dfde191a18990c8
+- Latest verified workflow run: 52602676329 (run #256)
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52602676329
+- Head commit: 3e376317cb5a4c536bd23366fd4d0aa843670265
+- Commit: Test invalid speed trigger inputs
 - Result: workflow completed successfully.
-- Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- The latest change guards late MediaController callbacks after Activity teardown. App version is 1.0.1 (versionCode 2).
+- Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
+- The speed-warning path now rejects missing, non-finite, negative, stale, and (when provided by Android) insufficiently accurate GPS speed readings. Speed accuracy must be finite and at most 5 m/s; reading age must be 0–10 seconds.
+- The speed trigger also rejects non-finite and negative values and retains the 100 km/h warning / 95 km/h reset hysteresis.
+- App version remains 1.0.2 (versionCode 3).
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18169399738
-- Artifact archive size: 5,708,068 bytes
-- Artifact archive SHA-256: 67320df9a10f5e298402d995c29eec930e858dd92fc5c162a7bb9359d286746a0
-- Artifact expires: 2027-01-28T18:19:47Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52584093436
+- Artifact ID: 18178719777
+- Artifact archive size: 5,733,773 bytes
+- Artifact archive SHA-256: 983946b6a9a6e61762930136feea673bab70c6deb2eb2fe88f86c213e6c50aba
+- Artifact expires: 2027-01-28T20:03:47Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52602676329
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
@@ -39,6 +42,7 @@ Last verified: 2026-12-29
 - Open direct HTTP/HTTPS M3U/M3U8 links through ACTION_VIEW; also accept content/file ACTION_VIEW URIs.
 - Combine multiple shared playlist files into one session-only playlist with a combined 8 MB size cap.
 - Accept playlist links shared as text and safely follow only HTTP/HTTPS redirects without HTTPS downgrade.
+- Optional foreground GPS speed warning for Android Auto/phone use, with notification/location permission checks, stale-reading rejection, and speed-accuracy filtering.
 
 ## Known limitations
 - CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
@@ -46,6 +50,7 @@ Last verified: 2026-12-29
 - This is an independently developed Albatros40 foundation, not a feature-complete Mola Plus replacement.
 - Mola Plus YouTube, web browser, voice assistant, navigation/maps, EPG, provider authentication, subtitles/audio track selection, and other features are not yet ported.
 - Playlist parsing does not guarantee that a stream is reachable or supported by Media3; provider-specific authentication/DRM and some protocols remain unsupported.
+- GPS accuracy metadata is optional on older Android/provider combinations; when unavailable, the validator can only check speed presence, finiteness, non-negativity, and reading age.
 
 ## Mola Plus migration rule
 - Mola Plus remains the primary/base application.
