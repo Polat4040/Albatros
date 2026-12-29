@@ -128,6 +128,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener {
                 shuffleEnabled = !shuffleEnabled
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_SHUFFLE, shuffleEnabled).apply()
                 mediaController?.shuffleModeEnabled = shuffleEnabled
                 text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
             }
@@ -138,6 +139,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener {
                 repeatEnabled = !repeatEnabled
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_REPEAT, repeatEnabled).apply()
                 mediaController?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                 text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
             }
@@ -202,8 +204,12 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
-        favoriteUrls.addAll(getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        favoriteUrls.addAll(preferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet())
+        shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
+        repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
+        shuffleButton.text = if (shuffleEnabled) "KARIŞTIR: AÇIK" else "KARIŞTIR: KAPALI"
+        repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
         initializePlayer()
         restoreLastPlaylist()
     }
@@ -526,6 +532,8 @@ class MainActivity : Activity() {
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_FAVORITES = "favorite_channel_urls"
+        private const val KEY_SHUFFLE = "shuffle_playback_enabled"
+        private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
     }
 }
