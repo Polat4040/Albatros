@@ -63,15 +63,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                         groups.forEach { group -> add(folderItem(groupId(group), group)) }
                     }
                 }
-                ALL_CHANNELS_ID -> entries.mapIndexed { index, entry -> channelItem(index, entry) }
-                RADIO_ID -> entries.mapIndexedNotNull { index, entry ->
-                    if (isRadioEntry(entry)) channelItem(index, entry) else null
-                }
+                ALL_CHANNELS_ID -> entries.map(::channelItem)
+                RADIO_ID -> entries.filter(::isRadioEntry).map(::channelItem)
                 else -> {
                     val group = decodeGroupId(parentId)
                     if (group == null) emptyList() else entries.mapIndexedNotNull { index, entry ->
                         val entryGroup = entry.group?.takeIf(String::isNotBlank) ?: "Diğer"
-                        if (entryGroup == group) channelItem(index, entry) else null
+                        if (entryGroup == group) channelItem(entry) else null
                     }
                 }
             }
@@ -100,8 +98,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                     if (group == null) null else folderItem(mediaId, group)
                 }
                 mediaId.startsWith(TRACK_PREFIX) -> {
-                    val index = mediaId.removePrefix(TRACK_PREFIX).toIntOrNull()
-                    index?.let { entries.getOrNull(it)?.let { entry -> channelItem(index, entry) } }
+                    entries.firstOrNull { AndroidAutoMediaId.forEntry(it) == mediaId }
+                        ?.let(::channelItem)
                 }
                 else -> null
             } ?: return Futures.immediateFuture(
@@ -162,7 +160,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         .setMediaMetadata(folderMetadata(title))
         .build()
 
-    private fun channelItem(index: Int, entry: com.polat.albatros40.media.M3uEntry): MediaItem {
+    private fun channelItem(entry: com.polat.albatros40.media.M3uEntry): MediaItem {
         val logoUri = entry.logoUrl
             ?.let { runCatching { Uri.parse(it) }.getOrNull() }
             ?.takeIf { it.scheme.equals("https", ignoreCase = true) || it.scheme.equals("http", ignoreCase = true) }
@@ -175,7 +173,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             .setIsPlayable(true)
             .build()
         return MediaItem.Builder()
-            .setMediaId("$TRACK_PREFIX$index")
+            .setMediaId(AndroidAutoMediaId.forEntry(entry))
             .setUri(Uri.parse(entry.url))
             .setMediaMetadata(metadata)
             .build()
