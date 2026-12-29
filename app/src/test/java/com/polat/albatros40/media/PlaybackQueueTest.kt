@@ -77,6 +77,38 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun usesCurrentMediaTitleToResolveAndroidAutoChannelWithDuplicateUrl() {
+        val phoneQueueFirst = entry("First channel", "https://example.test/live")
+        val autoStarted = entry("Second channel", "https://example.test/live")
+        assertEquals(
+            autoStarted,
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(phoneQueueFirst),
+                listOf(phoneQueueFirst, autoStarted),
+                0,
+                autoStarted.url,
+                autoStarted.name
+            )
+        )
+    }
+
+    @Test
+    fun titleMatchTakesPriorityOverStaleQueueIndexForDuplicateUrl() {
+        val staleIndex = entry("First channel", "https://example.test/live")
+        val current = entry("Second channel", "https://example.test/live")
+        assertEquals(
+            current,
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(staleIndex, current),
+                emptyList(),
+                0,
+                current.url,
+                current.name
+            )
+        )
+    }
+
+    @Test
     fun fallsBackToLoadedPlaylistWhenTheServiceQueueIsUnavailable() {
         val fallback = entry("Restored channel", "https://example.test/live")
         assertEquals(
