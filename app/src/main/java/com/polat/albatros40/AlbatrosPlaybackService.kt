@@ -119,7 +119,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
         player = exoPlayer
         librarySession = MediaLibrarySession.Builder(this, exoPlayer, libraryCallback).build()
-        knownGroupNames.addAll(catalogueGroupNames(AndroidAutoPlaylistStore.load(this)))
+        knownGroupNames.addAll(AndroidAutoCatalogue.groupNames(AndroidAutoPlaylistStore.load(this)))
         val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -147,8 +147,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private fun refreshBrowserCatalogue() {
         val session = librarySession ?: return
         val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this))
-        val groups = catalogueGroupNames(entries)
-        val affectedGroups = knownGroupNames + groups
+        val groups = AndroidAutoCatalogue.groupNames(entries)
+        val affectedGroups = AndroidAutoCatalogue.groupsToNotify(knownGroupNames, groups)
         session.notifyChildrenChanged(ROOT_ID, 2 + groups.size, null)
         session.notifyChildrenChanged(ALL_CHANNELS_ID, entries.size, null)
         session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
@@ -159,9 +159,6 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         knownGroupNames.clear()
         knownGroupNames.addAll(groups)
     }
-
-    private fun catalogueGroupNames(entries: List<com.polat.albatros40.media.M3uEntry>): List<String> =
-        entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct()
 
     private fun folderItem(id: String, title: String): MediaItem = MediaItem.Builder()
         .setMediaId(id)
