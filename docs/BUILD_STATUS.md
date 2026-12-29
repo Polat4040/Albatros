@@ -4,33 +4,28 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
+- Workflow run: #342
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52628407761
+- Commit: 6070a2e1d58ced34b4d28d44504026bc558a9cc
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
+- App version: 1.0.8 (versionCode 9).
+- Remote playlist URLs and URLs received through Android sharing reject port 0 and ports outside 1–65535 while allowing omitted ports.
+- Shared-link extraction skips invalid candidates and selects the next valid HTTP(S) URL.
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18189594700
+- Artifact archive size: 5,744,963 bytes
+- Artifact archive SHA-256: `c0fab15ea3d282701b43cabff2fe02ec9ca88160c5433e397c24834089b6c5da`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52628407761
+
+## Previous verified build
 - Workflow run: #339
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52627368470
 - Commit: 489d1010ae84c64b31fc1b888e7d57fc7f150dec
-- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
 - App version: 1.0.6 (versionCode 7).
-- M3U URL validation: network stream URLs with ports outside 0–65535 and file URIs with explicit ports are rejected; regression tests cover the maximum valid port and invalid HTTP/RTSP/file URI ports.
-- Playlist import reliability: failed or empty single-file, remote URL, and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after at least one valid channel is imported.
-- Android Auto: channel identity encoding uses length-prefixed fields before SHA-256 hashing to prevent separator collisions. Browsing, favourites, recents, radio, groups, and search use normalized category metadata.
-- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Failed or empty single-file, remote URL, and multi-file imports preserve the currently displayed playlist and selected channel. Saved refresh sources are changed only after at least one valid channel is imported.
+- Android Auto channel identity encoding uses length-prefixed fields before SHA-256 hashing to prevent separator collisions.
 - Artifact ID: 18190206504
-- Artifact archive size: 5,744,898 bytes
 - Artifact archive SHA-256: `d5b496e9afce6e42d00e20998b34de262327d029fa0bb19d8aacd97c2cd1315f`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52627368470
-
-
-## Next candidate build
-- App version: 1.0.7 (versionCode 8).
-- Tightens M3U network-stream port validation: an omitted port or a port from 1 through 65535 is accepted; port 0 and out-of-range ports are rejected. File URIs continue to reject explicit ports.
-- Regression tests include zero, maximum valid, and out-of-range ports.
-- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
-
-
-## Next candidate build
-- App version: 1.0.8 (versionCode 9).
-- Remote playlist URLs and URLs received through Android sharing now reject port 0 and ports outside 1–65535 while allowing omitted ports.
-- Regression tests cover invalid ports and confirm shared-link extraction skips invalid candidates and selects the next valid HTTP(S) URL.
-- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
