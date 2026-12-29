@@ -24,7 +24,7 @@ internal object AndroidAutoPlaylistStore {
     }
 
     fun save(context: Context, entries: List<M3uEntry>): Boolean {
-        val persisted = runCatching {
+        val persisted = try {
             val array = JSONArray()
             entries.forEach { entry ->
                 val attributes = JSONObject()
@@ -49,7 +49,10 @@ internal object AndroidAutoPlaylistStore {
                 atomicFile.failWrite(stream)
                 throw error
             }
-        }.isSuccess
+            true
+        } catch (_: Exception) {
+            false
+        }
 
         if (!persisted) return false
 
@@ -60,7 +63,7 @@ internal object AndroidAutoPlaylistStore {
         return true
     }
 
-    fun load(context: Context): List<M3uEntry> = runCatching {
+    fun load(context: Context): List<M3uEntry> = try {
         val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
         // openRead() also restores AtomicFile's backup after an interrupted replacement.
         val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -87,5 +90,7 @@ internal object AndroidAutoPlaylistStore {
                 ))
             }
         }
-    }.getOrElse { emptyList() }
+    } catch (_: Exception) {
+        emptyList()
+    }
 }
