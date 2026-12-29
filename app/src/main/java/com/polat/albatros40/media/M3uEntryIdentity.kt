@@ -9,7 +9,7 @@ internal object M3uEntryIdentity {
             .joinToString(separator = "\u0000")
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(identity.toByteArray(Charsets.UTF_8))
-        val hex = digest.joinToString("") { byte -> "%02x".format(it) }
+        val hex = digest.joinToString("") { byte -> "%02x".format(byte) }
         return "albatros_track:$hex"
     }
 }
