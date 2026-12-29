@@ -53,7 +53,9 @@ class MainActivity : Activity() {
     private val collapsedGroups = mutableSetOf<String>()
     private var favoritesOnly = false
     private var radioOnly = false
+    private var hideDuplicateStreams = false
     private lateinit var favoritesButton: Button
+    private lateinit var duplicatesButton: Button
     private lateinit var radioButton: Button
     private lateinit var shuffleButton: Button
     private lateinit var repeatButton: Button
@@ -181,6 +183,19 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
                 text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+                renderEntries(searchInput.text.toString())
+            }
+        }
+
+        duplicatesButton = Button(this).apply {
+            text = "TEKRARLAR: GİZLİ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                hideDuplicateStreams = !hideDuplicateStreams
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_HIDE_DUPLICATES, hideDuplicateStreams).apply()
+                updateDuplicatesButtonLabel()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -380,6 +395,7 @@ class MainActivity : Activity() {
         }
         root.addView(playlistInfoButton)
         root.addView(radioButton)
+        root.addView(duplicatesButton)
         root.addView(sortButton)
         root.addView(viewButton)
         root.addView(groupsButton)
@@ -403,8 +419,10 @@ class MainActivity : Activity() {
         collapsedGroups.addAll(preferences.getStringSet(KEY_COLLAPSED_GROUPS, emptySet()) ?: emptySet())
         favoritesOnly = preferences.getBoolean(KEY_FAVORITES_ONLY, false)
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
+        hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
         favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
         radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+        updateDuplicatesButtonLabel()
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
         repeatEnabled = preferences.getBoolean(KEY_REPEAT, false)
         alphabeticalSort = preferences.getBoolean(KEY_SORT_ALPHABETICAL, false)
@@ -1043,6 +1061,10 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun updateDuplicatesButtonLabel() {
+        duplicatesButton.text = if (hideDuplicateStreams) "TEKRARLAR: GİZLİ" else "TEKRARLAR: GÖSTER"
+    }
+
     private fun updateSortButtonLabel() {
         sortButton.text = if (alphabeticalSort) "SIRALAMA: A-Z" else "SIRALAMA: LİSTE"
     }
@@ -1078,12 +1100,13 @@ class MainActivity : Activity() {
                 (it.tvgId?.contains(normalizedQuery, ignoreCase = true) == true)
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { it.url in favoriteUrls } else searchedEntries
-        val filteredEntries = if (radioOnly) favoriteFiltered.filter { entry ->
+        val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
+        val filteredEntries = if (radioOnly) uniqueFiltered.filter { entry ->
             val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
             radioLabel.contains("radyo", ignoreCase = true) ||
                 radioLabel.contains("radio", ignoreCase = true) ||
                 Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
-        } else favoriteFiltered
+        } else uniqueFiltered
         val entries = if (alphabeticalSort) filteredEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else filteredEntries
         displayedEntries = entries
         updateGroupsButtonLabel()
@@ -1229,6 +1252,7 @@ class MainActivity : Activity() {
         private const val KEY_FAVORITES = "favorite_channel_urls"
         private const val KEY_FAVORITES_ONLY = "favorites_only_filter"
         private const val KEY_RADIO_ONLY = "radio_only_filter"
+        private const val KEY_HIDE_DUPLICATES = "hide_duplicate_streams"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
