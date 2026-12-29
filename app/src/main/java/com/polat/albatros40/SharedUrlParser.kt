@@ -29,7 +29,7 @@ internal object SharedUrlParser {
             value = value.dropLast(1)
         }
 
-        return runCatching {
+        return try {
             val uri = URI(value)
             val scheme = uri.scheme?.lowercase()
             value.takeIf {
@@ -38,6 +38,8 @@ internal object SharedUrlParser {
                     uri.userInfo == null &&
                     (uri.port == -1 || uri.port in 1..65535)
             }
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
     }
 }
