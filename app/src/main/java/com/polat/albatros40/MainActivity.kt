@@ -965,6 +965,7 @@ class MainActivity : Activity() {
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
                                 if (isPlaying) {
+                                    selectedEntry?.let(::rememberRecentChannel)
                                     status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
                                 }
                             }
@@ -994,7 +995,7 @@ class MainActivity : Activity() {
                                 )
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
-                                    rememberRecentChannel(currentEntry)
+                                    if (controller.isPlaying) rememberRecentChannel(currentEntry)
                                     updateSelectedRowHighlight()
                                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                                         .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
@@ -1035,7 +1036,7 @@ class MainActivity : Activity() {
 
         if (activePlaybackQueue.isEmpty()) activePlaybackQueue = allEntries
         selectedEntry = currentEntry
-        rememberRecentChannel(currentEntry)
+        if (controller.isPlaying) rememberRecentChannel(currentEntry)
         updateSelectedRowHighlight()
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
             .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
