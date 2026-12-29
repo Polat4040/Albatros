@@ -99,6 +99,13 @@ class MainActivity : Activity() {
             setOnClickListener { showUrlImportDialog() }
         }
 
+        val refreshButton = Button(this).apply {
+            text = "SON LİSTEYİ YENİLE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { refreshLastPlaylist() }
+        }
+
         favoritesButton = Button(this).apply {
             text = "★ FAVORİLERİ GÖSTER"
             setTextColor(white)
@@ -203,6 +210,7 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(importButton)
         root.addView(urlButton)
+        root.addView(refreshButton)
         root.addView(favoritesButton)
         root.addView(radioButton)
         root.addView(playbackOptions)
@@ -471,6 +479,17 @@ class MainActivity : Activity() {
             remove(KEY_LAST_PLAYLIST_URL)
         }.apply()
         loadPlaylist(uri)
+    }
+
+    private fun refreshLastPlaylist() {
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val hasSavedFile = preferences.getString(KEY_LAST_PLAYLIST, null) != null
+        val hasSavedUrl = preferences.getString(KEY_LAST_PLAYLIST_URL, null) != null
+        if (!hasSavedFile && !hasSavedUrl) {
+            status.text = "Yenilenecek kayıtlı bir liste bulunamadı."
+            return
+        }
+        restoreLastPlaylist()
     }
 
     private fun restoreLastPlaylist() {
