@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private lateinit var playerView: PlayerView
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var playerListener: Player.Listener? = null
     private var pendingEntry: M3uEntry? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
@@ -547,8 +548,7 @@ class MainActivity : Activity() {
         root.addView(radioButton)
         root.addView(categoryButton)
         root.addView(duplicatesButton)
-        root.addView(sortButton)
-        root.addView(viewButton)
+        root.addView(sortButton)        root.addView(viewButton)
         root.addView(groupsButton)
         root.addView(speedLimitButton)
         root.addView(sleepTimerButton)
@@ -595,6 +595,24 @@ class MainActivity : Activity() {
         initializePlayer()
         restoreLastPlaylist()
         handleIncomingIntent(intent)
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(streamRetryRunnable)
+        mainHandler.removeCallbacks(stablePlaybackRetryReset)
+        mainHandler.removeCallbacks(sleepTimerTick)
+
+        mediaController?.let { controller ->
+            playerListener?.let(controller::removeListener)
+        }
+        playerListener = null
+        if (::playerView.isInitialized) playerView.player = null
+
+        // Release only this Activity's controller connection; the playback service can keep playing.
+        controllerFuture?.let(MediaController::releaseFuture)
+        controllerFuture = null
+        mediaController = null
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -959,7 +977,7 @@ class MainActivity : Activity() {
                             repeatButton.text = repeatModeLabel(repeatMode)
                         }
                         playerView.player = controller
-                        controller.addListener(object : Player.Listener {
+                        val listener = object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
                                 status.text = "Yayın hatası: ${error.errorCodeName}."
                                 scheduleAutomaticRetry()
@@ -1024,7 +1042,9 @@ class MainActivity : Activity() {
                                     status.text = "Şimdi oynatılıyor: ${currentEntry.name}"
                                 }
                             }
-                        })
+                        }
+                        playerListener = listener
+                        controller.addListener(listener)
                         if (pendingEntry == null) syncCurrentPlayback(controller)
                         pendingEntry?.let { queued ->
                             pendingEntry = null
@@ -1097,8 +1117,7 @@ class MainActivity : Activity() {
     private fun refreshSleepTimer() {
         mainHandler.removeCallbacks(sleepTimerTick)
         sleepTimerDeadlineMs = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
-        if (sleepTimerDeadlineMs > 0L) mainHandler.post(sleepTimerTick)
+            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)        if (sleepTimerDeadlineMs > 0L) mainHandler.post(sleepTimerTick)
         else sleepTimerButton.text = "UYKU ZAMANLAYICI"
     }
 
@@ -1647,8 +1666,7 @@ class MainActivity : Activity() {
                     putExtra(Intent.EXTRA_TEXT, details)
                 }
                 startActivity(Intent.createChooser(shareIntent, "Kanal bilgisini paylaş"))
-            }
-            .setNegativeButton("KAPAT", null)
+            }            .setNegativeButton("KAPAT", null)
             .show()
     }
 
