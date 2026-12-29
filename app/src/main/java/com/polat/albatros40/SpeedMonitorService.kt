@@ -118,10 +118,11 @@ class SpeedMonitorService : Service() {
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             notificationManager().notify(
                 FOREGROUND_NOTIFICATION_ID,
-                buildNotification("GPS kapalı; konum ayarlarından GPS'i açın")
+                buildNotification("GPS kapalı; açıldığında hız takibi başlayacak")
             )
-            return
         }
+        // Keep the listener registered while GPS is disabled so onProviderEnabled()
+        // can update the status without requiring the user to toggle the feature again.
         manager.removeUpdates(locationListener)
         manager.requestLocationUpdates(
             LocationManager.GPS_PROVIDER,
