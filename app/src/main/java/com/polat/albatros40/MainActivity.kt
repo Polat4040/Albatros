@@ -18,6 +18,7 @@ import com.polat.albatros40.media.M3uParser
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var channelList: LinearLayout
+    private var selectedEntry: M3uEntry? = null
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -139,6 +140,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEntries(entries: List<M3uEntry>) {
+        selectedEntry = null
         channelList.removeAllViews()
         if (entries.isEmpty()) return
 
@@ -158,6 +160,20 @@ class MainActivity : Activity() {
                     textSize = 15f
                     setTextColor(white)
                     setPadding(12, 12, 8, 12)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = "Kanalı seç: ${entry.name}"
+                    setOnClickListener {
+                        selectedEntry = entry
+                        status.text = "Seçildi: ${entry.name}. Oynatıcı bağlantısı henüz tamamlanmadı."
+                        for (i in 0 until channelList.childCount) {
+                            val child = channelList.getChildAt(i)
+                            if (child is TextView && child.contentDescription?.startsWith("Kanalı seç:") == true) {
+                                child.setBackgroundColor(Color.TRANSPARENT)
+                            }
+                        }
+                        setBackgroundColor(Color.rgb(20, 75, 91))
+                    }
                 }
                 channelList.addView(row)
                 val divider = View(this).apply {
