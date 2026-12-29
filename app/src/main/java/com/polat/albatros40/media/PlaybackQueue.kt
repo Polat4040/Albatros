@@ -22,6 +22,18 @@ internal object PlaybackQueue {
         return queue.indexOfFirst { it.url == selected.url }.takeIf { it >= 0 }
     }
 
+    fun resolveRecentEntry(
+        entries: List<M3uEntry>,
+        recentUrl: String,
+        recentTitle: String?
+    ): M3uEntry? {
+        if (!recentTitle.isNullOrBlank()) {
+            entries.firstOrNull { it.url == recentUrl && it.name == recentTitle }
+                ?.let { return it }
+        }
+        return entries.firstOrNull { it.url == recentUrl }
+    }
+
     fun resolveCurrentEntry(
         queue: List<M3uEntry>,
         fallbackEntries: List<M3uEntry>,
