@@ -1669,7 +1669,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(10, if (compactView) 3 else 8, 8, if (compactView) 3 else 8)
-                    if (entry.url == selectedEntry?.url) setBackgroundColor(Color.rgb(20, 75, 91))
+                    if (entry == selectedEntry) setBackgroundColor(Color.rgb(20, 75, 91))
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
