@@ -40,6 +40,17 @@ internal object AndroidAutoCatalogue {
         return selected.values.toList()
     }
 
+    /** Searches channel metadata for Android Auto's media-library search surface. */
+    fun searchEntries(entries: List<M3uEntry>, query: String): List<M3uEntry> {
+        val normalized = query.trim()
+        if (normalized.isEmpty()) return emptyList()
+        return entries.filter { entry ->
+            entry.name.contains(normalized, ignoreCase = true) ||
+                entry.group?.contains(normalized, ignoreCase = true) == true ||
+                entry.tvgId?.contains(normalized, ignoreCase = true) == true
+        }
+    }
+
     /** Applies MediaLibrary pagination without overflowing or converting an invalid offset to Int. */
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
         val safePage = page.coerceAtLeast(0)

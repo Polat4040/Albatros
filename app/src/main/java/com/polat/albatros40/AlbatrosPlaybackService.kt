@@ -87,6 +87,33 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             )
         }
 
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: MediaLibraryService.LibraryParams
+        ): ListenableFuture<LibraryResult<Void>> {
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: MediaLibraryService.LibraryParams
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val entries = AndroidAutoMediaId.distinctEntries(
+                AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+            )
+            val results = AndroidAutoCatalogue.searchEntries(entries, query).map(::channelItem)
+            val paged = AndroidAutoCatalogue.page(results, page, pageSize)
+            return Futures.immediateFuture(
+                LibraryResult.ofItemList(ImmutableList.copyOf(paged), params)
+            )
+        }
+
         override fun onGetItem(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,

@@ -76,6 +76,25 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun searchMatchesChannelNameGroupAndTvgIdWithoutCaseSensitivity() {
+        val news = entry("World News HD", "https://example.com/news", "Documentary")
+            .copy(tvgId = "world.news")
+        val music = entry("Music One", "https://example.com/music", "Radio")
+        val entries = listOf(news, music)
+
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(entries, "NEWS"))
+        assertEquals(listOf(music), AndroidAutoCatalogue.searchEntries(entries, "radio"))
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(entries, "WORLD.NEWS"))
+    }
+
+    @Test
+    fun searchTrimsQueryAndReturnsNoResultsForBlankText() {
+        val news = entry("World News", "https://example.com/news", "News")
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(listOf(news), "  world  "))
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.searchEntries(listOf(news), "  "))
+    }
+
+    @Test
     fun refreshNotifiesBothRemovedAndCurrentGroups() {
         assertEquals(
             listOf("News", "Sports", "Music"),
