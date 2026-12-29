@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var pendingEntry: M3uEntry? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
+    private var displayedEntries: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
     private val favoriteUrls = mutableSetOf<String>()
     private var favoritesOnly = false
@@ -253,7 +254,8 @@ class MainActivity : Activity() {
         }
         status.text = "Açılıyor: ${entry.name}"
         try {
-            val queue = allEntries
+            // Keep navigation within the active search/favorites/radio results.
+            val queue = displayedEntries.ifEmpty { allEntries }
             val startIndex = queue.indexOfFirst { it.url == entry.url }.coerceAtLeast(0)
             val mediaItems = queue.map { channel ->
                 val metadata = MediaMetadata.Builder()
@@ -498,6 +500,7 @@ class MainActivity : Activity() {
                 radioLabel.contains("radio", ignoreCase = true) ||
                 Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
         } else favoriteFiltered
+        displayedEntries = entries
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val empty = TextView(this).apply {
