@@ -1168,9 +1168,9 @@ class MainActivity : Activity() {
             return
         }
         val details = buildString {
-            appendLine("Kanal: \${entry.name}")
-            appendLine("Kategori: \${entry.group ?: "Belirtilmemiş"}")
-            appendLine("TVG kimliği: \${entry.tvgId ?: "Belirtilmemiş"}")
+            appendLine("Kanal: ${entry.name}")
+            appendLine("Kategori: ${entry.group ?: "Belirtilmemiş"}")
+            appendLine("TVG kimliği: ${entry.tvgId ?: "Belirtilmemiş"}")
             appendLine("Yayın adresi:")
             append(entry.url)
         }
@@ -1185,7 +1185,7 @@ class MainActivity : Activity() {
             .setNeutralButton("PAYLAŞ") { _, _ ->
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "Albatros40 • \${entry.name}")
+                    putExtra(Intent.EXTRA_SUBJECT, "Albatros40 • ${entry.name}")
                     putExtra(Intent.EXTRA_TEXT, details)
                 }
                 startActivity(Intent.createChooser(shareIntent, "Kanal bilgisini paylaş"))
