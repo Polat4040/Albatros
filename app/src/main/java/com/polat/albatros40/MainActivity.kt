@@ -212,6 +212,25 @@ class MainActivity : Activity() {
         playbackOptions.addView(retryButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         playbackOptions.addView(stopButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
+        val channelNavigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+        }
+        val previousButton = Button(this).apply {
+            text = "◀ ÖNCEKİ KANAL"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 76, 105))
+            setOnClickListener { skipToPreviousChannel() }
+        }
+        val nextButton = Button(this).apply {
+            text = "SONRAKİ KANAL ▶"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 76, 105))
+            setOnClickListener { skipToNextChannel() }
+        }
+        channelNavigation.addView(previousButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        channelNavigation.addView(nextButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
         status = TextView(this).apply {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
@@ -268,6 +287,7 @@ class MainActivity : Activity() {
         root.addView(sortButton)
         root.addView(viewButton)
         root.addView(playbackOptions)
+        root.addView(channelNavigation)
         root.addView(status)
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -352,6 +372,34 @@ class MainActivity : Activity() {
                         status.text = "Arka plan oynatıcısı başlatılamadı: ${it.localizedMessage ?: "Bağlantı hatası"}"
                     }
             }, java.util.concurrent.Executor { command -> runOnUiThread(command) })
+        }
+    }
+
+    private fun skipToPreviousChannel() {
+        val controller = mediaController
+        if (controller == null || controller.currentMediaItem == null) {
+            status.text = "Önce bir kanal başlat."
+            return
+        }
+        if (controller.hasPreviousMediaItem()) {
+            controller.seekToPreviousMediaItem()
+        } else {
+            status.text = "Çalma listesinin ilk kanalındasın."
+        }
+    }
+
+    private fun skipToNextChannel() {
+        val controller = mediaController
+        if (controller == null || controller.currentMediaItem == null) {
+            status.text = "Önce bir kanal başlat."
+            return
+        }
+        if (controller.hasNextMediaItem()) {
+            controller.seekToNextMediaItem()
+        } else if (repeatEnabled && controller.mediaItemCount > 1) {
+            controller.seekToDefaultPosition(0)
+        } else {
+            status.text = "Çalma listesinin son kanalındasın."
         }
     }
 
