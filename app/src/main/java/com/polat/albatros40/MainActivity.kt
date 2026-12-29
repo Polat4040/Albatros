@@ -833,7 +833,8 @@ class MainActivity : Activity() {
                                     activePlaybackQueue,
                                     allEntries,
                                     controller.currentMediaItemIndex,
-                                    currentUrl
+                                    currentUrl,
+                                    mediaItem.mediaMetadata.title?.toString()
                                 )
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
