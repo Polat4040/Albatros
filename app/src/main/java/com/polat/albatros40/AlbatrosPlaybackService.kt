@@ -76,7 +76,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 else -> {
                     val group = decodeGroupId(parentId)
                     if (group == null) emptyList() else entries.mapNotNull { entry ->
-                        val entryGroup = entry.group?.takeIf(String::isNotBlank) ?: "Diğer"
+                        val entryGroup = AndroidAutoCatalogue.groupName(entry)
                         if (entryGroup == group) channelItem(entry) else null
                     }
                 }
@@ -199,7 +199,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         session.notifyChildrenChanged(RECENTS_ID, recentEntries(entries).size, null)
         session.notifyChildrenChanged(RADIO_ID, entries.count(AndroidAutoCategory::isRadioEntry), null)
         affectedGroups.forEach { group ->
-            val count = entries.count { (it.group?.takeIf(String::isNotBlank) ?: "Diğer") == group }
+            val count = entries.count { AndroidAutoCatalogue.groupName(it) == group }
             session.notifyChildrenChanged(groupId(group), count, null)
         }
         knownGroupNames.clear()

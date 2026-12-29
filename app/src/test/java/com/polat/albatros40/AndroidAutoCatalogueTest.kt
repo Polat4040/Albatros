@@ -18,6 +18,20 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun groupNamesTrimWhitespaceAndMergeBlankGroupsIntoOther() {
+        val entries = listOf(
+            entry("One", "https://example.com/1", " News "),
+            entry("Two", "https://example.com/2", "News"),
+            entry("Three", "https://example.com/3", "   "),
+            entry("Four", "https://example.com/4", null)
+        )
+
+        assertEquals(listOf("News", "Diğer"), AndroidAutoCatalogue.groupNames(entries))
+        assertEquals("News", AndroidAutoCatalogue.groupName(entries.first()))
+        assertEquals("Diğer", AndroidAutoCatalogue.groupName(entries[2]))
+    }
+
+    @Test
     fun favoritesFolderContainsOnlyEntriesWithSavedStableIds() {
         val first = entry("One", "https://example.com/shared", "News")
         val second = entry("Two", "https://example.com/shared", "News")
