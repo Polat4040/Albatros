@@ -25,11 +25,15 @@ internal object AndroidAutoCatalogue {
         if (limit <= 0) return emptyList()
         val selected = linkedMapOf<String, M3uEntry>()
         for (item in recent) {
-            val match = entries.firstOrNull {
-                it.url == item.url && it.name == item.name && it.group == item.group && it.tvgId == item.tvgId
-            } ?: entries.firstOrNull { it.url == item.url && it.name == item.name }
-                ?: entries.firstOrNull { it.url == item.url }
-                ?: continue
+            val hasMetadata = !item.group.isNullOrBlank() || !item.tvgId.isNullOrBlank()
+            val match = if (hasMetadata) {
+                entries.firstOrNull {
+                    it.url == item.url && it.name == item.name && it.group == item.group && it.tvgId == item.tvgId
+                }
+            } else {
+                entries.firstOrNull { it.url == item.url && it.name == item.name }
+                    ?: entries.firstOrNull { it.url == item.url }
+            } ?: continue
             selected.putIfAbsent(com.polat.albatros40.media.M3uEntryIdentity.forEntry(match), match)
             if (selected.size >= limit) break
         }

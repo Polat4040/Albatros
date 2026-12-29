@@ -46,6 +46,26 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun recentEntriesDoNotMapConflictingMetadataToAnotherChannelWithSameUrl() {
+        val current = entry("Same title", "https://example.com/shared", "Sports")
+        val staleHistory = listOf(
+            RecentChannel("https://example.com/shared", "Same title", "News", null)
+        )
+
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(listOf(current), staleHistory))
+    }
+
+    @Test
+    fun recentEntriesCanUseUrlFallbackWhenOldHistoryHasNoMetadata() {
+        val current = entry("Renamed", "https://example.com/shared", "Sports")
+        val oldHistory = listOf(
+            RecentChannel("https://example.com/shared", null, null, null)
+        )
+
+        assertEquals(listOf(current), AndroidAutoCatalogue.recentEntries(listOf(current), oldHistory))
+    }
+
+    @Test
     fun recentEntriesDeduplicateAndRespectLimit() {
         val first = entry("First", "https://example.com/1", "News")
         val history = listOf(
