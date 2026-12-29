@@ -4,17 +4,17 @@ Last verified: 2026-12-29
 
 ## Latest verified build
 - Repository: Polat4040/Albatros
-- Workflow run: #314
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52619516573
-- Commit: f4d3fdc6926e479214d9f65595ce8a76d1538964
+- Workflow run: #319
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52620948127
+- Commit: 6d41dc9e9e2693308830f822723db837c439f977
 - Result: unit tests, debug APK build, APK structure/checksum verification, artifact upload, and all workflow cleanup steps succeeded.
-- Android Auto pagination: negative page numbers safely clamp to the first page; non-positive page sizes return an empty list; offsets use Long arithmetic to avoid Int overflow.
-- Added/updated unit coverage for negative pages, zero page size, normal pagination, out-of-range pages, and overflow-sized offsets.
+- Android Auto category metadata: search now uses the same trimmed category labels shown in folders; blank category names map to `Diğer`. Channel artist/category metadata uses this same normalized label.
+- Added/updated unit coverage for padded and blank category search, query trimming, and exact/partial search ranking.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18185078411
-- Artifact archive size: 5,744,291 bytes
-- Artifact archive SHA-256: recorded in the downloaded archive's checksum file.
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52619516573
+- Artifact ID: 18186831795
+- Artifact archive size: 5,744,356 bytes
+- Artifact archive SHA-256: `39efbd4cfb354aeae5b250e83b9fac7da0e56b788ff5852dd7c7b3739d82b288`.
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52620948127
 - App version: 1.0.3 (versionCode 4).
 
 ## Verification boundary
