@@ -6,11 +6,11 @@ Static DEX class-definition table parsing was performed on the uploaded APKs. Th
 
 | APK | DEX files | Total class definitions | Main app namespace |
 |---|---:|---:|---|
-| Mola Plus | 3 | 16,? (sum across multidex; inspect per file) | `dev.akis.player` (760 definitions) |
+| Mola Plus | 3 | 19,877 | `dev.akis.player` (760 definitions) |
 | Albatros | 12 | 32,596 | `me.aap.fermata` (3,173 definitions) |
 
 The per-DEX class-definition counts were:
-- Mola Plus: classes.dex 8,134; classes2.dex 8,798; classes3.dex count pending exact recheck.
+- Mola Plus: classes.dex 8,134; classes2.dex 8,798; classes3.dex 2,945.
 - Albatros: combined 32,596 unique definitions across 12 DEX files.
 
 The app namespace counts include generated/synthetic and resource classes; they are not counts of handwritten source files.
