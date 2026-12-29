@@ -509,6 +509,8 @@ class MainActivity : Activity() {
             status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
             Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
             allEntries = emptyList()
+            displayedEntries = emptyList()
+            selectedEntry = null
             searchInput.visibility = View.GONE
             channelList.removeAllViews()
         }
