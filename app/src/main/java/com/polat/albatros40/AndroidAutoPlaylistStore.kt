@@ -1,0 +1,59 @@
+package com.polat.albatros40
+
+import android.content.Context
+import com.polat.albatros40.media.M3uEntry
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** Persists the active playlist so the car media browser can access the same catalogue. */
+internal object AndroidAutoPlaylistStore {
+    private const val FILE_NAME = "android_auto_playlist.json"
+
+    fun save(context: Context, entries: List<M3uEntry>) {
+        runCatching {
+            val array = JSONArray()
+            entries.forEach { entry ->
+                val attributes = JSONObject()
+                entry.attributes.forEach { (key, value) -> attributes.put(key, value) }
+                array.put(JSONObject()
+                    .put("name", entry.name)
+                    .put("url", entry.url)
+                    .put("duration", entry.durationSeconds ?: JSONObject.NULL)
+                    .put("group", entry.group ?: JSONObject.NULL)
+                    .put("tvgId", entry.tvgId ?: JSONObject.NULL)
+                    .put("logoUrl", entry.logoUrl ?: JSONObject.NULL)
+                    .put("attributes", attributes))
+            }
+            File(context.filesDir, FILE_NAME).writeText(JSONObject().put("entries", array).toString())
+        }
+    }
+
+    fun load(context: Context): List<M3uEntry> = runCatching {
+        val file = File(context.filesDir, FILE_NAME)
+        if (!file.isFile) return emptyList()
+        val array = JSONObject(file.readText()).optJSONArray("entries") ?: return emptyList()
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val attributesJson = item.optJSONObject("attributes") ?: JSONObject()
+                val attributes = buildMap {
+                    val keys = attributesJson.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        put(key, attributesJson.optString(key))
+                    }
+                }
+                add(M3uEntry(
+                    name = item.optString("name"),
+                    url = item.optString("url"),
+                    durationSeconds = if (item.isNull("duration")) null else item.optDouble("duration"),
+                    group = if (item.isNull("group")) null else item.optString("group"),
+                    tvgId = if (item.isNull("tvgId")) null else item.optString("tvgId"),
+                    logoUrl = if (item.isNull("logoUrl")) null else item.optString("logoUrl"),
+                    attributes = attributes
+                ))
+            }
+        }
+    }.getOrElse { emptyList() }
+}
