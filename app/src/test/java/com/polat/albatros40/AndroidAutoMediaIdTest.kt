@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import com.polat.albatros40.media.M3uEntry
+import com.polat.albatros40.media.PlaybackQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -34,6 +35,42 @@ class AndroidAutoMediaIdTest {
         assertEquals(
             listOf(first, sameStreamDifferentName),
             AndroidAutoMediaId.distinctEntries(listOf(first, identical, sameStreamDifferentName))
+        )
+    }
+
+    @Test
+    fun androidAutoMediaIdResolvesBackToTheSamePhonePlaylistEntry() {
+        val first = entry(name = "News", url = "https://example.com/live")
+        val second = entry(name = "Sports", url = "https://example.com/live")
+        val androidAutoId = AndroidAutoMediaId.forEntry(second)
+
+        assertEquals(
+            second,
+            PlaybackQueue.resolveCurrentEntry(
+                queue = listOf(first, second),
+                fallbackEntries = listOf(first, second),
+                currentIndex = 0,
+                currentUrl = second.url,
+                currentTitle = second.name,
+                currentMediaId = androidAutoId
+            )
+        )
+    }
+
+    @Test
+    fun unknownAndroidAutoMediaIdDoesNotFallBackToAnotherChannelOnSameUrl() {
+        val entry = entry(name = "News", url = "https://example.com/live")
+
+        assertEquals(
+            null,
+            PlaybackQueue.resolveCurrentEntry(
+                queue = listOf(entry),
+                fallbackEntries = listOf(entry),
+                currentIndex = 0,
+                currentUrl = entry.url,
+                currentTitle = entry.name,
+                currentMediaId = "albatros_track:stale"
+            )
         )
     }
 

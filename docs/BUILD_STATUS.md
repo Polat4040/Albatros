@@ -2,6 +2,10 @@
 
 Last verified: 2026-12-29
 
+## Current candidate
+- App version: 1.0.9 (versionCode 10), pending CI.
+- Added regression coverage for the shared Android Auto/phone media-ID contract: Android Auto playback must resolve to the exact phone playlist entry, and an unknown/stale ID must not fall back to another channel sharing the stream URL.
+
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Workflow run: #342
