@@ -13,7 +13,7 @@ internal object PlaybackQueue {
     ): List<M3uEntry> {
         if (findStartIndex(displayedEntries, selected) != null) return displayedEntries
         if (findStartIndex(allEntries, selected) != null) return allEntries
-        return displayedEntries.ifEmpty { allEntries }
+        return emptyList()
     }
 
     fun findStartIndex(queue: List<M3uEntry>, selected: M3uEntry): Int? {
