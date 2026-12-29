@@ -14,11 +14,14 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uParser
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -691,7 +694,7 @@ class MainActivity : Activity() {
     private fun updateSelectedRowHighlight() {
         for (i in 0 until channelList.childCount) {
             val child = channelList.getChildAt(i)
-            if (child is TextView && child.tag is String) {
+            if (child.tag is String) {
                 val isSelected = child.tag == selectedEntry?.url
                 child.setBackgroundColor(
                     if (isSelected) Color.rgb(20, 75, 91) else Color.TRANSPARENT
@@ -746,33 +749,58 @@ class MainActivity : Activity() {
             channelList.addView(heading)
 
             groupEntries.forEachIndexed { index, entry ->
-                val row = TextView(this).apply {
-                    text = "${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
-                    textSize = 15f
-                    setTextColor(white)
-                    setPadding(12, 12, 8, 12)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(10, 8, 8, 8)
                     if (entry.url == selectedEntry?.url) setBackgroundColor(Color.rgb(20, 75, 91))
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Kanalı seç: ${entry.name}"
                     tag = entry.url
-                    setOnLongClickListener {
-                        if (favoriteUrls.add(entry.url)) {
-                            Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
-                        } else {
-                            favoriteUrls.remove(entry.url)
-                            Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
-                        }
-                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
-                        renderEntries(searchInput.text.toString())
-                        true
+                }
+                val logoSize = (48 * resources.displayMetrics.density).toInt()
+                val logo = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(logoSize, logoSize)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.rgb(22, 48, 68))
+                    val logoUrl = entry.logoUrl?.takeIf {
+                        it.startsWith("https://", ignoreCase = true) ||
+                            it.startsWith("http://", ignoreCase = true)
                     }
-                    setOnClickListener {
-                        selectedEntry = entry
-                        playEntry(entry)
-                        updateSelectedRowHighlight()
+                    if (logoUrl != null) {
+                        Glide.with(this@MainActivity)
+                            .load(logoUrl)
+                            .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                            .centerInside()
+                            .into(this)
                     }
+                }
+                row.addView(logo)
+                val label = TextView(this).apply {
+                    text = "  ${if (entry.url in favoriteUrls) "★" else "☆"}  ${index + 1}. ${entry.name}"
+                    textSize = 15f
+                    setTextColor(white)
+                    setPadding(8, 8, 8, 8)
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                row.setOnLongClickListener {
+                    if (favoriteUrls.add(entry.url)) {
+                        Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
+                    } else {
+                        favoriteUrls.remove(entry.url)
+                        Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
+                    }
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putStringSet(KEY_FAVORITES, favoriteUrls.toSet()).apply()
+                    renderEntries(searchInput.text.toString())
+                    true
+                }
+                row.setOnClickListener {
+                    selectedEntry = entry
+                    playEntry(entry)
+                    updateSelectedRowHighlight()
                 }
                 channelList.addView(row)
                 val divider = View(this).apply {
