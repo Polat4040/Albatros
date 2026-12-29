@@ -49,7 +49,7 @@ internal object PlaybackQueue {
         if (!recentGroup.isNullOrBlank() || !recentTvgId.isNullOrBlank()) {
             // Stored metadata is authoritative: do not silently select a different
             // channel that happens to reuse the same stream URL or title.
-            return entries.firstOrNull {
+            return entries.singleOrNull {
                 it.url == recentUrl &&
                     it.name == recentTitle &&
                     it.group == recentGroup &&
@@ -83,15 +83,21 @@ internal object PlaybackQueue {
             return null
         }
         if (!currentTitle.isNullOrBlank()) {
-            queue.firstOrNull { it.url == currentUrl && it.name == currentTitle }
-                ?.let { return it }
-            fallbackEntries.firstOrNull { it.url == currentUrl && it.name == currentTitle }
-                ?.let { return it }
+            // A title is useful only when it identifies one channel across both catalogues.
+            // Do not choose the first of several same-title entries from different groups.
+            val titleMatches = (queue + fallbackEntries)
+                .distinctBy(M3uEntryIdentity::forEntry)
+                .filter { it.url == currentUrl && it.name == currentTitle }
+            titleMatches.singleOrNull()?.let { return it }
         }
+        // When metadata is ambiguous, the player's current queue index is the next-best
+        // source of truth. This also preserves Android Auto's active queue position.
         queue.getOrNull(currentIndex)
             ?.takeIf { it.url == currentUrl }
             ?.let { return it }
-        return queue.firstOrNull { it.url == currentUrl }
-            ?: fallbackEntries.firstOrNull { it.url == currentUrl }
+        // With no usable title or queue index, a URL is safe only when it is unique.
+        return (queue + fallbackEntries)
+            .distinctBy(M3uEntryIdentity::forEntry)
+            .singleOrNull { it.url == currentUrl }
     }
 }

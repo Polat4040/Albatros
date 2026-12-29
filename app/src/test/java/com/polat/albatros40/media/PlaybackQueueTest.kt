@@ -298,6 +298,55 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun ambiguousTitleMatchUsesTheCurrentQueueIndexInsteadOfFirstGroup() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", null, null, emptyMap())
+
+        assertEquals(
+            world,
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(sports, world),
+                emptyList(),
+                1,
+                world.url,
+                world.name
+            )
+        )
+    }
+
+    @Test
+    fun ambiguousTitleAndInvalidQueueIndexDoNotChooseAnArbitraryGroup() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", null, null, emptyMap())
+
+        assertNull(
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(sports, world),
+                emptyList(),
+                5,
+                sports.url,
+                sports.name
+            )
+        )
+    }
+
+    @Test
+    fun uniqueTitleMatchStillTakesPriorityOverStaleQueueIndex() {
+        val staleIndex = entry("First channel", "https://example.test/live")
+        val current = entry("Second channel", "https://example.test/live")
+        assertEquals(
+            current,
+            PlaybackQueue.resolveCurrentEntry(
+                listOf(staleIndex, current),
+                emptyList(),
+                0,
+                current.url,
+                current.name
+            )
+        )
+    }
+
+    @Test
     fun fallsBackToLoadedPlaylistWhenTheServiceQueueIsUnavailable() {
         val fallback = entry("Restored channel", "https://example.test/live")
         assertEquals(
