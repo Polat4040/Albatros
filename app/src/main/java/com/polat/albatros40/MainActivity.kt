@@ -101,13 +101,19 @@ class MainActivity : Activity() {
 
         val uri: Uri = data?.data ?: return
         val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        try {
-            contentResolver.takePersistableUriPermission(uri, flags)
-            getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-                .edit().putString(KEY_LAST_PLAYLIST, uri.toString()).apply()
-        } catch (_: SecurityException) {
-            // Some document providers do not offer persistable grants.
+        var persisted = false
+        if (flags != 0) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, flags)
+                persisted = true
+            } catch (_: SecurityException) {
+                // Some document providers do not offer persistable grants.
+            }
         }
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+            if (persisted) putString(KEY_LAST_PLAYLIST, uri.toString())
+            else remove(KEY_LAST_PLAYLIST)
+        }.apply()
         loadPlaylist(uri)
     }
 
