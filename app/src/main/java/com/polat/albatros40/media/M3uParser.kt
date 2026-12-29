@@ -70,8 +70,8 @@ object M3uParser {
         val uri = runCatching { URI(value) }.getOrNull() ?: return false
         return when (uri.scheme?.lowercase()) {
             "http", "https", "rtsp", "rtmp", "udp", "rtp" ->
-                !uri.host.isNullOrBlank()
-            "file" -> !uri.path.isNullOrBlank()
+                !uri.host.isNullOrBlank() && uri.port in -1..65535
+            "file" -> uri.port == -1 && !uri.path.isNullOrBlank()
             else -> false
         }
     }

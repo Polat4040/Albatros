@@ -224,6 +224,40 @@ class M3uParserTest {
     }
 
     @Test
+    fun rejectsNetworkStreamUrlsWithOutOfRangePorts() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Valid maximum port
+            https://example.test:65535/live
+            #EXTINF:-1,Invalid HTTP port
+            https://example.test:65536/live
+            #EXTINF:-1,Invalid RTSP port
+            rtsp://example.test:70000/live
+        """.trimIndent()
+
+        assertEquals(
+            listOf("https://example.test:65535/live"),
+            M3uParser.parse(playlist).map { it.url }
+        )
+    }
+
+    @Test
+    fun rejectsFileUrisWithAnExplicitPort() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Invalid file URI
+            file://localhost:1234/storage/live.ts
+            #EXTINF:-1,Valid file URI
+            file:///storage/emulated/0/live.ts
+        """.trimIndent()
+
+        assertEquals(
+            listOf("file:///storage/emulated/0/live.ts"),
+            M3uParser.parse(playlist).map { it.url }
+        )
+    }
+
+    @Test
     fun parsesDurationWhenExtInfAttributesAreSeparatedByTabs() {
         val playlist = "#EXTM3U\n#EXTINF:42\ttvg-id=\"tabbed\"\tgroup-title=\"News\",Tabbed channel\nhttps://example.test/tabbed.m3u8"
 
