@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var displayedEntries: List<M3uEntry> = emptyList()
+    private var activePlaybackQueue: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
     private val favoriteUrls = mutableSetOf<String>()
     private var favoritesOnly = false
@@ -245,7 +246,10 @@ class MainActivity : Activity() {
                             }
                             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                                 val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
-                                val currentEntry = allEntries.firstOrNull { it.url == currentUrl }
+                                val currentIndex = controller.currentMediaItemIndex
+                                val currentEntry = activePlaybackQueue.getOrNull(currentIndex)
+                                    ?.takeIf { it.url == currentUrl }
+                                    ?: allEntries.firstOrNull { it.url == currentUrl }
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
                                     updateSelectedRowHighlight()
@@ -284,6 +288,7 @@ class MainActivity : Activity() {
         try {
             // Keep navigation within the active search/favorites/radio results.
             val queue = displayedEntries.ifEmpty { allEntries }
+            activePlaybackQueue = queue
             val startIndex = queue.indexOfFirst { it.url == entry.url }.coerceAtLeast(0)
             val mediaItems = queue.map { channel ->
                 val metadata = MediaMetadata.Builder()
