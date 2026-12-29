@@ -31,6 +31,12 @@ The app includes an in-app manufacturer-aware help screen for Xiaomi/Redmi/POCO 
 
 Vendor menus vary by device and OS version. These steps reduce background-kill risk but cannot guarantee uninterrupted playback on every firmware. Huawei devices without Google Mobile Services can run the Android playback foundation, but Google-dependent features and HarmonyOS versions without Android app compatibility need separate integration and testing.
 
+## Android Auto
+
+Albatros40 exposes its active M3U/M3U8 catalogue through a Media3 media-library session for Android Auto. After importing a playlist in the phone app, the car media browser can browse **Tüm Kanallar** and category folders, select a station, and use the shared playback session for play/pause and track navigation. The same foreground media playback service is used on the phone and in the car.
+
+Android Auto availability and the exact browse presentation depend on the Android Auto/head-unit version and its compatibility policy. The project CI can compile and validate the APK, but a real phone connected to an Android Auto head unit is still required for end-to-end verification. This is a media app surface, not a projection of the phone's full touchscreen UI.
+
 ## Mola Plus migration status
 
 Mola Plus is intended to remain the base app. Existing working features must be preserved; Albatros implementations are fallback sources only for features confirmed missing or broken in Mola Plus.
