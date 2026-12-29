@@ -5,18 +5,18 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52564405045
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52564405045
-- Head commit: 0e6268b3e7d99f138757045a1aeb380f1baaecea
+- Latest verified workflow run: 52579548428
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52579548428
+- Head commit: d571c4a828a5aa5e35e8d0f77d0479d3c069717a
 - Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- Parser regression tests include quoted attributes with embedded commas/escaped quotes, one-entry-only EXTGRP scoping, and rejection of NaN, Infinity, and negative durations while preserving valid decimal durations.
+- The latest change handles ClipData URI fallback for ACTION_VIEW in addition to ACTION_SEND and ACTION_SEND_MULTIPLE playlist sharing.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18161918377
-- Artifact archive size: 5,166,981 bytes
-- Artifact archive SHA-256: 375deef885421917195f165e10ae96a98f3a0d628c68a1c8b528741e1a9fcf09
-- Artifact expires: 2027-01-28T16:32:06Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52564405045
+- Artifact ID: 18167199923
+- Artifact archive size: 5,704,769 bytes
+- Artifact archive SHA-256: 6e7e34b38322e66e9085ee3abde0f6d2210512007bb8c4279dd977f843d0a3ce
+- Artifact expires: 2027-01-28T17:54:27Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52579548428
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
@@ -35,6 +35,10 @@ Last verified: 2026-12-29
 - Ignore stale asynchronous playlist download results when a newer playlist has been selected.
 - Read and parse local document-provider playlists on a background thread so slow providers do not block the UI; discard stale results after a newer import or Activity teardown.
 - Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
+- Accept shared M3U/M3U8 playlists from other apps through ACTION_SEND and ACTION_SEND_MULTIPLE, including EXTRA_STREAM and ClipData URI sources.
+- Open direct HTTP/HTTPS M3U/M3U8 links through ACTION_VIEW; also accept content/file ACTION_VIEW URIs.
+- Combine multiple shared playlist files into one session-only playlist with a combined 8 MB size cap.
+- Accept playlist links shared as text and safely follow only HTTP/HTTPS redirects without HTTPS downgrade.
 
 ## Known limitations
 - CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
