@@ -719,10 +719,6 @@ class MainActivity : Activity() {
         val loadGeneration = ++playlistLoadGeneration
         status.text = "${uris.size} paylaşılan liste okunuyor…"
         // A combined import is session-only: individual provider grants may be temporary.
-        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-            .remove(KEY_LAST_PLAYLIST)
-            .remove(KEY_LAST_PLAYLIST_URL)
-            .apply()
         Thread {
             try {
                 var totalBytes = 0
@@ -746,6 +742,11 @@ class MainActivity : Activity() {
                 }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    // Clear the previous refresh source only after every shared file was read successfully.
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .remove(KEY_LAST_PLAYLIST)
+                        .remove(KEY_LAST_PLAYLIST_URL)
+                        .apply()
                     showEntries(combinedEntries)
                     status.text = if (combinedEntries.isEmpty()) {
                         "Paylaşılan dosyalarda okunabilir M3U kanalı bulunamadı."
