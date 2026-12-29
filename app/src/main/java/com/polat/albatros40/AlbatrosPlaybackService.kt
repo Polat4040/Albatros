@@ -125,9 +125,14 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         .build()
 
     private fun channelItem(index: Int, entry: com.polat.albatros40.media.M3uEntry): MediaItem {
+        val logoUri = entry.logoUrl
+            ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            ?.takeIf { it.scheme.equals("https", ignoreCase = true) || it.scheme.equals("http", ignoreCase = true) }
+            ?.takeIf { !it.host.isNullOrBlank() }
         val metadata = MediaMetadata.Builder()
             .setTitle(entry.name)
             .setArtist(entry.group ?: "Albatros40")
+            .setArtworkUri(logoUri)
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .build()
