@@ -35,7 +35,11 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private val serviceHandler = Handler(Looper.getMainLooper())
     private val sleepTimerRunnable = Runnable { runSleepTimerTick() }
     private val automaticRetryPolicy = AutomaticRetryPolicy(longArrayOf(2_000L, 5_000L, 10_000L))
-    private val streamRetryRunnable = Runnable { retryCurrentStreamIfStillActive() }
+    private var automaticRetryScheduled = false
+    private val streamRetryRunnable = Runnable {
+        automaticRetryScheduled = false
+        retryCurrentStreamIfStillActive()
+    }
     private val stablePlaybackRetryReset = Runnable {
         if (player?.isPlaying == true) automaticRetryPolicy.reset()
     }
@@ -51,7 +55,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             ) return
             when (intent.action) {
                 ALBATROS_ACTION_SLEEP_TIMER_UPDATED -> refreshSleepTimer()
-                ALBATROS_ACTION_RETRY_RESET -> automaticRetryPolicy.reset()
+                ALBATROS_ACTION_RETRY_RESET -> cancelAutomaticRetry(resetAttempts = true)
                 else -> refreshBrowserCatalogue()
             }
         }
@@ -269,6 +273,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     }
 
     private fun scheduleAutomaticRetry() {
+        // A duplicate player error must not consume another retry attempt while one is pending.
+        if (automaticRetryScheduled) return
         val activePlayer = player ?: return
         val currentUrl = activePlayer.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
         val delayMs = automaticRetryPolicy.nextDelay(
@@ -276,7 +282,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             shouldPlay = activePlayer.playWhenReady,
             sleepTimerExpired = false
         ) ?: return
-        serviceHandler.removeCallbacks(streamRetryRunnable)
+        automaticRetryScheduled = true
         serviceHandler.postDelayed(streamRetryRunnable, delayMs)
     }
 
@@ -293,6 +299,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     private fun cancelAutomaticRetry(resetAttempts: Boolean = false) {
         serviceHandler.removeCallbacks(streamRetryRunnable)
+        automaticRetryScheduled = false
         automaticRetryPolicy.clearPending(resetAttempts)
     }
 
