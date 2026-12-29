@@ -31,7 +31,16 @@ class SpeedMonitorService : Service() {
             }
             val readingAgeMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos)
                 .div(1_000_000L)
-            if (!SpeedLocationValidator.isUsable(hasSpeed, location.speed, readingAgeMs)) return
+            val speedAccuracy = if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
+            ) location.speedAccuracyMetersPerSecond else null
+            if (!SpeedLocationValidator.isUsable(
+                    hasSpeed,
+                    location.speed,
+                    readingAgeMs,
+                    speedAccuracy
+                )
+            ) return
 
             val speedKmh = location.speed * 3.6f
             if (SpeedLimitTrigger.shouldWarn(speedKmh, warningShown)) {
