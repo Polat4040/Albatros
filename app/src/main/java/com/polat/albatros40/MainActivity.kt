@@ -703,12 +703,7 @@ class MainActivity : Activity() {
                 // Shared content providers commonly grant temporary access only.
             }
         }
-        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
-            if (persisted) putString(KEY_LAST_PLAYLIST, uri.toString())
-            else remove(KEY_LAST_PLAYLIST)
-            remove(KEY_LAST_PLAYLIST_URL)
-        }.apply()
-        loadPlaylist(uri)
+        loadPlaylist(uri, rememberForRefresh = persisted)
     }
 
     private fun loadSharedPlaylistUris(uris: List<Uri>) {
@@ -1423,12 +1418,7 @@ class MainActivity : Activity() {
                 // Some document providers do not offer persistable grants.
             }
         }
-        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
-            if (persisted) putString(KEY_LAST_PLAYLIST, uri.toString())
-            else remove(KEY_LAST_PLAYLIST)
-            remove(KEY_LAST_PLAYLIST_URL)
-        }.apply()
-        loadPlaylist(uri)
+        loadPlaylist(uri, rememberForRefresh = persisted)
     }
 
     private fun refreshLastPlaylist() {
@@ -1455,7 +1445,7 @@ class MainActivity : Activity() {
         downloadPlaylist(savedUrl)
     }
 
-    private fun loadPlaylist(uri: Uri) {
+    private fun loadPlaylist(uri: Uri, rememberForRefresh: Boolean = false) {
         val loadGeneration = ++playlistLoadGeneration
         status.text = "Dosya listesi okunuyor…"
 
@@ -1479,6 +1469,11 @@ class MainActivity : Activity() {
                 val entries = M3uParser.parse(content)
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+                        if (rememberForRefresh) putString(KEY_LAST_PLAYLIST, uri.toString())
+                        else remove(KEY_LAST_PLAYLIST)
+                        remove(KEY_LAST_PLAYLIST_URL)
+                    }.apply()
                     showEntries(entries)
                     status.text = if (entries.isEmpty()) {
                         "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
@@ -1491,11 +1486,7 @@ class MainActivity : Activity() {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
                     Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
-                    allEntries = emptyList()
-                    displayedEntries = emptyList()
-                    selectedEntry = null
-                    searchInput.visibility = View.GONE
-                    channelList.removeAllViews()
+                    // Preserve the currently displayed playlist and its selection on import failure.
                 }
             }
         }.start()
