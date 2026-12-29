@@ -26,6 +26,18 @@ class AndroidAutoMediaIdTest {
     }
 
     @Test
+    fun identicalEntriesAreDeduplicatedButDifferentChannelsSharingAStreamRemain() {
+        val first = entry(name = "News", url = "https://example.com/live")
+        val identical = entry(name = "News", url = "https://example.com/live")
+        val sameStreamDifferentName = entry(name = "Sports", url = "https://example.com/live")
+
+        assertEquals(
+            listOf(first, sameStreamDifferentName),
+            AndroidAutoMediaId.distinctEntries(listOf(first, identical, sameStreamDifferentName))
+        )
+    }
+
+    @Test
     fun idDoesNotContainTheOriginalStreamUrl() {
         val url = "https://example.com/live?token=private-value"
         val id = AndroidAutoMediaId.forEntry(entry(name = "News", url = url))
