@@ -16,6 +16,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ScrollView
+import android.widget.SeekBar
+import android.media.AudioManager
 import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
@@ -262,6 +264,27 @@ class MainActivity : Activity() {
             setPadding(4, 16, 4, 12)
         }
 
+        val volumeLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(4, 8, 4, 0)
+        }
+        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        val maxMusicVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val volumeControl = SeekBar(this).apply {
+            max = maxMusicVolume
+            progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxMusicVolume)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)
+                    volumeLabel.text = "SES SEVİYESİ: ${(progress * 100 / maxMusicVolume)}%"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+            volumeLabel.text = "SES SEVİYESİ: ${(progress * 100 / maxMusicVolume)}%"
+        }
+
         playerView = PlayerView(this).apply {
             useController = true
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -314,6 +337,8 @@ class MainActivity : Activity() {
         root.addView(playbackOptions)
         root.addView(channelNavigation)
         root.addView(status)
+        root.addView(volumeLabel)
+        root.addView(volumeControl)
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (210 * resources.displayMetrics.density).toInt()
