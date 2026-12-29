@@ -5,17 +5,17 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52563046968
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52563046968
-- Head commit: d997067acac7b6b127104873ccafe1b59ee44333
+- Latest verified workflow run: 52563490880
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52563490880
+- Head commit: c14285ebc0c0fb50373c5cfd897221f17913b445
 - Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, all configured unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- Parser regression tests include quoted attributes with embedded commas/escaped quotes and one-entry-only EXTGRP scoping.
+- Parser regression tests include quoted attributes with embedded commas/escaped quotes, one-entry-only EXTGRP scoping, and rejection of NaN, Infinity, and negative durations while preserving valid decimal durations.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18163041899
-- Artifact archive size: 5,166,472 bytes
-- Artifact archive SHA-256: 46dd5ac6cc672efbf632a5ceb89799cfb21979b20be0640510cc880bf2cecb96
-- Artifact expires: 2027-01-28T16:24:57Z
+- Artifact ID: 18161807592
+- Artifact archive size: 5,166,538 bytes
+- Artifact archive SHA-256: 51d98fb785bfa5a251630d614360b88bed7132aed27b2c4a2d1224d1bebb5227
+- Artifact expires: 2027-01-28T16:27:23Z
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52563046968
 
 ## Implemented foundation
