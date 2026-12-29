@@ -91,8 +91,17 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
             query: String,
-            params: MediaLibraryService.LibraryParams
+            params: MediaLibraryService.LibraryParams?
         ): ListenableFuture<LibraryResult<Void>> {
+            if (query.isNotBlank()) {
+                val count = AndroidAutoCatalogue.searchEntries(
+                    AndroidAutoMediaId.distinctEntries(
+                        AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
+                    ),
+                    query
+                ).size
+                session.notifySearchResultChanged(browser, query, count, params)
+            }
             return Futures.immediateFuture(LibraryResult.ofVoid())
         }
 
@@ -102,7 +111,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             query: String,
             page: Int,
             pageSize: Int,
-            params: MediaLibraryService.LibraryParams
+            params: MediaLibraryService.LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val entries = AndroidAutoMediaId.distinctEntries(
                 AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
