@@ -263,6 +263,10 @@ class MainActivity : Activity() {
             return
         }
         status.text = "Açılıyor: ${entry.name}"
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putString(KEY_LAST_CHANNEL_URL, entry.url)
+            .putString(KEY_LAST_CHANNEL_NAME, entry.name)
+            .apply()
         try {
             // Keep navigation within the active search/favorites/radio results.
             val queue = displayedEntries.ifEmpty { allEntries }
@@ -495,10 +499,13 @@ class MainActivity : Activity() {
 
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
-        selectedEntry = null
+        val lastUrl = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getString(KEY_LAST_CHANNEL_URL, null)
+        selectedEntry = entries.firstOrNull { it.url == lastUrl }
         searchInput.text.clear()
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         renderEntries("")
+        selectedEntry?.let { status.text = "Son kanal hatırlandı: ${it.name}. Devam etmek için kanala dokun." }
     }
 
     private fun renderEntries(query: String) {
@@ -594,6 +601,8 @@ class MainActivity : Activity() {
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
+        private const val KEY_LAST_CHANNEL_URL = "last_channel_url"
+        private const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
         private const val KEY_FAVORITES = "favorite_channel_urls"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
