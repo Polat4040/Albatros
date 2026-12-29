@@ -15,7 +15,7 @@ internal object PlaylistUrlValidator {
             (scheme == "http" || scheme == "https") &&
                 !uri.host.isNullOrBlank() &&
                 uri.userInfo == null &&
-                uri.port in -1..65535
+                (uri.port == -1 || uri.port in 1..65535)
         }.getOrDefault(false)
     }
 }

@@ -25,6 +25,13 @@ Last verified: 2026-12-29
 - Regression tests include zero, maximum valid, and out-of-range ports.
 - This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
 
+
+## Next candidate build
+- App version: 1.0.8 (versionCode 9).
+- Remote playlist URLs and URLs received through Android sharing now reject port 0 and ports outside 1–65535 while allowing omitted ports.
+- Regression tests cover invalid ports and confirm shared-link extraction skips invalid candidates and selects the next valid HTTP(S) URL.
+- This change is awaiting CI verification; do not treat it as a verified release until the workflow succeeds.
+
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
 

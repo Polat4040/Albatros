@@ -28,6 +28,7 @@ class PlaylistUrlValidatorTest {
     fun rejectsWhitespaceAndInvalidPorts() {
         assertFalse(PlaylistUrlValidator.isValid("https://example.test/live stream.m3u"))
         assertFalse(PlaylistUrlValidator.isValid("https://example.test:65536/list.m3u"))
+        assertFalse(PlaylistUrlValidator.isValid("https://example.test:0/list.m3u"))
         assertFalse(PlaylistUrlValidator.isValid("   "))
     }
 }

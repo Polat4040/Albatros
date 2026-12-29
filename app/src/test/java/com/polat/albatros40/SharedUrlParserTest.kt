@@ -59,6 +59,16 @@ class SharedUrlParserTest {
     }
 
     @Test
+    fun rejectsInvalidPortsAndContinuesToNextValidSharedUrl() {
+        assertEquals(
+            "https://valid.example/list.m3u",
+            SharedUrlParser.extract(
+                "https://example.test:0/list.m3u https://bad.example:65536/list.m3u https://valid.example/list.m3u"
+            )
+        )
+    }
+
+    @Test
     fun ignoresNonHttpLinks() {
         assertNull(SharedUrlParser.extract("ftp://example.test/list.m3u"))
     }
