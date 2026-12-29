@@ -1092,6 +1092,7 @@ class MainActivity : Activity() {
                     sleepTimerExpiredPending = false
                     cancelAutomaticRetry(resetAttempts = true)
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+                    notifySleepTimerChanged()
                     mainHandler.removeCallbacks(sleepTimerTick)
                     sleepTimerButton.text = "UYKU ZAMANLAYICI"
                     status.text = "Uyku zamanlayıcısı kapatıldı."
@@ -1099,12 +1100,20 @@ class MainActivity : Activity() {
                     sleepTimerDeadlineMs = System.currentTimeMillis() + minutes[which] * 60_000L
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                         .putLong(KEY_SLEEP_TIMER_DEADLINE, sleepTimerDeadlineMs).apply()
+                    notifySleepTimerChanged()
                     refreshSleepTimer()
                     status.text = "${minutes[which]} dakika sonra oynatma durdurulacak."
                 }
             }
             .setNegativeButton("VAZGEÇ", null)
             .show()
+    }
+
+    private fun notifySleepTimerChanged() {
+        sendBroadcast(
+            Intent(AlbatrosPlaybackService.ACTION_SLEEP_TIMER_UPDATED)
+                .setPackage(packageName)
+        )
     }
 
     private fun refreshSleepTimer() {

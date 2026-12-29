@@ -3,9 +3,10 @@
 Last verified: 2026-12-29
 
 ## Current candidate
-- App version: 1.1.0 (versionCode 11), pending CI.
-- Extracted automatic retry scheduling into a small deterministic policy with unit tests for the 2/5/10-second backoff, pause/sleep-timer suppression, retry exhaustion, URL changes, and reset behavior.
-- This improves regression coverage of the retry decisions; retry execution and sleep-timer behavior still require runtime testing on real Android devices.
+- App version: 1.1.1 (versionCode 12), pending CI.
+- Added deterministic unit-tested automatic retry policy for 2/5/10-second backoff, pause/sleep-timer suppression, retry exhaustion, stream changes, and reset behavior (1.1.0 candidate).
+- Moved sleep-timer enforcement into the MediaSession playback service. The Activity now notifies the service when the timer is set or cancelled; the service restores the persisted absolute deadline and stops playback even if the Activity is destroyed.
+- Runtime verification of service survival and timer expiry still requires a physical Android device.
 
 ## Latest verified build
 - Repository: Polat4040/Albatros

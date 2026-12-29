@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -24,15 +26,22 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private var player: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
     private var playlistReceiverRegistered = false
+    private val serviceHandler = Handler(Looper.getMainLooper())
+    private val sleepTimerRunnable = Runnable { runSleepTimerTick() }
     private val knownGroupNames = linkedSetOf<String>()
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED &&
                 intent.action != AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED &&
-                intent.action != AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED
+                intent.action != AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED &&
+                intent.action != ACTION_SLEEP_TIMER_UPDATED
             ) return
-            refreshBrowserCatalogue()
+            if (intent.action == ACTION_SLEEP_TIMER_UPDATED) {
+                refreshSleepTimer()
+            } else {
+                refreshBrowserCatalogue()
+            }
         }
     }
 
@@ -164,6 +173,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         val filter = IntentFilter(AndroidAutoPlaylistStore.ACTION_PLAYLIST_UPDATED).apply {
             addAction(AndroidAutoPlaylistStore.ACTION_FAVORITES_UPDATED)
             addAction(AndroidAutoPlaylistStore.ACTION_RECENTS_UPDATED)
+            addAction(ACTION_SLEEP_TIMER_UPDATED)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(playlistUpdatedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -172,11 +182,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             registerReceiver(playlistUpdatedReceiver, filter)
         }
         playlistReceiverRegistered = true
+        refreshSleepTimer()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
     override fun onDestroy() {
+        serviceHandler.removeCallbacks(sleepTimerRunnable)
         if (playlistReceiverRegistered) {
             unregisterReceiver(playlistUpdatedReceiver)
             playlistReceiverRegistered = false
@@ -186,6 +198,34 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         player?.release()
         player = null
         super.onDestroy()
+    }
+
+    /**
+     * The sleep timer is service-owned so it remains active when the phone Activity is destroyed
+     * while MediaSession playback continues in the foreground service.
+     */
+    private fun refreshSleepTimer() {
+        serviceHandler.removeCallbacks(sleepTimerRunnable)
+        val deadline = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
+        if (deadline > 0L) serviceHandler.post(sleepTimerRunnable)
+    }
+
+    private fun runSleepTimerTick() {
+        val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+        val deadline = preferences.getLong(KEY_SLEEP_TIMER_DEADLINE, 0L)
+        if (deadline <= 0L) return
+
+        val remainingMs = deadline - System.currentTimeMillis()
+        if (remainingMs <= 0L) {
+            preferences.edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
+            serviceHandler.removeCallbacks(sleepTimerRunnable)
+            player?.stop()
+            return
+        }
+
+        // Recheck at most once per second; the absolute deadline survives Activity recreation.
+        serviceHandler.postDelayed(sleepTimerRunnable, minOf(remainingMs, 1_000L))
     }
 
     private fun refreshBrowserCatalogue() {
@@ -279,5 +319,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         const val KEY_FAVORITE_IDS = "favorite_channel_ids"
         const val KEY_RECENT_CHANNELS = "recent_played_channels"
         const val TRACK_PREFIX = "albatros_track:"
+        const val ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
+        const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
     }
 }
