@@ -249,7 +249,7 @@ class MainActivity : Activity() {
                     status.text = if (entries.isEmpty()) {
                         "Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı."
                     } else {
-                        "${entries.size} kanal internetten yüklendi. Oynatma henüz bağlanmadı."
+                        "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
                     }
                 }
             } catch (error: Exception) {
@@ -314,7 +314,7 @@ class MainActivity : Activity() {
             if (entries.isEmpty()) {
                 status.text = "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
             } else {
-                status.text = "${entries.size} kanal bulundu. Liste kaydedildi; oynatma henüz bağlanmadı."
+                status.text = "${entries.size} kanal bulundu. Oynatmak için bir kanala dokun."
             }
         } catch (error: Exception) {
             status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
