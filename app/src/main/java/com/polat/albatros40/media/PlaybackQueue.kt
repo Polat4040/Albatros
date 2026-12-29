@@ -57,10 +57,12 @@ internal object PlaybackQueue {
             }
         }
         if (!recentTitle.isNullOrBlank()) {
-            entries.firstOrNull { it.url == recentUrl && it.name == recentTitle }
+            // Without group/tvgId, a title match is safe only when it is unique.
+            entries.singleOrNull { it.url == recentUrl && it.name == recentTitle }
                 ?.let { return it }
         }
-        return entries.firstOrNull { it.url == recentUrl }
+        // A renamed legacy entry may fall back to URL only when that URL is unique.
+        return entries.singleOrNull { it.url == recentUrl }
     }
 
     fun resolveCurrentEntry(

@@ -105,6 +105,32 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun staleTitleDoesNotChooseArbitraryChannelWhenSeveralEntriesShareUrl() {
+        val first = entry("News HD", "https://example.test/live")
+        val second = entry("News SD", "https://example.test/live")
+        assertNull(
+            PlaybackQueue.resolveRecentEntry(
+                listOf(first, second),
+                first.url,
+                "Old channel name"
+            )
+        )
+    }
+
+    @Test
+    fun duplicateTitleAndUrlWithoutStoredGroupIsAmbiguous() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", null, null, emptyMap())
+        assertNull(
+            PlaybackQueue.resolveRecentEntry(
+                listOf(sports, world),
+                sports.url,
+                sports.name
+            )
+        )
+    }
+
+    @Test
     fun usesFullPlaylistWhenSelectedRecentChannelIsHiddenByCurrentFilters() {
         val visible = entry("Visible favorite", "https://example.test/favorite")
         val recent = entry("Recent channel", "https://example.test/recent")
