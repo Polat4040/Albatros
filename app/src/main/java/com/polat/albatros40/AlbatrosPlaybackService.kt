@@ -50,6 +50,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                     }
                 }
                 ALL_CHANNELS_ID -> entries.mapIndexed { index, entry -> channelItem(index, entry) }
+                RADIO_ID -> entries.mapIndexedNotNull { index, entry ->
+                    if (isRadioEntry(entry)) channelItem(index, entry) else null
+                }
                 else -> {
                     val group = decodeGroupId(parentId)
                     if (group == null) emptyList() else entries.mapIndexedNotNull { index, entry ->
@@ -77,6 +80,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             val item = when {
                 mediaId == ROOT_ID -> folderItem(ROOT_ID, "Albatros40")
                 mediaId == ALL_CHANNELS_ID -> folderItem(ALL_CHANNELS_ID, "Tüm Kanallar")
+                mediaId == RADIO_ID -> folderItem(RADIO_ID, "Radyo")
                 mediaId.startsWith(GROUP_PREFIX) -> {
                     val group = decodeGroupId(mediaId)
                     if (group == null) null else folderItem(mediaId, group)
@@ -133,6 +137,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             .build()
     }
 
+    private fun isRadioEntry(entry: com.polat.albatros40.media.M3uEntry): Boolean {
+        val label = "${entry.group.orEmpty()} ${entry.name}"
+        return label.contains("radyo", ignoreCase = true) ||
+            label.contains("radio", ignoreCase = true) ||
+            Regex("""\\bFM\\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
+    }
+
     private fun folderMetadata(title: String): MediaMetadata = MediaMetadata.Builder()
         .setTitle(title)
         .setIsBrowsable(true)
@@ -153,6 +164,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private companion object {
         const val ROOT_ID = "albatros_root"
         const val ALL_CHANNELS_ID = "albatros_all_channels"
+        const val RADIO_ID = "albatros_radio"
         const val GROUP_PREFIX = "albatros_group:"
         const val TRACK_PREFIX = "albatros_track:"
     }
