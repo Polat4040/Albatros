@@ -21,6 +21,9 @@ import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.media.AudioManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.widget.TextView
 import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
@@ -72,6 +75,27 @@ class MainActivity : Activity() {
     private lateinit var groupsButton: Button
     private lateinit var playPauseButton: Button
     private lateinit var sleepTimerButton: Button
+    private lateinit var speedLimitButton: Button
+    private var speedLimitEnabled = false
+    private var speedWarningShown = false
+    private var locationManager: LocationManager? = null
+    private val speedLocationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            if (!speedLimitEnabled || !location.hasSpeed()) return
+            val speedKmh = location.speed * 3.6f
+            if (speedKmh >= SPEED_LIMIT_KMH && !speedWarningShown) {
+                speedWarningShown = true
+                status.text = "HIZ UYARISI: ${speedKmh.toInt()} km/s — 100 km/s sınırına ulaşıldı."
+                Toast.makeText(this@MainActivity, "Dikkat: 100 km/s hız sınırına ulaşıldı.", Toast.LENGTH_LONG).show()
+            } else if (speedKmh < SPEED_WARNING_RESET_KMH) {
+                speedWarningShown = false
+            }
+        }
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+        @Deprecated("Deprecated in Android")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
     private var sleepTimerDeadlineMs = 0L
     private var sleepTimerExpiredPending = false
     private var automaticRetryAttempts = 0
@@ -298,6 +322,13 @@ class MainActivity : Activity() {
                 text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
             }
         }
+        speedLimitButton = Button(this).apply {
+            text = "100 KM/S HIZ UYARISI: KAPALI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(110, 75, 35))
+            setOnClickListener { toggleSpeedLimitWarning() }
+        }
+
         sleepTimerButton = Button(this).apply {
             text = "UYKU ZAMANLAYICI"
             setTextColor(white)
@@ -538,6 +569,7 @@ class MainActivity : Activity() {
         root.addView(sortButton)
         root.addView(viewButton)
         root.addView(groupsButton)
+        root.addView(speedLimitButton)
         root.addView(sleepTimerButton)
         root.addView(playbackOptions)
         root.addView(channelNavigation)
@@ -574,10 +606,22 @@ class MainActivity : Activity() {
         repeatButton.text = if (repeatEnabled) "TEKRAR: TÜM LİSTE" else "TEKRAR: KAPALI"
         updateSortButtonLabel()
         updateViewButtonLabel()
+        speedLimitEnabled = preferences.getBoolean(KEY_SPEED_LIMIT_ENABLED, false)
+        updateSpeedLimitButtonLabel()
         refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
         handleIncomingIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (speedLimitEnabled) startSpeedMonitoring()
+    }
+
+    override fun onPause() {
+        stopSpeedMonitoring()
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -770,13 +814,94 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_POST_NOTIFICATIONS) {
+        if (requestCode == REQUEST_SPEED_LOCATION) {
+            val granted = grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
+            if (granted && speedLimitEnabled) {
+                startSpeedMonitoring()
+            } else {
+                speedLimitEnabled = false
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+                updateSpeedLimitButtonLabel()
+                status.text = "Konum izni verilmedi; 100 km/s hız uyarısı kapalı kaldı."
+            }
+        } else if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 "Bildirim izni verildi; medya kontrolleri bildirim alanında gösterilebilir."
             } else {
                 "Bildirim izni verilmedi. Oynatma çalışır; bildirim kontrolleri görünmeyebilir."
             }
         }
+    }
+
+    private fun toggleSpeedLimitWarning() {
+        if (speedLimitEnabled) {
+            speedLimitEnabled = false
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+            stopSpeedMonitoring()
+            updateSpeedLimitButtonLabel()
+            status.text = "100 km/s hız uyarısı kapatıldı."
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("100 km/s hız uyarısı")
+            .setMessage("Bu özellik GPS hız bilgisini kullanarak 100 km/s seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
+            .setPositiveButton("EVET, KABUL EDİYORUM") { _, _ ->
+                speedLimitEnabled = true
+                speedWarningShown = false
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_SPEED_LIMIT_ENABLED, true).apply()
+                updateSpeedLimitButtonLabel()
+                startSpeedMonitoring()
+            }
+            .setNegativeButton("HAYIR, KAPALI KALSIN") { _, _ ->
+                speedLimitEnabled = false
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+                stopSpeedMonitoring()
+                updateSpeedLimitButtonLabel()
+                status.text = "100 km/s hız uyarısı kapalı bırakıldı."
+            }
+            .show()
+    }
+
+    private fun updateSpeedLimitButtonLabel() {
+        speedLimitButton.text = if (speedLimitEnabled) "100 KM/S HIZ UYARISI: AÇIK" else "100 KM/S HIZ UYARISI: KAPALI"
+    }
+
+    private fun startSpeedMonitoring() {
+        if (!speedLimitEnabled) return
+        val fineGranted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarseGranted = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                REQUEST_SPEED_LOCATION
+            )
+            return
+        }
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        locationManager = manager
+        if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            status.text = "Hız uyarısı açık; GPS kapalı. Konum ayarlarından GPS'i açın."
+            return
+        }
+        try {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, speedLocationListener, Looper.getMainLooper())
+            status.text = "100 km/s hız uyarısı etkin. GPS hızı izleniyor."
+        } catch (_: SecurityException) {
+            status.text = "GPS izni alınamadı; hız uyarısı çalışmıyor."
+        } catch (error: IllegalArgumentException) {
+            status.text = "GPS sağlayıcısı kullanılamıyor: ${error.localizedMessage ?: "bilinmeyen hata"}"
+        }
+    }
+
+    private fun stopSpeedMonitoring() {
+        runCatching { locationManager?.removeUpdates(speedLocationListener) }
+        locationManager = null
     }
 
     private fun initializePlayer() {
@@ -1805,7 +1930,11 @@ class MainActivity : Activity() {
         private const val REQUEST_EXPORT_PLAYLIST = 4104
         private const val REQUEST_EXPORT_VISIBLE = 4105
         private const val REQUEST_POST_NOTIFICATIONS = 4106
+        private const val REQUEST_SPEED_LOCATION = 4107
+        private const val SPEED_LIMIT_KMH = 100f
+        private const val SPEED_WARNING_RESET_KMH = 95f
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
+        private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
