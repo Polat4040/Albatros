@@ -7,9 +7,17 @@ internal object PlaylistRefreshSelection {
         currentUrl: String?,
         currentTitle: String?,
         rememberedUrl: String?,
-        rememberedName: String?
+        rememberedName: String?,
+        currentMediaId: String? = null
     ): M3uEntry? {
         if (!currentUrl.isNullOrBlank()) {
+            if (!currentMediaId.isNullOrBlank()) {
+                // A stable player ID distinguishes entries that share both URL and title.
+                // Treat it as authoritative rather than highlighting a different channel.
+                return entries.firstOrNull {
+                    it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId
+                }
+            }
             return entries.firstOrNull {
                 it.url == currentUrl && !currentTitle.isNullOrBlank() && it.name == currentTitle
             } ?: entries.firstOrNull { it.url == currentUrl }

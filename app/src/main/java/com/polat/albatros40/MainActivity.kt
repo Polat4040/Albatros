@@ -1530,7 +1530,8 @@ class MainActivity : Activity() {
         val rememberedUrl = preferences.getString(KEY_LAST_CHANNEL_URL, null)
         val rememberedName = preferences.getString(KEY_LAST_CHANNEL_NAME, null)
         selectedEntry = PlaylistRefreshSelection.resolve(
-            entries, currentUrl, currentTitle, rememberedUrl, rememberedName
+            entries, currentUrl, currentTitle, rememberedUrl, rememberedName,
+            currentItem?.mediaId
         )
         searchInput.text.clear()
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
