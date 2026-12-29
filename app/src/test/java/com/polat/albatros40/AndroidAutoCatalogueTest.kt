@@ -80,6 +80,22 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun recentEntriesRejectUrlOnlyFallbackWhenSeveralChannelsShareStream() {
+        val first = entry("News HD", "https://example.com/shared", "News")
+        val second = entry("News SD", "https://example.com/shared", "News")
+        val oldHistory = listOf(RecentChannel("https://example.com/shared", null, null, null))
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(listOf(first, second), oldHistory))
+    }
+
+    @Test
+    fun recentEntriesRejectDuplicateNameAndUrlWithoutUniqueMetadata() {
+        val first = entry("News", "https://example.com/shared", "Sports")
+        val second = entry("News", "https://example.com/shared", "World")
+        val oldHistory = listOf(RecentChannel("https://example.com/shared", "News", null, null))
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(listOf(first, second), oldHistory))
+    }
+
+    @Test
     fun recentEntriesDeduplicateAndRespectLimit() {
         val first = entry("First", "https://example.com/1", "News")
         val history = listOf(
