@@ -20,6 +20,7 @@ import android.widget.Toast
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uParser
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -212,7 +213,15 @@ class MainActivity : Activity() {
         }
         status.text = "Açılıyor: ${entry.name}"
         try {
-            player.setMediaItem(MediaItem.fromUri(Uri.parse(entry.url)))
+            val metadata = MediaMetadata.Builder()
+                .setTitle(entry.name)
+                .setArtist(entry.group ?: "Albatros40")
+                .build()
+            val mediaItem = MediaItem.Builder()
+                .setUri(Uri.parse(entry.url))
+                .setMediaMetadata(metadata)
+                .build()
+            player.setMediaItem(mediaItem)
             player.prepare()
             player.play()
         } catch (error: Exception) {
