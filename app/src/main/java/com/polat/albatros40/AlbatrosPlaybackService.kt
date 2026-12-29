@@ -239,7 +239,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             ?.takeIf { !it.host.isNullOrBlank() }
         val metadata = MediaMetadata.Builder()
             .setTitle(entry.name)
-            .setArtist(entry.group ?: "Albatros40")
+            .setArtist(AndroidAutoCatalogue.groupName(entry))
             .setArtworkUri(logoUri)
             .setIsBrowsable(false)
             .setIsPlayable(true)
