@@ -83,6 +83,38 @@ class M3uParserTest {
     }
 
     @Test
+    fun resolvesRootRelativeAndProtocolRelativeStreamUrls() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Root relative
+            /live/root.m3u8
+            #EXTINF:-1,Protocol relative
+            //cdn.example.test/live/channel.m3u8
+        """.trimIndent()
+
+        val entries = M3uParser.parse(playlist, "https://provider.example.test/lists/main.m3u")
+
+        assertEquals(
+            listOf(
+                "https://provider.example.test/live/root.m3u8",
+                "https://cdn.example.test/live/channel.m3u8"
+            ),
+            entries.map { it.url }
+        )
+    }
+
+    @Test
+    fun rejectsNonStreamSchemesWhenResolvingRelativeEntries() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1,Unsafe
+            javascript:alert(1)
+        """.trimIndent()
+
+        assertEquals(0, M3uParser.parse(playlist, "https://provider.example.test/list.m3u").size)
+    }
+
+    @Test
     fun ignoresRelativeUrlsWithoutBaseAddress() {
         val playlist = """
             #EXTM3U
