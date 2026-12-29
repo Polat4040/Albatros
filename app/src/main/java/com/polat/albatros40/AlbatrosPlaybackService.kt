@@ -23,12 +23,12 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?
-        ): ListenableFuture<LibraryResult<MediaItem>> {
+        ): ListenableFuture<MediaLibraryService.LibraryResult<MediaItem>> {
             val root = MediaItem.Builder()
                 .setMediaId(ROOT_ID)
                 .setMediaMetadata(folderMetadata("Albatros40"))
                 .build()
-            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+            return Futures.immediateFuture(MediaLibraryService.LibraryResult.ofItem(root, params))
         }
 
         override fun onGetChildren(
@@ -38,7 +38,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             page: Int,
             pageSize: Int,
             params: LibraryParams?
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        ): ListenableFuture<MediaLibraryService.LibraryResult<ImmutableList<MediaItem>>> {
             val entries = AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService)
             val children = when (parentId) {
                 ROOT_ID -> {
@@ -63,7 +63,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 children.drop(start.toInt()).take(pageSize)
             } else if (pageSize <= 0 && safePage == 0) children else emptyList()
             return Futures.immediateFuture(
-                LibraryResult.ofItemList(ImmutableList.copyOf(paged), params)
+                MediaLibraryService.LibraryResult.ofItemList(ImmutableList.copyOf(paged), params)
             )
         }
 
@@ -71,13 +71,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
             mediaId: String
-        ): ListenableFuture<LibraryResult<MediaItem>> {
+        ): ListenableFuture<MediaLibraryService.LibraryResult<MediaItem>> {
             val index = mediaId.removePrefix(TRACK_PREFIX).toIntOrNull()
             val entry = index?.let { AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService).getOrNull(it) }
             val item = if (index != null && entry != null) channelItem(index, entry) else {
-                return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                return Futures.immediateFuture(MediaLibraryService.LibraryResult.ofError(MediaLibraryService.LibraryResult.RESULT_ERROR_BAD_VALUE))
             }
-            return Futures.immediateFuture(LibraryResult.ofItem(item, null))
+            return Futures.immediateFuture(MediaLibraryService.LibraryResult.ofItem(item, null))
         }
     }
 
