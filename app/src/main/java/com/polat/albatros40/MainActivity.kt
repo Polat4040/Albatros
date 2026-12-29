@@ -757,11 +757,7 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
-                    allEntries = emptyList()
-                    displayedEntries = emptyList()
-                    selectedEntry = null
-                    searchInput.visibility = View.GONE
-                    channelList.removeAllViews()
+                    // Keep the currently loaded playlist visible when a shared import fails.
                     status.text = "Paylaşılan listeler açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
                     Toast.makeText(this, "Paylaşılan M3U dosyaları okunamadı.", Toast.LENGTH_SHORT).show()
                 }
