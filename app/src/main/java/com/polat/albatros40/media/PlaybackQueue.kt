@@ -27,8 +27,15 @@ internal object PlaybackQueue {
         fallbackEntries: List<M3uEntry>,
         currentIndex: Int,
         currentUrl: String,
-        currentTitle: String? = null
+        currentTitle: String? = null,
+        currentMediaId: String? = null
     ): M3uEntry? {
+        if (!currentMediaId.isNullOrBlank()) {
+            queue.firstOrNull { it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId }
+                ?.let { return it }
+            fallbackEntries.firstOrNull { it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId }
+                ?.let { return it }
+        }
         if (!currentTitle.isNullOrBlank()) {
             queue.firstOrNull { it.url == currentUrl && it.name == currentTitle }
                 ?.let { return it }
