@@ -25,7 +25,13 @@ internal object AndroidAutoPlaylistStore {
                     .put("logoUrl", entry.logoUrl ?: JSONObject.NULL)
                     .put("attributes", attributes))
             }
-            File(context.filesDir, FILE_NAME).writeText(JSONObject().put("entries", array).toString())
+            val target = File(context.filesDir, FILE_NAME)
+            val temporary = File(context.filesDir, "$FILE_NAME.tmp")
+            temporary.writeText(JSONObject().put("entries", array).toString())
+            if (!temporary.renameTo(target)) {
+                target.writeText(temporary.readText())
+                temporary.delete()
+            }
         }
     }
 
