@@ -5,21 +5,21 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52602676329 (run #256)
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52602676329
-- Head commit: 3e376317cb5a4c536bd23366fd4d0aa843670265
-- Commit: Test invalid speed trigger inputs
-- Result: workflow completed successfully.
-- Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
-- The speed-warning path now rejects missing, non-finite, negative, stale, and (when provided by Android) insufficiently accurate GPS speed readings. Speed accuracy must be finite and at most 5 m/s; reading age must be 0–10 seconds.
+- Latest verified workflow run: 52605965462 (run #268)
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52605965462
+- Head commit: b26c8b15a957abe47cf356c034a49b5c66dfb22d
+- Commit: Correct invalid repeat-mode cycling expectation
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
+- Repeat mode is now handled by a small pure helper: OFF → ALL → ONE → OFF; invalid stored modes normalize to OFF, and labels are tested.
+- The speed-warning path rejects missing, non-finite, negative, stale, and (when provided by Android) insufficiently accurate GPS speed readings. Speed accuracy must be finite and at most 5 m/s; reading age must be 0–10 seconds.
 - The speed trigger also rejects non-finite and negative values and retains the 100 km/h warning / 95 km/h reset hysteresis.
 - App version remains 1.0.2 (versionCode 3).
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18178719777
-- Artifact archive size: 5,733,773 bytes
-- Artifact archive SHA-256: 983946b6a9a6e61762930136feea673bab70c6deb2eb2fe88f86c213e6c50aba
-- Artifact expires: 2027-01-28T20:03:47Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52602676329
+- Artifact ID: 18181505907
+- Artifact archive size: 5,734,940 bytes
+- Artifact archive SHA-256: 1fd1bdf6c376e2252e17b7efc655a93553a369830b1f29c702cf5e3a31471417
+- Artifact expires: 2027-01-28T20:22:36Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52605965462
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
