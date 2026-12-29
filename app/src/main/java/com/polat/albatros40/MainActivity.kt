@@ -905,7 +905,12 @@ class MainActivity : Activity() {
             }
             status.text = "100 km/sa hız uyarısı etkin. Arka plan ve Android Auto için servis başlatıldı."
         } catch (error: Exception) {
-            status.text = "Hız uyarısı servisi başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+            speedLimitEnabled = false
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+            stopSpeedMonitoring()
+            updateSpeedLimitButtonLabel()
+            status.text = "Hız uyarısı servisi başlatılamadı; özellik kapalı bırakıldı: ${error.localizedMessage ?: "bilinmeyen hata"}"
         }
     }
 
