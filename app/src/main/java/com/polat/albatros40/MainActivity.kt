@@ -1686,7 +1686,7 @@ class MainActivity : Activity() {
             .setTitle("Son çalınanlar")
             .setItems(entries.map { it.name }.toTypedArray()) { _, which ->
                 val recentEntry = entries[which]
-                val playlistEntry = allEntries.firstOrNull { it.url == recentEntry.url }
+                val playlistEntry = PlaybackQueue.resolveRecentEntry(allEntries, recentEntry.url, recentEntry.name)
                 if (playlistEntry != null) {
                     selectedEntry = playlistEntry
                     playEntry(playlistEntry)
