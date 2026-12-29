@@ -1,1 +1,161 @@
-app/src/test/java/com/polat/albatros40/AndroidAutoCatalogueTest.kt
+package com.polat.albatros40
+
+import com.polat.albatros40.media.M3uEntry
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AndroidAutoCatalogueTest {
+    @Test
+    fun blankGroupsArePlacedInOtherFolderAndNamesAreUnique() {
+        val entries = listOf(
+            entry("One", "https://example.com/1", "News"),
+            entry("Two", "https://example.com/2", "News"),
+            entry("Three", "https://example.com/3", null),
+            entry("Four", "https://example.com/4", " ")
+        )
+
+        assertEquals(listOf("News", "Diğer"), AndroidAutoCatalogue.groupNames(entries))
+    }
+
+    @Test
+    fun favoritesFolderContainsOnlyEntriesWithSavedStableIds() {
+        val first = entry("One", "https://example.com/shared", "News")
+        val second = entry("Two", "https://example.com/shared", "News")
+        val favoriteIds = setOf(com.polat.albatros40.media.FavoriteChannelIdentity.idFor(second))
+
+        assertEquals(listOf(second), AndroidAutoCatalogue.favoriteEntries(listOf(first, second), favoriteIds))
+    }
+
+    @Test
+    fun emptyFavoriteIdsProduceAnEmptyFavoritesFolder() {
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.favoriteEntries(
+            listOf(entry("One", "https://example.com/1", "News")), emptySet()
+        ))
+    }
+
+    @Test
+    fun recentEntriesResolveNewestFirstAndIgnoreRemovedChannels() {
+        val first = entry("First", "https://example.com/1", "News")
+        val second = entry("Second", "https://example.com/2", "Sports")
+        val history = listOf(
+            RecentChannel("https://example.com/missing", "Removed", null, null),
+            RecentChannel("https://example.com/2", "Second", "Sports", null),
+            RecentChannel("https://example.com/1", "First", "News", null)
+        )
+        assertEquals(listOf(second, first), AndroidAutoCatalogue.recentEntries(listOf(first, second), history))
+    }
+
+    @Test
+    fun recentEntriesDoNotMapConflictingMetadataToAnotherChannelWithSameUrl() {
+        val current = entry("Same title", "https://example.com/shared", "Sports")
+        val staleHistory = listOf(
+            RecentChannel("https://example.com/shared", "Same title", "News", null)
+        )
+
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.recentEntries(listOf(current), staleHistory))
+    }
+
+    @Test
+    fun recentEntriesCanUseUrlFallbackWhenOldHistoryHasNoMetadata() {
+        val current = entry("Renamed", "https://example.com/shared", "Sports")
+        val oldHistory = listOf(
+            RecentChannel("https://example.com/shared", null, null, null)
+        )
+
+        assertEquals(listOf(current), AndroidAutoCatalogue.recentEntries(listOf(current), oldHistory))
+    }
+
+    @Test
+    fun recentEntriesDeduplicateAndRespectLimit() {
+        val first = entry("First", "https://example.com/1", "News")
+        val history = listOf(
+            RecentChannel("https://example.com/1", "First", "News", null),
+            RecentChannel("https://example.com/1", "First", "News", null)
+        )
+        assertEquals(listOf(first), AndroidAutoCatalogue.recentEntries(listOf(first), history, limit = 1))
+    }
+
+    @Test
+    fun searchMatchesChannelNameGroupAndTvgIdWithoutCaseSensitivity() {
+        val news = entry("World News HD", "https://example.com/news", "Documentary")
+            .copy(tvgId = "world.news")
+        val music = entry("Music One", "https://example.com/music", "Radio")
+        val entries = listOf(news, music)
+
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(entries, "NEWS"))
+        assertEquals(listOf(music), AndroidAutoCatalogue.searchEntries(entries, "radio"))
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(entries, "WORLD.NEWS"))
+    }
+
+    @Test
+    fun searchTrimsQueryAndReturnsNoResultsForBlankText() {
+        val news = entry("World News", "https://example.com/news", "News")
+        assertEquals(listOf(news), AndroidAutoCatalogue.searchEntries(listOf(news), "  world  "))
+        assertEquals(emptyList<M3uEntry>(), AndroidAutoCatalogue.searchEntries(listOf(news), "  "))
+    }
+
+    @Test
+    fun refreshNotifiesBothRemovedAndCurrentGroups() {
+        assertEquals(
+            listOf("News", "Sports", "Music"),
+            AndroidAutoCatalogue.groupsToNotify(
+                previous = listOf("News", "Sports"),
+                current = listOf("News", "Music")
+            )
+        )
+    }
+
+    @Test
+    fun emptyPlaylistStillNotifiesPreviouslyVisibleGroups() {
+        assertEquals(
+            listOf("News", "Radio"),
+            AndroidAutoCatalogue.groupsToNotify(
+                previous = listOf("News", "Radio"),
+                current = emptyList()
+            )
+        )
+    }
+
+    @Test
+    fun paginationHandlesNegativePagesAndZeroPageSize() {
+        val items = listOf("A", "B", "C", "D")
+
+        assertEquals(listOf("A", "B"), AndroidAutoCatalogue.page(items, page = 0, pageSize = 2))
+        assertEquals(listOf("C", "D"), AndroidAutoCatalogue.page(items, page = 1, pageSize = 2))
+        assertEquals(items, AndroidAutoCatalogue.page(items, page = -1, pageSize = 0))
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 1, pageSize = 0))
+    }
+
+    @Test
+    fun paginationReturnsEmptyForOutOfRangeAndOverflowSizedOffsets() {
+        val items = listOf("A", "B", "C")
+
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = 2, pageSize = 2))
+        assertEquals(emptyList<String>(), AndroidAutoCatalogue.page(items, page = Int.MAX_VALUE, pageSize = Int.MAX_VALUE))
+    }
+
+
+    @Test
+    fun searchPrioritizesExactAndNameMatchesBeforeGroupAndTvgIdMatches() {
+        val byId = entry("Other", "https://example.com/id", "Misc").copy(tvgId = "news.id")
+        val byGroup = entry("Other two", "https://example.com/group", "News HD")
+        val partialName = entry("News International", "https://example.com/name", "World")
+        val exactName = entry("News", "https://example.com/exact", "World")
+        val exactId = entry("Other three", "https://example.com/exact-id", "Misc").copy(tvgId = "NEWS")
+
+        assertEquals(
+            listOf(exactName, exactId, partialName, byGroup, byId),
+            AndroidAutoCatalogue.searchEntries(listOf(byId, byGroup, partialName, exactName, exactId), "news")
+        )
+    }
+
+    private fun entry(name: String, url: String, group: String?) = M3uEntry(
+        name = name,
+        url = url,
+        durationSeconds = null,
+        group = group,
+        tvgId = null,
+        logoUrl = null,
+        attributes = emptyMap()
+    )
+}
