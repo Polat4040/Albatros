@@ -242,6 +242,18 @@ class MainActivity : Activity() {
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 if (isPlaying) status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
                             }
+                            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                                val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
+                                val currentEntry = allEntries.firstOrNull { it.url == currentUrl }
+                                if (currentEntry != null) {
+                                    selectedEntry = currentEntry
+                                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                        .putString(KEY_LAST_CHANNEL_URL, currentEntry.url)
+                                        .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
+                                        .apply()
+                                    status.text = "Şimdi oynatılıyor: ${currentEntry.name}"
+                                }
+                            }
                         })
                         pendingEntry?.let { queued ->
                             pendingEntry = null
