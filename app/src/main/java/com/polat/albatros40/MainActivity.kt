@@ -791,10 +791,12 @@ class MainActivity : Activity() {
                             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                                 cancelAutomaticRetry(resetAttempts = true)
                                 val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
-                                val currentIndex = controller.currentMediaItemIndex
-                                val currentEntry = activePlaybackQueue.getOrNull(currentIndex)
-                                    ?.takeIf { it.url == currentUrl }
-                                    ?: allEntries.firstOrNull { it.url == currentUrl }
+                                val currentEntry = PlaybackQueue.resolveCurrentEntry(
+                                    activePlaybackQueue,
+                                    allEntries,
+                                    controller.currentMediaItemIndex,
+                                    currentUrl
+                                )
                                 if (currentEntry != null) {
                                     selectedEntry = currentEntry
                                     rememberRecentChannel(currentEntry)
