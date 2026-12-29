@@ -68,6 +68,24 @@ class MainActivity : Activity() {
     private lateinit var sleepTimerButton: Button
     private var sleepTimerDeadlineMs = 0L
     private var sleepTimerExpiredPending = false
+    private var automaticRetryAttempts = 0
+    private var retryTargetUrl: String? = null
+    private val streamRetryRunnable = Runnable {
+        val controller = mediaController
+        val currentUrl = controller?.currentMediaItem?.localConfiguration?.uri?.toString()
+        if (controller != null && currentUrl != null &&
+            currentUrl == retryTargetUrl && controller.playWhenReady
+        ) {
+            status.text = "Yayın otomatik olarak yeniden bağlanıyor…"
+            runCatching {
+                controller.seekToDefaultPosition()
+                controller.prepare()
+                controller.play()
+            }.onFailure { error ->
+                status.text = "Otomatik bağlantı başarısız: ${error.localizedMessage ?: "Bilinmeyen hata"}"
+            }
+        }
+    }
     private val sleepTimerTick = object : Runnable {
         override fun run() {
             val remainingMs = sleepTimerDeadlineMs - System.currentTimeMillis()
@@ -81,6 +99,7 @@ class MainActivity : Activity() {
                 sleepTimerButton.text = "UYKU ZAMANLAYICI"
                 val controller = mediaController
                 if (controller != null) {
+                    cancelAutomaticRetry(resetAttempts = true)
                     controller.stop()
                     status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                 } else {
@@ -284,6 +303,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(110, 53, 53))
             setOnClickListener {
+                cancelAutomaticRetry(resetAttempts = true)
                 mediaController?.stop()
                 status.text = "Oynatma durduruldu."
             }
@@ -533,6 +553,7 @@ class MainActivity : Activity() {
                         mediaController = controller
                         if (sleepTimerExpiredPending) {
                             sleepTimerExpiredPending = false
+                            cancelAutomaticRetry(resetAttempts = true)
                             controller.stop()
                             status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                         }
@@ -541,7 +562,8 @@ class MainActivity : Activity() {
                         playerView.player = controller
                         controller.addListener(object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
-                                status.text = "Yayın hatası: ${error.errorCodeName}. TEKRAR DENE ile yeniden bağlanabilirsin."
+                                status.text = "Yayın hatası: ${error.errorCodeName}."
+                                scheduleAutomaticRetry()
                             }
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
                                 playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
@@ -554,6 +576,7 @@ class MainActivity : Activity() {
                                 when (playbackState) {
                                     Player.STATE_BUFFERING -> status.text = "Yayın yükleniyor…"
                                     Player.STATE_READY -> {
+                                        cancelAutomaticRetry(resetAttempts = true)
                                         if (controller.playWhenReady && !controller.isPlaying) {
                                             status.text = "Yayın hazır; oynatma başlatılıyor…"
                                         }
@@ -562,6 +585,7 @@ class MainActivity : Activity() {
                                 }
                             }
                             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                                cancelAutomaticRetry(resetAttempts = true)
                                 val currentUrl = mediaItem?.localConfiguration?.uri?.toString() ?: return
                                 val currentIndex = controller.currentMediaItemIndex
                                 val currentEntry = activePlaybackQueue.getOrNull(currentIndex)
@@ -600,6 +624,7 @@ class MainActivity : Activity() {
                 if (which == options.lastIndex) {
                     sleepTimerDeadlineMs = 0L
                     sleepTimerExpiredPending = false
+                    cancelAutomaticRetry(resetAttempts = true)
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                     mainHandler.removeCallbacks(sleepTimerTick)
                     sleepTimerButton.text = "UYKU ZAMANLAYICI"
@@ -674,6 +699,7 @@ class MainActivity : Activity() {
     }
 
     private fun retryCurrentPlayback() {
+        cancelAutomaticRetry(resetAttempts = true)
         val controller = mediaController
         if (controller == null) {
             status.text = "Oynatıcı henüz hazır değil."
@@ -698,7 +724,33 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun cancelAutomaticRetry(resetAttempts: Boolean = false) {
+        mainHandler.removeCallbacks(streamRetryRunnable)
+        retryTargetUrl = null
+        if (resetAttempts) automaticRetryAttempts = 0
+    }
+
+    private fun scheduleAutomaticRetry() {
+        val controller = mediaController ?: return
+        val currentUrl = controller.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
+        if (!controller.playWhenReady || sleepTimerExpiredPending) return
+        if (retryTargetUrl != null && retryTargetUrl != currentUrl) {
+            cancelAutomaticRetry(resetAttempts = true)
+        }
+        if (automaticRetryAttempts >= MAX_AUTOMATIC_RETRIES) {
+            status.text = "Otomatik yeniden deneme sınırına ulaşıldı. TEKRAR DENE ile tekrar deneyebilirsin."
+            return
+        }
+        retryTargetUrl = currentUrl
+        val delayMs = AUTOMATIC_RETRY_DELAYS_MS[automaticRetryAttempts]
+        automaticRetryAttempts += 1
+        status.text = "Bağlantı kesildi. ${delayMs / 1000} saniye sonra yeniden denenecek (${automaticRetryAttempts}/$MAX_AUTOMATIC_RETRIES)…"
+        mainHandler.removeCallbacks(streamRetryRunnable)
+        mainHandler.postDelayed(streamRetryRunnable, delayMs)
+    }
+
     private fun playEntry(entry: M3uEntry) {
+        cancelAutomaticRetry(resetAttempts = true)
         val player = mediaController
         if (player == null) {
             pendingEntry = entry
@@ -741,6 +793,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(sleepTimerTick)
+        cancelAutomaticRetry(resetAttempts = true)
         playerView.player = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -1461,6 +1514,8 @@ class MainActivity : Activity() {
         private const val KEY_RECENT_CHANNELS = "recent_played_channels"
         private const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
         private const val MAX_RECENT_CHANNELS = 20
+        private const val MAX_AUTOMATIC_RETRIES = 3
+        private val AUTOMATIC_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L)
         private const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         private const val MAX_REDIRECTS = 5
     }
