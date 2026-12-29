@@ -377,7 +377,7 @@ class MainActivity : Activity() {
             val radioLabel = "${entry.group.orEmpty()} ${entry.name}"
             radioLabel.contains("radyo", ignoreCase = true) ||
                 radioLabel.contains("radio", ignoreCase = true) ||
-                Regex("""\\bFM\\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
+                Regex("""\bFM\b""", RegexOption.IGNORE_CASE).containsMatchIn(radioLabel)
         } else favoriteFiltered
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
