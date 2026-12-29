@@ -1334,19 +1334,12 @@ class MainActivity : Activity() {
                         connection.connect()
                         val response = connection.responseCode
                         if (response in listOf(301, 302, 303, 307, 308)) {
-                            val location = connection.getHeaderField("Location")
-                                ?: error("Sunucu yönlendirme adresi göndermedi.")
-                            if (redirects >= MAX_REDIRECTS) error("Çok fazla yönlendirme yapıldı.")
-                            val redirectedUrl = URL(currentUrl, location)
-                            if (!PlaylistUrlValidator.isValid(redirectedUrl.toExternalForm())) {
-                                error("Sunucu geçersiz veya güvenli olmayan bir adrese yönlendirdi.")
-                            }
-                            if (currentUrl.protocol.equals("https", ignoreCase = true) &&
-                                redirectedUrl.protocol.equals("http", ignoreCase = true)
-                            ) {
-                                error("HTTPS yönlendirmesi güvenli olmayan HTTP adresine izin vermez.")
-                            }
-                            currentUrl = redirectedUrl
+                            currentUrl = PlaylistRedirectPolicy.resolve(
+                                currentUrl = currentUrl,
+                                location = connection.getHeaderField("Location"),
+                                redirects = redirects,
+                                maxRedirects = MAX_REDIRECTS
+                            )
                             redirects++
                             continue
                         }
