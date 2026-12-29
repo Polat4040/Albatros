@@ -5,17 +5,17 @@ Last verified: 2026-12-29
 ## Latest verified build
 - Repository: Polat4040/Albatros
 - Branch: main
-- Latest verified workflow run: 52561620936
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52561620936
-- Head commit: 5fec593c22c29b5622f7070a9fdf0a9be626da45
-- Result: build, tests, APK verification, and artifact upload succeeded (workflow cleanup may still be finishing).
+- Latest verified workflow run: 52562086029
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52562086029
+- Head commit: 66a1dddd766f53f9c7184d5b79fdd3b32bd94bd3
+- Result: workflow completed successfully.
 - Verified steps: JDK 17 setup, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, artifact upload
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
-- Artifact ID: 18162066985
-- Artifact archive size: 5,165,933 bytes
-- Artifact archive SHA-256: cd839973c3f271ef8177f668c628f6e839ad8b2b281f316f935340db4e8277d5
-- Artifact expires: 2027-01-28T16:17:13Z
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52561620936
+- Artifact ID: 18161227857
+- Artifact archive size: 5,166,469 bytes
+- Artifact archive SHA-256: 70942b10c07854c3c035e321a1579dc01efee99ab57ef374db0540615065e6d4
+- Artifact expires: 2027-01-28T16:19:50Z
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52562086029
 
 ## Implemented foundation
 - M3U/M3U8 parser and parser unit tests.
