@@ -823,7 +823,6 @@ class MainActivity : Activity() {
             .setMessage("Bu özellik GPS hız bilgisini kullanarak 100 km/sa seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
             .setPositiveButton("EVET, KABUL EDİYORUM") { _, _ ->
                 speedLimitEnabled = true
-                speedWarningShown = false
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_SPEED_LIMIT_ENABLED, true).apply()
                 updateSpeedLimitButtonLabel()
