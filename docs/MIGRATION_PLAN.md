@@ -13,7 +13,7 @@
 - Mola Plus compiled APK inspection is recorded in [MOLA_PLUS_FEATURE_INVENTORY.md](MOLA_PLUS_FEATURE_INVENTORY.md).
 - APK archive integrity passed; the inventory records 1,762 entries, 3 DEX files, 747 assets, package `dev.akis.player`, version 1.5 / versionCode 18, minSdk 30, and targetSdk 35.
 - The embedded release notes describe IPTV/live TV, music/radio, YouTube/web, maps/navigation, driving assistant, car mode, sign-in, and update functions.
-- The current `Polat4040/Albatros` repository contains only the starter Android project and documentation. Its Kotlin app entry point is still a placeholder screen.
+- The current `Polat4040/Albatros` repository has evolved beyond its initial starter screen: it now contains an independently developed M3U/M3U8 import, channel browsing, favourites, radio filtering, and Media3 playback foundation. This is not yet a Mola Plus source migration.
 - The APK's embedded update-check reference points to `moris545454/mola-plus`; the corresponding GitHub repository endpoint returned 404 during the follow-up check.
 - Additional public GitHub search leads `yazilimvar-design/mola-plus` and `nakkohen34-hash/mola-plus` were checked. Their README files point back to the same `moris545454/mola-plus` releases and promotional site. Searches within those repositories did not surface Android source files or the `dev.akis.player` package. They are not verified source-code mirrors.
 - Further GitHub code searches for `dev.akis.player`, `assets/turkiye.m3u`, `CarNear` with `dev.akis`, and `moris545454/mola-plus` returned no matching files. A repository search for "Mola Plus Android IPTV" also returned no repository result.
@@ -30,7 +30,7 @@
 - [x] Check the embedded Mola Plus GitHub source reference; it returned 404 and is not an available source.
 - [x] Search public GitHub for the old Albatros/Mola Plus repository names and inspect the two README-only Mola Plus leads.
 - [x] Run additional exact GitHub code/repository searches and inspect available branches.
-- [x] Inspect the Albatros40 repository tree and confirm the app code is still a starter screen.
+- [x] Inspect the Albatros40 repository tree and document the current independent playback foundation.
 - [ ] Obtain maintainable Mola Plus source, or make the original APK and a full reverse-engineering toolchain available together.
 - [ ] Obtain Albatros source/APK to compare only against verified Mola Plus gaps.
 - [ ] Verify feature behavior on a device before changing code.
@@ -46,8 +46,8 @@ Do not copy the entire Mola Plus manifest, permissions, native libraries, or ass
 
 ## Build output
 
-The GitHub Actions workflow builds the current repository and uploads a ZIP artifact named `Albatros40-debug-apk`. The ZIP contains the installable debug APK. This currently builds the starter app only; it is not the merged Mola Plus application.
+The GitHub Actions workflow builds the current Albatros40 source and uploads a ZIP artifact named `Albatros40-debug-apk`. The ZIP contains the installable debug APK. The current build includes the M3U/Media3 foundation described in `BUILD_STATUS.md`; it is not the merged Mola Plus application.
 
 ## Honest status
 
-The Mola Plus feature inventory is complete at the APK-metadata/release-note level. Feature-level source migration, Albatros comparison, and final APK delivery are not complete. The blocker is the absence of accessible source/decompilation inputs and device-level verification, not the GitHub Actions build pipeline.
+The Mola Plus feature inventory is complete at the APK-metadata/release-note level. Albatros40 now has a separately implemented playlist/playback foundation, but feature-by-feature Mola Plus migration and parity are not complete. The blocker remains the absence of accessible Mola Plus source or a complete decompilation/build toolchain, plus device-level verification—not the GitHub Actions build pipeline.
