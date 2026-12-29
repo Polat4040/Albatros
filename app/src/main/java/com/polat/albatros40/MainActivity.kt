@@ -85,7 +85,7 @@ class MainActivity : Activity() {
             val speedKmh = location.speed * 3.6f
             if (SpeedLimitTrigger.shouldWarn(speedKmh, speedWarningShown)) {
                 speedWarningShown = true
-                status.text = "HIZ UYARISI: ${speedKmh.toInt()} km/s — 100 km/sa sınırına ulaşıldı."
+                status.text = "HIZ UYARISI: ${speedKmh.toInt()} km/sa — 100 km/sa sınırına ulaşıldı."
                 Toast.makeText(this@MainActivity, "Dikkat: 100 km/sa hız sınırına ulaşıldı.", Toast.LENGTH_LONG).show()
             } else if (SpeedLimitTrigger.shouldReset(speedKmh)) {
                 speedWarningShown = false
@@ -873,8 +873,6 @@ class MainActivity : Activity() {
     private fun startSpeedMonitoring() {
         if (!speedLimitEnabled) return
         val fineGranted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        val coarseGranted = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!fineGranted) {
             requestPermissions(
