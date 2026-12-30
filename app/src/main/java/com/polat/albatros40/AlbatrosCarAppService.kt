@@ -141,7 +141,7 @@ private class AlbatrosCarChannelScreen(
                     // Invalidate any callback racing with screen teardown, then cancel its
                     // unfinished connection attempt. The playback service owns active playback.
                     latestPlaybackRequestId++
-                    pendingPlaybackConnection?.cancel(true)
+                    pendingPlaybackConnection?.let(MediaController::releaseFuture)
                     pendingPlaybackConnection = null
                 }
             }
