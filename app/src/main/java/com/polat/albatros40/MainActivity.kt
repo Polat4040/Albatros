@@ -1538,6 +1538,7 @@ class MainActivity : Activity() {
             showSeriesSeasons(entry)
             return
         }
+        seriesLoadGeneration++ // A different selection supersedes any pending season request.
         if (::playerView.isInitialized) {
             playerView.visibility = View.VISIBLE
             videoScaleControls.visibility = View.VISIBLE
@@ -1583,6 +1584,7 @@ class MainActivity : Activity() {
     }
 
     private fun showMovieDetails(entry: M3uEntry) {
+        seriesLoadGeneration++ // Do not let an earlier season request interrupt movie details.
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
