@@ -68,3 +68,14 @@ The Mola Plus feature inventory is complete at the APK-metadata/release-note lev
 The newly uploaded `sikistirilmis mola.zip` was opened and all five entries inspected. The APK is byte-for-byte the same release already inventoried (SHA-256 `f819ba9f0641e87aa7447b701f1f9b398399b49d7e71b1f4e7158f56ed1fff57`): package `dev.akis.player`, version 1.5 / versionCode 18, minSdk 30, targetSdk 35. The three accompanying source-looking archives contain only the Mola+ promotional website (README, Pages workflow, HTML, logo, screenshot), not an Android Gradle/Kotlin/Java project. The included `mola-update.json` identifies a different package/version/artifact and does not match the APK; it is not used as APK metadata. Detailed evidence is recorded in [MOLA_PLUS_FEATURE_INVENTORY.md](MOLA_PLUS_FEATURE_INVENTORY.md).
 
 This resolves the ambiguity about the uploaded archive contents, but does not remove the Android source/toolchain blocker. No app code was changed and no new APK was built from this upload.
+
+
+## External Android Auto browser research — 2026-12-30
+
+- Reviewed the public `kododake/AABrowser` repository that the user identified as a related Mola/Android Auto development lead.
+- Its README describes a dedicated Android Auto WebView browser with tabs, bookmarks, a customizable start page, desktop/mobile user-agent switching, scaling, fullscreen video, and Widevine L3 playback. The README states Android 15+ and explicitly positions use for passengers or while safely parked; it warns the driver not to use it while driving.
+- The repository is licensed GPL-3.0. Its source must not be copied into this project casually: any derivative distribution would need to comply with GPL-3.0 obligations. For now, use the public feature descriptions as research input and implement any needed browser capability independently unless the project intentionally adopts GPL-3.0 with the required compliance work.
+- The reviewed manifest registers the app as a car launcher/navigation-category activity and accepts HTTP/HTTPS VIEW intents. This is a separate browser application architecture, not a drop-in Mola Plus module.
+- `kododake/AAAnything` was identified in the AABrowser README as a separate app-projection/patching tool. Its source/license terms were not established in this review; do not copy or merge its code.
+- This review does not establish that either repository is the source of the supplied Mola Plus APK, nor does it recover Mola Plus's missing Android source.
+- Integration decision: do not merge AABrowser/AAAnything wholesale into Mola. First compare the actual Mola Plus browser/car-mode behavior against its release-note inventory, then implement only confirmed gaps in the Mola source project when it becomes available. The current Albatros40 starter project remains a separate build and must not be represented as the Mola Plus app.
