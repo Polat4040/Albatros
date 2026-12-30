@@ -1082,11 +1082,6 @@ class MainActivity : Activity() {
             }
         }
         miniCard.addView(miniPlay, LinearLayout.LayoutParams(dp(54), dp(46)))
-        miniCard.setOnClickListener {
-            homeScroll.visibility = View.GONE
-            contentScreen.visibility = View.VISIBLE
-            refreshHomeMiniPlayer()
-        }
         miniPlayerCard = miniCard
         miniPlayerTitle = miniTitle
         miniPlayerSubtitle = miniSubtitle
@@ -1097,6 +1092,11 @@ class MainActivity : Activity() {
         val homeScroll = ScrollView(this).apply {
             isFillViewport = true
             addView(homeDashboard)
+        }
+        miniCard.setOnClickListener {
+            homeScroll.visibility = View.GONE
+            contentScreen.visibility = View.VISIBLE
+            refreshHomeMiniPlayer()
         }
         val backHomeButton = Button(this).apply {
             text = "🏠 ANA MENÜYE DÖN"
@@ -1863,6 +1863,7 @@ class MainActivity : Activity() {
                     repeatButton.text = repeatModeLabel(repeatMode)
                 }
                 playerView.player = controller
+                refreshHomeMiniPlayer()
                 val listener = object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         status.text = "Yayın hatası: ${error.errorCodeName}. Arka planda yeniden denenecek."
