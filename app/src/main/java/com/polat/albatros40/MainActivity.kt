@@ -885,38 +885,133 @@ class MainActivity : Activity() {
         contentScreen.addView(mediaSectionTitle, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        // Player first, followed by the audio visualizer and channel browsing controls.
-        contentScreen.addView(playerView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            (220 * resources.displayMetrics.density).toInt()
+        // Media hub: clean player-first layout; advanced playlist tools stay tucked away.
+        contentScreen.setPadding(dp(14), dp(10), dp(14), dp(8))
+        val mediaTopBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+        }
+        mediaSectionTitle.apply {
+            textSize = 20f
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 0)
+            letterSpacing = 0.04f
+        }
+        mediaTopBar.addView(mediaSectionTitle, LinearLayout.LayoutParams(0, dp(46), 1f))
+        val toolsToggle = Button(this).apply {
+            text = "⚙ ARAÇLAR"
+            textSize = 11f
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(43, 62, 78))
+            setOnClickListener {
+                controlsScroll.visibility = if (controlsScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                text = if (controlsScroll.visibility == View.VISIBLE) "✕ KAPAT" else "⚙ ARAÇLAR"
+            }
+        }
+        mediaTopBar.addView(toolsToggle, LinearLayout.LayoutParams(dp(104), dp(42)))
+        contentScreen.addView(mediaTopBar)
+
+        playerView.apply {
+            useController = true
+            setBackgroundColor(Color.BLACK)
+        }
+        val playerCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(20, 27, 35))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(48, 65, 78))
+            }
+        }
+        playerCard.addView(playerView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(204)
+        ))
+        contentScreen.addView(playerCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         audioVisualizer = AudioVisualizerView(this).apply { visibility = View.GONE }
         contentScreen.addView(audioVisualizer, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(76)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(64)
         ))
         val musicModeButton = Button(this).apply {
-            text = "🎵 MÜZİK PARÇALARINI GÖSTER"
+            text = "🎵 MÜZİĞE GEÇ"
+            textSize = 12f
+            isAllCaps = false
             setTextColor(white)
             setBackgroundColor(Color.rgb(36, 82, 62))
             visibility = View.GONE
             setOnClickListener {
                 musicOnly = !musicOnly
-                text = if (musicOnly) "📻 RADYO İSTASYONLARINI GÖSTER" else "🎵 MÜZİK PARÇALARINI GÖSTER"
-                mediaSectionTitle.text = if (musicOnly) "MÜZİK PARÇALARI" else "RADYO İSTASYONLARI"
+                text = if (musicOnly) "📻 RADYOYA GEÇ" else "🎵 MÜZİĞE GEÇ"
+                mediaSectionTitle.text = if (musicOnly) "MÜZİK" else "RADYO"
                 searchInput.hint = if (musicOnly) "Müzik parçası veya sanatçı ara" else "Radyo istasyonu veya kategori ara"
                 updateMediaModeVisuals()
                 renderEntries(searchInput.text.toString())
             }
         }
-        contentScreen.addView(musicModeButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val modeTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, dp(5))
+        }
+        fun modeTab(caption: String, action: () -> Unit) = Button(this).apply {
+            text = caption
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(37, 65, 82))
+            setOnClickListener { action() }
+        }
+        val tvTab = modeTab("📺 TV") {
+            radioOnly = false; musicOnly = false
+            mediaSectionTitle.text = "CANLI TV"
+            musicModeButton.visibility = View.GONE
+            searchInput.hint = "Kanal veya kategori ara"
+            updateMediaModeVisuals(); renderEntries(searchInput.text.toString())
+        }
+        val radioTab = modeTab("◖)) RADYO") {
+            radioOnly = true; musicOnly = false
+            mediaSectionTitle.text = "RADYO"
+            musicModeButton.visibility = View.VISIBLE
+            musicModeButton.text = "🎵 MÜZİĞE GEÇ"
+            searchInput.hint = "Radyo istasyonu ara"
+            updateMediaModeVisuals(); renderEntries(searchInput.text.toString())
+        }
+        val musicTab = modeTab("♫ MÜZİK") {
+            radioOnly = true; musicOnly = true
+            mediaSectionTitle.text = "MÜZİK"
+            musicModeButton.visibility = View.VISIBLE
+            musicModeButton.text = "📻 RADYOYA GEÇ"
+            searchInput.hint = "Müzik parçası veya sanatçı ara"
+            updateMediaModeVisuals(); renderEntries(searchInput.text.toString())
+        }
+        listOf(tvTab, radioTab, musicTab).forEach { tab ->
+            modeTabs.addView(tab, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
+        }
+        contentScreen.addView(modeTabs)
+        contentScreen.addView(musicModeButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+        ))
         contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        contentScreen.addView(searchBar, LinearLayout.LayoutParams(
+        contentScreen.addView(channelNavigation, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+        contentScreen.addView(searchBar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        ))
+        controlsScroll.visibility = View.GONE
         contentScreen.addView(controlsScroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.65f
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(190)
+        ))
+        contentScreen.addView(status, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         contentScreen.addView(channelList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
