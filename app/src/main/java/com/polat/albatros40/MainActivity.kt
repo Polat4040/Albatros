@@ -517,12 +517,28 @@ class MainActivity : Activity() {
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
+        val travelModes = listOf("driving", "walking", "bicycling", "transit")
+        val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
+        var selectedTravelMode = 0
+        val travelModeButton = Button(this).apply {
+            text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(48, 71, 105))
+            setOnClickListener {
+                selectedTravelMode = (selectedTravelMode + 1) % travelModes.size
+                text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
+            }
+        }
+
         val openRouteButton = Button(this).apply {
             text = "ROTAYI HARİTADA AÇ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(20, 116, 128))
             setOnClickListener {
-                val routeUrl = NavigationDestination.mapsDirectionsUrl(destinationInput.text.toString())
+                val routeUrl = NavigationDestination.mapsDirectionsUrl(
+                    destinationInput.text.toString(),
+                    travelModes[selectedTravelMode]
+                )
                 if (routeUrl == null) {
                     status.text = "Geçerli bir varış noktası gir (en fazla 200 karakter)."
                     Toast.makeText(this@MainActivity, "Varış noktası boş veya geçersiz.", Toast.LENGTH_SHORT).show()
@@ -538,6 +554,7 @@ class MainActivity : Activity() {
             }
         }
         controls.addView(destinationInput)
+        controls.addView(travelModeButton)
         controls.addView(openRouteButton)
         val exportFavoritesButton = Button(this).apply {
             text = "FAVORİLERİ DIŞA AKTAR"

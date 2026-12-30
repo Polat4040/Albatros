@@ -7,6 +7,18 @@ import org.junit.Test
 
 class NavigationDestinationTest {
     @Test
+    fun supportedTravelModesAreIncludedInDirectionsUrl() {
+        assertTrue(NavigationDestination.mapsDirectionsUrl("Berlin", "walking")!!.endsWith("&travelmode=walking"))
+        assertTrue(NavigationDestination.mapsDirectionsUrl("Berlin", "bicycling")!!.endsWith("&travelmode=bicycling"))
+        assertTrue(NavigationDestination.mapsDirectionsUrl("Berlin", "transit")!!.endsWith("&travelmode=transit"))
+    }
+
+    @Test
+    fun unsupportedTravelModeIsRejected() {
+        assertNull(NavigationDestination.mapsDirectionsUrl("Berlin", "flying"))
+    }
+
+    @Test
     fun blankDestinationIsRejected() {
         assertNull(NavigationDestination.mapsDirectionsUrl("   "))
     }
