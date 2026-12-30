@@ -96,6 +96,8 @@ class MainActivity : Activity() {
     private lateinit var speedLimitButton: Button
     private lateinit var speedLimitSettingsButton: Button
     private lateinit var voiceAssistantButton: Button
+    private lateinit var radarWarningButton: Button
+    private var radarWarningEnabled = false
     private var voiceAssistantEnabled = true
     private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
@@ -410,6 +412,23 @@ class MainActivity : Activity() {
             }
         }
         updateVoiceAssistantButtonLabel()
+
+        radarWarningButton = Button(this).apply {
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(110, 75, 35))
+            setOnClickListener {
+                radarWarningEnabled = !radarWarningEnabled
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_RADAR_WARNING_ENABLED, radarWarningEnabled).apply()
+                updateRadarWarningButtonLabel()
+                status.text = if (radarWarningEnabled) {
+                    "Radar uyarısı açıldı. Kullanımın bulunduğun ülkedeki trafik mevzuatına uygun olduğundan emin ol."
+                } else {
+                    "Radar uyarısı kapatıldı."
+                }
+            }
+        }
+        updateRadarWarningButtonLabel()
 
         sleepTimerButton = Button(this).apply {
             text = "UYKU ZAMANLAYICI"
@@ -767,6 +786,7 @@ class MainActivity : Activity() {
         controls.addView(speedLimitButton)
         controls.addView(speedLimitSettingsButton)
         controls.addView(voiceAssistantButton)
+        controls.addView(radarWarningButton)
         controls.addView(sleepTimerButton)
         controls.addView(playbackOptions)
         controls.addView(channelNavigation)
@@ -854,7 +874,9 @@ class MainActivity : Activity() {
         updateViewButtonLabel()
         speedLimitEnabled = preferences.getBoolean(KEY_SPEED_LIMIT_ENABLED, false)
         voiceAssistantEnabled = preferences.getBoolean(KEY_VOICE_ASSISTANT_ENABLED, true)
+        radarWarningEnabled = preferences.getBoolean(KEY_RADAR_WARNING_ENABLED, false)
         updateVoiceAssistantButtonLabel()
+        updateRadarWarningButtonLabel()
         speedLimitKmh = SpeedLimitTrigger.normalizeLimitKmh(
             preferences.getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)
         )
@@ -1198,6 +1220,10 @@ class MainActivity : Activity() {
 
     private fun updateSpeedLimitButtonLabel() {
         speedLimitButton.text = "${speedLimitKmh} KM/SA HIZ UYARISI: ${if (speedLimitEnabled) "AÇIK" else "KAPALI"}"
+    }
+
+    private fun updateRadarWarningButtonLabel() {
+        radarWarningButton.text = "RADAR UYARISI: ${if (radarWarningEnabled) "AÇIK" else "KAPALI"}"
     }
 
     private fun updateVoiceAssistantButtonLabel() {
@@ -2984,6 +3010,7 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
+        private const val KEY_RADAR_WARNING_ENABLED = "radar_warning_enabled"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
         const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
