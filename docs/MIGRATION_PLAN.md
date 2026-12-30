@@ -25,10 +25,12 @@
 ## Voice and navigation gap assessment — 2026-12-30
 
 - Mola Plus APK metadata inventory records 610 indexed Turkish voice assets (about 94 minutes total); the inventory explicitly warns that metadata does not establish runtime selection logic or reachable behavior. The audio and scripts are not copied into Albatros40.
-- The current Albatros40 source tree has no dedicated voice-assistant, speech/TTS, map, or turn-by-turn navigation module. Its existing speed-monitoring service is a separate driving-safety feature, not a replacement for the Mola Plus assistant.
-- Existing reusable foundation: configurable speed threshold and GPS validation/trigger logic. This can later publish events to a separately designed assistant interface, but no speech playback should be wired until the response policy, audio focus, permissions, and lifecycle are defined and tested.
-- Safe next implementation sequence: (1) define a small platform-independent assistant event/response contract, (2) add deterministic unit tests for event-to-response selection and cooldown/duplicate suppression, (3) connect Android TextToSpeech behind an injectable adapter, (4) test audio focus and foreground/background behavior on a device. Use newly authored text and system TTS initially; do not redistribute Mola Plus recordings.
-- Navigation remains a separate gap: no map or route-guidance source module was found in the current repository tree. Do not copy Mola Plus map assets or endpoint assumptions without checking licensing, provider terms, privacy, and current API behavior.
+- Albatros40 now has a first, independently authored driving-speech layer: pure driving-event/prompt policy, unit tests, Turkish Android TextToSpeech adapter, transient navigation-guidance audio focus, and integration with speed-threshold, threshold-cleared, and GPS-provider-disabled events in the foreground speed-monitor service.
+- Repeated prompts are rate-limited per event, while a different safety event is allowed immediately; this prevents a recent GPS message from suppressing a speed warning.
+- Workflow #441 verified the initial TTS integration: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded. See [BUILD_STATUS.md](BUILD_STATUS.md).
+- Remaining voice verification: test availability of a Turkish TTS voice, speech output, audio focus with music playback, and service foreground/background/shutdown behavior on physical Android devices. CI compilation is not proof of actual audible speech.
+- Navigation remains a separate gap: no map or turn-by-turn route-guidance source module was found in the current repository tree. Do not copy Mola Plus map assets or endpoint assumptions without checking licensing, provider terms, privacy, and current API behavior.
+- Safe next implementation sequence: (1) finish regression tests for per-event cooldown behavior, (2) verify TTS and audio-focus behavior on devices, (3) add a separate map/route provider only after selecting a licensed provider and documenting privacy/API constraints. Use newly authored text and system TTS initially; do not redistribute Mola Plus recordings.
 
 ## Integration checklist
 
@@ -41,7 +43,7 @@
 - [x] Inspect the Albatros40 repository tree and document the current independent playback foundation.
 - [ ] Obtain maintainable Mola Plus source, or make the original APK and a full reverse-engineering toolchain available together.
 - [ ] Obtain Albatros source/APK to compare only against verified Mola Plus gaps.
-- [ ] Verify feature behavior on a device before changing code.
+- [ ] Verify migrated feature behavior on a device before changing code.
 - [ ] Port only a verified missing/failing feature and its required dependencies.
 - [ ] Preserve working Mola Plus behavior and regression-test adjacent features.
 - [ ] Build the integrated APK.
