@@ -181,6 +181,13 @@ class MainActivity : Activity() {
             setOnClickListener { showUrlImportDialog() }
         }
 
+        val webBrowserButton = Button(this).apply {
+            text = "WEB TARAYICI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java)) }
+        }
+
         val refreshButton = Button(this).apply {
             text = "SON LİSTEYİ YENİLE"
             setTextColor(white)
@@ -473,6 +480,7 @@ class MainActivity : Activity() {
         controls.addView(subtitle)
         controls.addView(importButton)
         controls.addView(urlButton)
+        controls.addView(webBrowserButton)
         controls.addView(refreshButton)
         controls.addView(favoritesButton)
         val manageFavoritesButton = Button(this).apply {

@@ -1,0 +1,147 @@
+package com.polat.albatros40
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.graphics.Color
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import java.net.URLEncoder
+import java.util.Locale
+
+/** Lightweight in-app browser; only web URLs are loaded in the embedded WebView. */
+class WebBrowserActivity : Activity() {
+    private lateinit var browser: WebView
+    private lateinit var address: EditText
+    private lateinit var progress: ProgressBar
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val navy = Color.rgb(10, 31, 55)
+        val white = Color.WHITE
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 12, 12, 12)
+            setBackgroundColor(navy)
+        }
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        address = EditText(this).apply {
+            hint = "Adres veya arama yaz"
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+            imeOptions = EditorInfo.IME_ACTION_GO
+            setBackgroundColor(Color.rgb(28, 48, 70))
+            setOnEditorActionListener { _, actionId, event ->
+                if (actionId == EditorInfo.IME_ACTION_GO ||
+                    (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
+                    loadAddress(text.toString())
+                    true
+                } else false
+            }
+        }
+        val go = Button(this).apply {
+            text = "GİT"
+            setOnClickListener { loadAddress(address.text.toString()) }
+        }
+        toolbar.addView(address, LinearLayout.LayoutParams(0, 48, 1f))
+        toolbar.addView(go)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun action(label: String, onClick: () -> Unit) = Button(this).apply {
+            text = label
+            setOnClickListener { onClick() }
+        }
+        actions.addView(action("GERİ") { if (browser.canGoBack()) browser.goBack() })
+        actions.addView(action("İLERİ") { if (browser.canGoForward()) browser.goForward() })
+        actions.addView(action("YENİLE") { browser.reload() })
+        actions.addView(action("ANA SAYFA") { browser.loadUrl("https://www.google.com") })
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            visibility = View.GONE
+        }
+        browser = WebView(this).apply {
+            setBackgroundColor(Color.WHITE)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val scheme = request.url.scheme?.lowercase(Locale.ROOT)
+                    return scheme != "https" && scheme != "http"
+                }
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    address.setText(url)
+                    progress.visibility = View.VISIBLE
+                }
+                override fun onPageFinished(view: WebView, url: String) {
+                    address.setText(url)
+                    progress.visibility = View.GONE
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView, newProgress: Int) {
+                    progress.progress = newProgress
+                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                }
+            }
+        }
+        root.addView(toolbar)
+        root.addView(actions)
+        root.addView(progress, LinearLayout.LayoutParams(-1, 4))
+        root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(root)
+        browser.loadUrl("https://www.google.com")
+    }
+
+    private fun loadAddress(raw: String) {
+        val value = raw.trim()
+        if (value.isEmpty()) return
+        val candidate = if (value.contains(' ') || !value.contains('.')) {
+            "https://www.google.com/search?q=" + URLEncoder.encode(value, "UTF-8")
+        } else if (value.startsWith("http://", true) || value.startsWith("https://", true)) {
+            value
+        } else {
+            "https://$value"
+        }
+        val uri = android.net.Uri.parse(candidate)
+        if (uri.scheme != "https" && uri.scheme != "http") {
+            Toast.makeText(this, "Yalnızca HTTP ve HTTPS adresleri açılabilir.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        browser.loadUrl(candidate)
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onBackPressed() {
+        if (::browser.isInitialized && browser.canGoBack()) browser.goBack() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        if (::browser.isInitialized) {
+            browser.stopLoading()
+            browser.webChromeClient = null
+            browser.webViewClient = WebViewClient()
+            browser.destroy()
+        }
+        super.onDestroy()
+    }
+}
