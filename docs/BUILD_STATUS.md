@@ -1,21 +1,40 @@
 # Albatros40 build status
 
-Last verified: 2026-12-29
-
-## Latest verified build
+## Latest verified build — 2026-12-30
 - Repository: Polat4040/Albatros
+- Workflow run: #413
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52653748196
+- Commit: 56700709fedb7e91489120d4655a6ab872145c4c
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
+- Workflow job: `build` — success.
+- App version: see the APK manifest for the version associated with this run.
+- Artifact: `Albatros40-debug-apk` (installable debug APK ZIP)
+- Artifact ID: 18200771338
+- Artifact archive size: 6,671,777 bytes
+- Artifact archive SHA-256: `90bd23c8753ba8d3b7f309f057b915b2d371bfb594bf25d99fefc716de577611`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52653748196
+
+### Changes included in the latest verified build
+- Channel list virtualization with RecyclerView.
+- Safe cleanup of recycled channel-logo image requests.
+- Shared channel-row type constants and correctly scoped RecyclerView holder.
+- Incremental refresh of only the previously selected and newly selected channel rows.
+- Synchronization of the selected-row highlight baseline after a full list refresh.
+
+## Previous verified build
+- Last previously documented verification: 2026-12-29
 - Workflow run: #361
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52632766191
 - Commit: 87a44bd754c84b500e8d39a820aafbbd8de9f32b
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
 - App version: 1.1.3 (versionCode 14).
-- Playback resumption resolves the last played channel using its saved stable media ID and stream URL; ambiguous legacy records are rejected. Service creation alone does not trigger autoplay.
-- Android Auto recent-channel history now rejects ambiguous URL/name matches instead of selecting the first matching playlist entry.
 - Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
 - Artifact ID: 18192376080
 - Artifact archive size: 5,748,123 bytes
 - Artifact archive SHA-256: `95d88619d21e62141e43fde199582b5fb8bea5cd9b644494c9ac8ffc3a72a1b9`
 - Download: https://github.com/Polat4040/Albatros/actions/runs/52632766191
+
 ## Previous verified build
 - Workflow run: #354
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52631323848
@@ -24,7 +43,6 @@ Last verified: 2026-12-29
 - Artifact ID: 18191755775
 - Artifact archive size: 5,746,836 bytes
 - Artifact archive SHA-256: `cd23eed4c68ba23e1cc2b2d303168bf31ca1df3413928c392c3cf566a02d9e83`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52631323848
 
 ## Previous verified build
 - Workflow run: #351
@@ -34,7 +52,6 @@ Last verified: 2026-12-29
 - Artifact ID: 18190998055
 - Artifact archive size: 5,746,682 bytes
 - Artifact archive SHA-256: `87f3d007f9f479e128003e559a9936e00ed3d97195d88a324fccd6abf73b963a`
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52630466435
 
 ## Verification boundary
 CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
@@ -64,6 +81,7 @@ CI verifies compilation, configured unit tests, APK structure/checksum, and arti
 - Optional foreground GPS speed warning for Android Auto/phone use, with user acknowledgement, notification/location permission checks, stale-reading rejection, and speed-accuracy filtering.
 - Favourites manager, recent-play history, playlist statistics, M3U export for all/favourites/visible channels, selected-channel sharing, sleep timer, duplicate filtering, sorting, compact view, and collapsible groups.
 - Android Auto browsable media-library catalogue with all channels, favourites, recent channels, radio, categories, pagination, and search.
+- Channel catalogue is rendered with RecyclerView to virtualize rows; recycled logo requests are cleared, and selection changes refresh only the affected rows when possible.
 
 ## Known limitations
 - CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
