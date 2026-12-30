@@ -8,6 +8,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.graphics.Color
@@ -17,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import java.io.ByteArrayInputStream
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -25,6 +27,8 @@ class WebBrowserActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var progress: ProgressBar
+    private lateinit var adBlockButton: Button
+    private var adBlockingEnabled = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +74,12 @@ class WebBrowserActivity : Activity() {
         actions.addView(action("YENİLE") { browser.reload() })
         actions.addView(action("YOUTUBE") { browser.loadUrl("https://www.youtube.com") })
         actions.addView(action("ANA SAYFA") { browser.loadUrl("https://www.google.com") })
+        adBlockButton = action("REKLAM ENGELLEME: AÇIK") {
+            adBlockingEnabled = !adBlockingEnabled
+            text = if (adBlockingEnabled) "REKLAM ENGELLEME: AÇIK" else "REKLAM ENGELLEME: KAPALI"
+            browser.reload()
+        }
+        actions.addView(adBlockButton)
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = View.GONE
@@ -85,6 +95,17 @@ class WebBrowserActivity : Activity() {
             settings.setSupportMultipleWindows(false)
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    if (adBlockingEnabled && !request.isForMainFrame &&
+                        BrowserAdBlockPolicy.shouldBlockHost(request.url.host)) {
+                        return WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     return !BrowserUrlPolicy.isAllowed(request.url.toString())
                 }
