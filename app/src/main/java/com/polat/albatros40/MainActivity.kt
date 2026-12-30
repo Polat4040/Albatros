@@ -527,7 +527,9 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             setShutterBackgroundColor(Color.BLACK)
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-            visibility = View.GONE
+            // Keep the video viewport visible even before a playlist item is selected.
+            // A GONE PlayerView collapses the player card and leaves only a thin empty strip.
+            visibility = View.VISIBLE
         }
 
         videoScaleControls = LinearLayout(this).apply {
