@@ -1974,7 +1974,7 @@ class MainActivity : Activity() {
         const val TYPE_DIVIDER = 4
     }
 
-    private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowsAdapter.ChannelRowHolder>() {
+    private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowHolder>() {
         private val rows = mutableListOf<ChannelListRow>()
 
         fun submitRows(newRows: List<ChannelListRow>) {
