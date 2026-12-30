@@ -87,6 +87,8 @@ class VoiceCommandPolicyTest {
         assertEquals("Güldür Güldür", command?.query)
         val alternative = VoiceCommandPolicy.parse("YouTube Güldür Güldür ara")
         assertEquals("Güldür Güldür", alternative?.query)
+        val withSuffix = VoiceCommandPolicy.parse("YouTube'dan Güldür Güldür aç")
+        assertEquals("Güldür Güldür", withSuffix?.query)
     }
 
     @Test fun rejectsUnknownAndEmptyNamedCommands() {
