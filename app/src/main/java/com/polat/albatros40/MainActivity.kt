@@ -159,6 +159,7 @@ class MainActivity : Activity() {
     @Volatile private var activeXtreamClient: XtreamApiClient? = null
     private var preserveSearchOnNextPlaylistLoad = false
     private var homeNavigationAction: (() -> Unit)? = null
+    private var mediaNavigationAction: (() -> Unit)? = null
     private var miniPlayerCard: View? = null
     private var miniPlayerTitle: TextView? = null
     private var miniPlayerSubtitle: TextView? = null
@@ -1312,6 +1313,14 @@ class MainActivity : Activity() {
         homeNavigationAction = {
             contentScreen.visibility = View.GONE
             homeScroll.visibility = View.VISIBLE
+        }
+        // Voice commands must reveal the TV/radio screen before starting playback.
+        mediaNavigationAction = {
+            homeScroll.visibility = View.GONE
+            contentScreen.visibility = View.VISIBLE
+            controlsScroll.visibility = View.VISIBLE
+            searchInput.visibility = View.VISIBLE
+            clearSearchButton.visibility = View.VISIBLE
         }
         root.addView(homeScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -2771,6 +2780,8 @@ class MainActivity : Activity() {
             status.text = if (radio) "Radyo listesi boş. Önce bir yayın listesi yükle." else "TV listesi boş. Önce bir yayın listesi yükle."
             return
         }
+        mediaNavigationAction?.invoke()
+        mediaNavigationAction?.invoke()
         radioOnly = radio
         favoritesOnly = false
         selectedCategory = null
