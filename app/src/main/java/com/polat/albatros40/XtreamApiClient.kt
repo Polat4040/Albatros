@@ -24,15 +24,15 @@ internal class XtreamApiClient(
     private val base = server.trim().trimEnd('/')
 
     fun loadCatalog(): XtreamCatalog {
-        val auth = request()
+        val auth = requestObject()
         val userInfo = auth.optJSONObject("user_info") ?: error("Xtream sunucusu hesap bilgisi döndürmedi.")
         if (userInfo.optInt("auth", 0) != 1) error("Xtream kullanıcı adı veya şifre geçersiz.")
 
-        val liveCategories = categoryMap(request("get_live_categories"))
-        val movieCategories = categoryMap(request("get_vod_categories"))
-        val live = streamEntries(request("get_live_streams"), liveCategories, false)
-        val movies = streamEntries(request("get_vod_streams"), movieCategories, true)
-        val series = request("get_series")
+        val liveCategories = categoryMap(requestArray("get_live_categories"))
+        val movieCategories = categoryMap(requestArray("get_vod_categories"))
+        val live = streamEntries(requestArray("get_live_streams"), liveCategories, false)
+        val movies = streamEntries(requestArray("get_vod_streams"), movieCategories, true)
+        val series = requestArray("get_series")
         val seriesCount = series.length()
         return XtreamCatalog(live + movies, live.size, movies.size, seriesCount)
     }
@@ -66,7 +66,11 @@ internal class XtreamApiClient(
         }
     }
 
-    private fun request(action: String? = null): JSONObject {
+    private fun requestObject(): JSONObject = JSONObject(requestText(null))
+
+    private fun requestArray(action: String): JSONArray = JSONArray(requestText(action))
+
+    private fun requestText(action: String?): String {
         val query = buildString {
             append("username=").append(encode(username))
             append("&password=").append(encode(password))
@@ -97,7 +101,7 @@ internal class XtreamApiClient(
                 }
                 output.toByteArray()
             }
-            return JSONObject(bytes.toString(Charsets.UTF_8))
+            return bytes.toString(Charsets.UTF_8)
         } finally {
             connection.disconnect()
         }
