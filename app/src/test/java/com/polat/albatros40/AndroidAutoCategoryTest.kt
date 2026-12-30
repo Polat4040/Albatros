@@ -36,6 +36,13 @@ class AndroidAutoCategoryTest {
     }
 
     @Test
+    fun detectsExplicitAudioStreamTypesAsRadio() {
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("tvg-type" to "audio"))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("media-type" to "audio/mpeg"))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("content_type" to "audio/aac"))))
+    }
+
+    @Test
     fun ignoresUnrelatedMetadataAndFalseRadioFlags() {
         assertFalse(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("radio" to "false"))))
         assertFalse(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("tvg-type" to "television"))))
