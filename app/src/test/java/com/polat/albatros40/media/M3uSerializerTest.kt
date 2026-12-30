@@ -70,6 +70,29 @@ class M3uSerializerTest {
     }
 
     @Test
+    fun dropsMalformedAttributeNamesInsteadOfWritingExtraM3uDirectives() {
+        val entry = M3uEntry(
+            name = "Channel",
+            url = "https://example.test/live",
+            durationSeconds = null,
+            group = null,
+            tvgId = null,
+            logoUrl = null,
+            attributes = linkedMapOf(
+                "tvg-id" to "valid.id",
+                "bad key" to "injected",
+                "x=\"\n#EXTINF:0" to "injected"
+            )
+        )
+
+        val serialized = M3uSerializer.serialize(listOf(entry))
+        assertEquals(
+            "#EXTM3U\n#EXTINF:-1 tvg-id=\"valid.id\",Channel\nhttps://example.test/live\n",
+            serialized
+        )
+    }
+
+    @Test
     fun serializesEmptyPlaylistHeader() {
         assertEquals("#EXTM3U\n", M3uSerializer.serialize(emptyList()))
     }
