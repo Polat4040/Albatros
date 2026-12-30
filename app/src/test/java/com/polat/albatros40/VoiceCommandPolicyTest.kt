@@ -81,6 +81,14 @@ class VoiceCommandPolicyTest {
         assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube film aç")?.action)
     }
 
+    @Test fun extractsNamedYoutubeSearchWithTrailingOpenVerb() {
+        val command = VoiceCommandPolicy.parse("YouTube Güldür Güldür aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, command?.action)
+        assertEquals("Güldür Güldür", command?.query)
+        val alternative = VoiceCommandPolicy.parse("YouTube Güldür Güldür ara")
+        assertEquals("Güldür Güldür", alternative?.query)
+    }
+
     @Test fun rejectsUnknownAndEmptyNamedCommands() {
         assertNull(VoiceCommandPolicy.parse("bu ne komut"))
         assertNull(VoiceCommandPolicy.parse("Kanal aç"))
