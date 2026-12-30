@@ -128,6 +128,9 @@ private class AlbatrosCarChannelScreen(
     private val title: String,
     private val entries: List<M3uEntry>
 ) : Screen(carContext) {
+    // A slow connection request for an earlier tap must never replace a newer channel choice.
+    private var latestPlaybackRequestId = 0L
+
     override fun onGetTemplate(): Template {
         val list = ItemList.Builder()
         entries.forEach { entry ->
@@ -151,6 +154,7 @@ private class AlbatrosCarChannelScreen(
     }
 
     private fun play(entry: M3uEntry) {
+        val requestId = ++latestPlaybackRequestId
         val token = SessionToken(
             carContext,
             ComponentName(carContext, AlbatrosPlaybackService::class.java)
@@ -166,6 +170,8 @@ private class AlbatrosCarChannelScreen(
                     return@addListener
                 }
                 try {
+                    // Ignore out-of-order connection completions after a more recent channel tap.
+                    if (requestId != latestPlaybackRequestId) return@addListener
                     val metadata = MediaMetadata.Builder()
                         .setTitle(entry.name)
                         .setArtist(entry.group)
@@ -182,8 +188,7 @@ private class AlbatrosCarChannelScreen(
                 } catch (_: Exception) {
                     // Keep the car browser responsive if a stream cannot be handed to the player.
                 } finally {
-                    // Always detach the temporary controller, including on command failures.
-                    // Releasing the controller does not release the service-owned player.
+                    // Releasing this controller does not release the service-owned player.
                     controller.release()
                 }
             },
