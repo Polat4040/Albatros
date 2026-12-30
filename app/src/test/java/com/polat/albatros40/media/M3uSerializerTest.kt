@@ -52,4 +52,31 @@ class M3uSerializerTest {
     fun serializesEmptyPlaylistHeader() {
         assertEquals("#EXTM3U\n", M3uSerializer.serialize(emptyList()))
     }
+    @Test
+    fun serializedPlaylistCanBeParsedBackWithoutLosingEscapedMetadata() {
+        val original = M3uEntry(
+            name = "Müzik, Canlı",
+            url = "https://example.test/music",
+            durationSeconds = 0.0,
+            group = "Müzik",
+            tvgId = "music.tr",
+            logoUrl = "https://example.test/logo.png",
+            attributes = linkedMapOf(
+                "tvg-id" to "music.tr",
+                "tvg-logo" to "https://example.test/logo.png",
+                "provider-note" to "a\\"b\\\\c"
+            )
+        )
+
+        val parsed = M3uParser.parse(M3uSerializer.serialize(listOf(original)))
+        assertEquals(1, parsed.size)
+        assertEquals(original.name, parsed.single().name)
+        assertEquals(original.url, parsed.single().url)
+        assertEquals(original.durationSeconds, parsed.single().durationSeconds)
+        assertEquals(original.group, parsed.single().group)
+        assertEquals(original.tvgId, parsed.single().tvgId)
+        assertEquals(original.logoUrl, parsed.single().logoUrl)
+        assertEquals("a\\"b\\\\c", parsed.single().attributes["provider-note"])
+    }
+
 }
