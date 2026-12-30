@@ -130,6 +130,7 @@ private class AlbatrosCarChannelScreen(
 ) : Screen(carContext) {
     // A slow connection request for an earlier tap must never replace a newer channel choice.
     private var latestPlaybackRequestId = 0L
+    private var pendingPlaybackConnection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
 
     override fun onGetTemplate(): Template {
         val list = ItemList.Builder()
@@ -155,20 +156,27 @@ private class AlbatrosCarChannelScreen(
 
     private fun play(entry: M3uEntry) {
         val requestId = ++latestPlaybackRequestId
+        // Cancel a connection attempt that has not completed; the request ID below also
+        // protects against a completion racing with cancellation.
+        pendingPlaybackConnection?.cancel(true)
+        pendingPlaybackConnection = null
         val token = SessionToken(
             carContext,
             ComponentName(carContext, AlbatrosPlaybackService::class.java)
         )
         val future = MediaController.Builder(carContext, token).buildAsync()
+        pendingPlaybackConnection = future
         future.addListener(
             {
                 val controller = try {
                     future.get()
                 } catch (_: Exception) {
+                    if (pendingPlaybackConnection === future) pendingPlaybackConnection = null
                     // The existing MediaLibraryService remains available through the standard
                     // Android Auto media browser if a host cannot establish this controller.
                     return@addListener
                 }
+                if (pendingPlaybackConnection === future) pendingPlaybackConnection = null
                 try {
                     // Ignore out-of-order connection completions after a more recent channel tap.
                     if (requestId != latestPlaybackRequestId) return@addListener
