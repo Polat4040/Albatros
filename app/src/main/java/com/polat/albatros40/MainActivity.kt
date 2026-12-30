@@ -2056,7 +2056,7 @@ class MainActivity : Activity() {
                     setBackgroundColor(Color.rgb(38, 63, 83))
                 }
                 channelList.addView(divider, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 1
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
                 ))
             }
         }
