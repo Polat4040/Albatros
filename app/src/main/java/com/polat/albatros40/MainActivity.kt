@@ -2062,7 +2062,7 @@ class MainActivity : Activity() {
             if (allEntries.isNotEmpty()) {
                 val emptyText = when {
                     selectedCategory != null -> "Seçili kategoride eşleşen kanal bulunamadı."
-                    radioOnly -> "Bu listede radyo adı veya kategorisiyle eşleşen kanal bulunamadı."
+                    radioOnly -> "Bu listede radyo adı, kategori veya ses etiketiyle eşleşen kanal bulunamadı."
                     favoritesOnly -> "Henüz favori kanal eklenmemiş."
                     else -> "Aramayla eşleşen kanal bulunamadı."
                 }
