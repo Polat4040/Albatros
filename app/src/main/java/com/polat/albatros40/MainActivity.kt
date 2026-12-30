@@ -123,12 +123,15 @@ class MainActivity : Activity() {
     private val white = Color.WHITE
     private val muted = Color.rgb(190, 205, 218)
 
+    /** Convert layout spacing from density-independent pixels to physical pixels. */
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 20)
+            setPadding(dp(24), dp(28), dp(24), dp(20))
             setBackgroundColor(navy)
         }
 
@@ -145,7 +148,7 @@ class MainActivity : Activity() {
             textSize = 18f
             setTextColor(turquoise)
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 18)
+            setPadding(0, dp(8), 0, dp(18))
         }
 
         val importButton = Button(this).apply {
@@ -350,13 +353,13 @@ class MainActivity : Activity() {
             text = "Bir M3U veya M3U8 dosyası seçerek kanalları listeleyebilirsin."
             textSize = 14f
             setTextColor(muted)
-            setPadding(4, 16, 4, 12)
+            setPadding(dp(4), dp(16), dp(4), dp(12))
         }
 
         val volumeLabel = TextView(this).apply {
             textSize = 14f
             setTextColor(muted)
-            setPadding(4, 8, 4, 0)
+            setPadding(dp(4), dp(8), dp(4), 0)
         }
         val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         val maxMusicVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
@@ -394,7 +397,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             textSize = 15f
             setSingleLine(true)
-            setPadding(12, 8, 12, 8)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -1932,7 +1935,7 @@ class MainActivity : Activity() {
             text = "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ"
             textSize = 12f
             setTextColor(muted)
-            setPadding(6, 10, 6, 8)
+            setPadding(dp(6), dp(10), dp(6), dp(8))
             contentDescription = "Gösterilen kanal sayısı: ${entries.size}, kategori sayısı: ${categoryCount}"
         }
         channelList.addView(summary)
@@ -1947,7 +1950,7 @@ class MainActivity : Activity() {
                     }
                     textSize = 14f
                     setTextColor(muted)
-                    setPadding(8, 16, 8, 16)
+                    setPadding(dp(8), dp(16), dp(8), dp(16))
                 }
                 channelList.addView(empty)
             }
@@ -1962,7 +1965,7 @@ class MainActivity : Activity() {
                 text = "${if (isCollapsed) "▸" else "▾"}  $groupName  •  ${groupEntries.size}"
                 textSize = 17f
                 setTextColor(turquoise)
-                setPadding(4, 16, 4, 8)
+                setPadding(dp(4), dp(16), dp(4), dp(8))
                 isClickable = true
                 isFocusable = true
                 contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
@@ -1981,7 +1984,7 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(10, if (compactView) 3 else 8, 8, if (compactView) 3 else 8)
+                    setPadding(dp(10), dp(if (compactView) 3 else 8), dp(8), dp(if (compactView) 3 else 8))
                     if (entry == selectedEntry) setBackgroundColor(Color.rgb(20, 75, 91))
                     isClickable = true
                     isFocusable = true
@@ -2009,7 +2012,7 @@ class MainActivity : Activity() {
                 val textColumn = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(8, if (compactView) 1 else 5, 4, if (compactView) 1 else 5)
+                    setPadding(dp(8), dp(if (compactView) 1 else 5), dp(4), dp(if (compactView) 1 else 5))
                 }
                 val label = TextView(this).apply {
                     text = "${if (isFavorite(entry)) "★" else "☆"}  ${index + 1}. ${entry.name}"
