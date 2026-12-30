@@ -957,6 +957,8 @@ class MainActivity : Activity() {
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             radioOnly = radio
+            mediaSectionTitle.text = if (radio) "RADYO İSTASYONLARI" else "CANLI TV"
+            searchInput.hint = if (radio) "Radyo istasyonu veya kategori ara" else "Kanal, kategori veya TVG kimliği ara"
             searchInput.visibility = View.VISIBLE
             clearSearchButton.visibility = View.VISIBLE
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
