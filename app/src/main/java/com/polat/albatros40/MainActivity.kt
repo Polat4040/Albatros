@@ -232,7 +232,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener {
-                val groupNames = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.toSet()
+                val groupNames = allEntries.map(AndroidAutoCatalogue::groupName).toSet()
                 val allCollapsed = groupNames.isNotEmpty() && groupNames.all { it in collapsedGroups }
                 if (allCollapsed) collapsedGroups.clear() else collapsedGroups.addAll(groupNames)
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -1886,7 +1886,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val categoryCount = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
+        val categoryCount = allEntries.map(AndroidAutoCatalogue::groupName).distinct().size
         val uniqueStreams = allEntries.map { it.url }.toSet().size
         val duplicateCount = allEntries.size - uniqueStreams
         val radioCount = allEntries.count(AndroidAutoCategory::isRadioEntry)
@@ -2031,7 +2031,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateGroupsButtonLabel() {
-        val groupNames = allEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.toSet()
+        val groupNames = allEntries.map(AndroidAutoCatalogue::groupName).toSet()
         val allCollapsed = groupNames.isNotEmpty() && groupNames.all { it in collapsedGroups }
         groupsButton.text = if (allCollapsed) "KATEGORİLERİ AÇ" else "KATEGORİLERİ DARALT"
     }
@@ -2047,7 +2047,7 @@ class MainActivity : Activity() {
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
         val radioFiltered = if (radioOnly) uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry) else uniqueFiltered
         val categoryFiltered = selectedCategory?.let { category ->
-            radioFiltered.filter { (it.group?.takeIf(String::isNotBlank) ?: "Diğer").equals(category, ignoreCase = true) }
+            radioFiltered.filter { AndroidAutoCatalogue.groupName(it).equals(category, ignoreCase = true) }
         } ?: radioFiltered
         val entries = if (alphabeticalSort) {
             categoryFiltered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
@@ -2056,7 +2056,7 @@ class MainActivity : Activity() {
         updateGroupsButtonLabel()
 
         val rows = mutableListOf<ChannelListRow>()
-        val categoryCount = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
+        val categoryCount = entries.map(AndroidAutoCatalogue::groupName).distinct().size
         rows += ChannelListRow(ChannelRowType.TYPE_SUMMARY, "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ")
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
@@ -2072,7 +2072,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val grouped = entries.groupBy { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }
+        val grouped = entries.groupBy(AndroidAutoCatalogue::groupName)
         val orderedGroups = if (alphabeticalSort) grouped.toSortedMap(String.CASE_INSENSITIVE_ORDER) else grouped
         orderedGroups.forEach { (groupName, groupEntries) ->
             val isCollapsed = groupName in collapsedGroups
