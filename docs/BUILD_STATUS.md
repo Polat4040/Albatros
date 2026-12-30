@@ -300,3 +300,11 @@ The supplied archives contain compiled APKs and assets, not an original Gradle/K
 - Checked the repository for TODO/FIXME markers; no matches were returned by GitHub code search.
 - Reviewed the CI workflow: pushes to main automatically run unit tests, assemble the debug APK, verify APK structure, generate a SHA-256 checksum, and upload the APK artifact.
 - The source audit itself was read-only; no application behavior or version number was changed.
+
+## Navigation handoff implementation — 2026-12-30
+- Source commit: 66e8f5057c2662d403740de4da407385730cef42
+- Added a destination field and an explicit "ROTAYI HARİTADA AÇ" action in the main screen.
+- Destinations are trimmed, limited to 200 characters, reject control characters, and are URL-encoded before opening Google Maps driving directions.
+- No location permission is requested by this handoff and no background location tracking is added; route calculation is delegated to the map app/browser after the user taps the action.
+- Added unit tests for blank input, trimming/encoding, Unicode, control characters, and length limits.
+- CI verification is pending.
