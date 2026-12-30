@@ -2079,9 +2079,10 @@ class MainActivity : Activity() {
                     connection?.disconnect()
                 }
             }
-            if (requestId == epgLoadGeneration && parsed.isNotEmpty() && successfulXml != null) {
+            val xmlToCache = successfulXml
+            if (requestId == epgLoadGeneration && parsed.isNotEmpty() && xmlToCache != null) {
                 try {
-                    openFileOutput(EPG_CACHE_FILE, MODE_PRIVATE).use { it.write(successfulXml) }
+                    openFileOutput(EPG_CACHE_FILE, MODE_PRIVATE).use { it.write(xmlToCache) }
                 } catch (_: Exception) {
                     // The guide remains available for this session even if caching fails.
                 }
