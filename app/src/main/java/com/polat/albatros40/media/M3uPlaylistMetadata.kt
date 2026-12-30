@@ -1,6 +1,7 @@
 package com.polat.albatros40.media
 
 import java.net.URI
+import java.util.Locale
 
 /**
  * Metadata declared on the #EXTM3U header.
@@ -26,7 +27,7 @@ object M3uPlaylistMetadataParser {
 
         val attributes = linkedMapOf<String, String>()
         attributePattern.findAll(header.drop("#EXTM3U".length)).forEach { match ->
-            val key = match.groupValues[1].lowercase()
+            val key = match.groupValues[1].lowercase(Locale.ROOT)
             val value = match.groupValues[2]
                 .ifEmpty { match.groupValues[3].ifEmpty { match.groupValues[4] } }
                 .replace("\\\"", "\"")
@@ -50,7 +51,7 @@ object M3uPlaylistMetadataParser {
         if (value.isBlank() || value.any(Char::isWhitespace)) return false
         return try {
             val uri = URI(value)
-            uri.scheme?.lowercase() in setOf("http", "https") &&
+            uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
                 !uri.host.isNullOrBlank() &&
                 (uri.port == -1 || uri.port in 1..65535)
         } catch (_: Exception) {
