@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -547,6 +548,34 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
+        // Android 15+ enforces edge-to-edge. Keep the entire app content clear of
+        // status/navigation bars and display cutouts without changing the layout's base padding.
+        val basePaddingLeft = root.paddingLeft
+        val basePaddingTop = root.paddingTop
+        val basePaddingRight = root.paddingRight
+        val basePaddingBottom = root.paddingBottom
+        root.setOnApplyWindowInsetsListener { view, windowInsets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = windowInsets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
+                view.setPadding(
+                    basePaddingLeft + bars.left,
+                    basePaddingTop + bars.top,
+                    basePaddingRight + bars.right,
+                    basePaddingBottom + bars.bottom
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(
+                    basePaddingLeft + windowInsets.systemWindowInsetLeft,
+                    basePaddingTop + windowInsets.systemWindowInsetTop,
+                    basePaddingRight + windowInsets.systemWindowInsetRight,
+                    basePaddingBottom + windowInsets.systemWindowInsetBottom
+                )
+            }
+            windowInsets
+        }
         setContentView(root)
         preserveSearchOnNextPlaylistLoad = savedInstanceState != null
         if (savedInstanceState != null) {

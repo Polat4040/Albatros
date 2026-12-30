@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.polat.albatros40"
         minSdk = 23
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 14
         versionName = "1.1.3"
     }
