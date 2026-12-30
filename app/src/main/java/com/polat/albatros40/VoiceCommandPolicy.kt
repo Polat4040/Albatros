@@ -72,7 +72,7 @@ internal object VoiceCommandPolicy {
     private fun cleanChannelQuery(raw: String): String? {
         var query = raw.trim().replace(Regex("(?i)^(kanal)\\s+"), "")
         query = query.replace(Regex("(?i)(['’]?(yi|yı|yu|yü|i|ı|u|ü))$"), "").trim()
-        return query.takeIf { it.isNotBlank() }
+        return query.takeIf { it.isNotBlank() && normalize(it) != "kanal" }
     }
 
     private fun normalize(value: String): String =
