@@ -1894,8 +1894,14 @@ class MainActivity : Activity() {
         viewButton.text = if (compactView) "GÖRÜNÜM: KOMPAKT" else "GÖRÜNÜM: RAHAT"
     }
 
+    private var highlightedEntry: M3uEntry? = null
+
     private fun updateSelectedRowHighlight() {
-        if (::channelRowsAdapter.isInitialized) channelRowsAdapter.notifyDataSetChanged()
+        if (!::channelRowsAdapter.isInitialized) return
+        val previous = highlightedEntry
+        val current = selectedEntry
+        highlightedEntry = current
+        channelRowsAdapter.notifySelectionChanged(previous, current)
     }
 
     private fun updateGroupsButtonLabel() {
@@ -1985,6 +1991,15 @@ class MainActivity : Activity() {
 
         fun positionOf(entry: M3uEntry): Int =
             rows.indexOfFirst { it.type == ChannelRowType.TYPE_CHANNEL && it.entry == entry }
+
+        fun notifySelectionChanged(previous: M3uEntry?, current: M3uEntry?) {
+            val previousPosition = previous?.let(::positionOf) ?: RecyclerView.NO_POSITION
+            val currentPosition = current?.let(::positionOf) ?: RecyclerView.NO_POSITION
+            if (previousPosition != RecyclerView.NO_POSITION) notifyItemChanged(previousPosition)
+            if (currentPosition != RecyclerView.NO_POSITION && currentPosition != previousPosition) {
+                notifyItemChanged(currentPosition)
+            }
+        }
 
         override fun getItemViewType(position: Int): Int = rows[position].type
 
