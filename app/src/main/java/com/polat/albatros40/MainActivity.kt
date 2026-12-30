@@ -1131,7 +1131,7 @@ class MainActivity : Activity() {
         }
         if (controller.hasNextMediaItem()) {
             controller.seekToNextMediaItem()
-        } else if (repeatMode != Player.REPEAT_MODE_OFF && controller.mediaItemCount > 1) {
+        } else if (RepeatPlaybackNavigation.shouldWrapToFirst(repeatMode, controller.mediaItemCount)) {
             controller.seekToDefaultPosition(0)
         } else {
             status.text = "Çalma listesinin son kanalındasın."
