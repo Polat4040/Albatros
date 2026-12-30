@@ -892,6 +892,16 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(homeDashboard)
         }
+        val backHomeButton = Button(this).apply {
+            text = "🏠 ANA MENÜYE DÖN"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener {
+                contentScreen.visibility = View.GONE
+                homeScroll.visibility = View.VISIBLE
+            }
+        }
+        controls.addView(backHomeButton, 2)
         val brand = TextView(this).apply {
             text = "🇹🇷  ALBATROS"
             textSize = 29f
