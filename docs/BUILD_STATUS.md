@@ -1,6 +1,20 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+- Workflow run: #454
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52723490029
+- Source commit: 7fd13a3502920477ff469e132a2cce37ac3dda77
+- Result: SUCCESS — unit tests, debug APK build, APK structure/checksum verification, and artifact upload all completed.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18229582410
+- Artifact archive size: 6,681,644 bytes
+- Artifact SHA-256: `65fa6a5786527d34b9c1a7280d87ffdc1b53ee7ed2593815bd947fd1c14c012a`
+- Artifact expires: 2027-01-29
+- Download: https://api.github.com/repos/Polat4040/Albatros/actions/artifacts/18229582410/zip
+- Changes: this build contains the source changes at the listed commit; this workflow run itself verifies the existing unit-test suite, APK compilation, APK structure/checksum, and artifact upload. It does not represent a new Mola Plus feature migration.
+- Verification boundary: CI does not replace physical-device testing of TTS, audio focus, navigation launch, or Android Auto behavior.
+
+## Latest verified build — 2026-12-30
 - Workflow run: #453
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52723053277
 - Source commit: 8f94d292fc90b81f653cf312c577b5d6444825df
