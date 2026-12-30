@@ -18,13 +18,19 @@ internal object PlaylistRefreshSelection {
                     it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId
                 }
             }
-            return entries.firstOrNull {
-                it.url == currentUrl && !currentTitle.isNullOrBlank() && it.name == currentTitle
-            } ?: entries.firstOrNull { it.url == currentUrl }
+            if (!currentTitle.isNullOrBlank()) {
+                entries.singleOrNull { it.url == currentUrl && it.name == currentTitle }
+                    ?.let { return it }
+            }
+            // A URL-only fallback is safe only when it identifies exactly one channel.
+            return entries.singleOrNull { it.url == currentUrl }
         }
         if (rememberedUrl.isNullOrBlank()) return null
-        return entries.firstOrNull {
-            it.url == rememberedUrl && !rememberedName.isNullOrBlank() && it.name == rememberedName
-        } ?: entries.firstOrNull { it.url == rememberedUrl }
+        if (!rememberedName.isNullOrBlank()) {
+            entries.singleOrNull { it.url == rememberedUrl && it.name == rememberedName }
+                ?.let { return it }
+        }
+        // Legacy preferences may lack a title; never highlight an arbitrary duplicate URL.
+        return entries.singleOrNull { it.url == rememberedUrl }
     }
 }

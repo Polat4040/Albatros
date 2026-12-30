@@ -59,6 +59,34 @@ class PlaylistRefreshSelectionTest {
         ))
     }
 
+
+    @Test
+    fun doesNotChooseFirstChannelWhenCurrentUrlAndTitleAreAmbiguous() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", null, null, emptyMap())
+        assertNull(PlaylistRefreshSelection.resolve(
+            listOf(sports, world), sports.url, sports.name, null, null
+        ))
+    }
+
+    @Test
+    fun doesNotChooseArbitraryChannelWhenRememberedUrlIsShared() {
+        val sports = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News", "https://example.test/live", null, "World", null, null, emptyMap())
+        assertNull(PlaylistRefreshSelection.resolve(
+            listOf(sports, world), null, null, sports.url, "Old name"
+        ))
+    }
+
+    @Test
+    fun rememberedTitleSelectsUniqueChannelAmongDuplicateUrls() {
+        val sports = M3uEntry("News HD", "https://example.test/live", null, "Sports", null, null, emptyMap())
+        val world = M3uEntry("News SD", "https://example.test/live", null, "World", null, null, emptyMap())
+        assertEquals(world, PlaylistRefreshSelection.resolve(
+            listOf(sports, world), null, null, world.url, world.name
+        ))
+    }
+
     private fun entry(name: String, url: String) = M3uEntry(
         name = name, url = url, durationSeconds = null, group = "News",
         tvgId = null, logoUrl = null, attributes = emptyMap()
