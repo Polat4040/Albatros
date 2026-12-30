@@ -174,7 +174,7 @@ private class AlbatrosCarChannelScreen(
         val requestId = ++latestPlaybackRequestId
         // Cancel a connection attempt that has not completed; the request ID below also
         // protects against a completion racing with cancellation.
-        pendingPlaybackConnection?.cancel(true)
+        pendingPlaybackConnection?.let(MediaController::releaseFuture)
         pendingPlaybackConnection = null
         val token = SessionToken(
             carContext,
