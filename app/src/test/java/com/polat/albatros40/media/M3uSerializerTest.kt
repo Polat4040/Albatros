@@ -142,4 +142,26 @@ class M3uSerializerTest {
         assertEquals("a\"b\\c", parsed.single().attributes["provider-note"])
     }
 
+
+    @Test
+    fun replacesNegativeAndNonFiniteDurationsWithUnknownDuration() {
+        val template = M3uEntry(
+            name = "Channel",
+            url = "https://example.test/live",
+            durationSeconds = null,
+            group = null,
+            tvgId = null,
+            logoUrl = null,
+            attributes = emptyMap()
+        )
+
+        listOf(-1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach { invalidDuration ->
+            val serialized = M3uSerializer.serialize(listOf(template.copy(durationSeconds = invalidDuration)))
+            assertEquals(
+                "#EXTM3U\\n#EXTINF:-1,Channel\\nhttps://example.test/live\\n",
+                serialized
+            )
+        }
+    }
+
 }
