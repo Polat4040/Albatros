@@ -34,6 +34,21 @@ class NavigationDestinationTest {
     }
 
     @Test
+    fun destinationAtMaximumLengthIsAccepted() {
+        val url = NavigationDestination.mapsDirectionsUrl("a".repeat(200))
+
+        assertTrue(url!!.contains("destination=" + "a".repeat(200)))
+    }
+
+    @Test
+    fun queryDelimitersCannotInjectAdditionalParameters() {
+        val url = NavigationDestination.mapsDirectionsUrl("A&B?x=1#home")
+
+        assertTrue(url!!.contains("destination=A%26B%3Fx%3D1%23home"))
+        assertTrue(url.endsWith("&travelmode=driving"))
+    }
+
+    @Test
     fun destinationLongerThanLimitIsRejected() {
         assertNull(NavigationDestination.mapsDirectionsUrl("a".repeat(201)))
     }
