@@ -44,6 +44,8 @@ class YoutubePlayerActivity : Activity() {
             if (timerDeadline <= 0L) return
             if (remaining <= 0L) {
                 timerDeadline = 0L
+                getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                    .edit().remove("sleep_timer_deadline").apply()
                 web.evaluateJavascript("if(window.player){player.pauseVideo();}", null)
                 timerButton.text = "UYKU ZAMANLAYICI"
                 status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
@@ -209,6 +211,13 @@ class YoutubePlayerActivity : Activity() {
         root.addView(seekControls)
         root.addView(extras)
         setContentView(root)
+        timerDeadline = preferences.getLong("sleep_timer_deadline", 0L)
+        if (timerDeadline > System.currentTimeMillis()) {
+            timerTick.run()
+        } else if (timerDeadline != 0L) {
+            timerDeadline = 0L
+            preferences.edit().remove("sleep_timer_deadline").apply()
+        }
         openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: "https://www.youtube.com")
     }
 
@@ -277,9 +286,13 @@ class YoutubePlayerActivity : Activity() {
                 handler.removeCallbacks(timerTick)
                 if (values[which] == 0) {
                     timerDeadline = 0L
+                    getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                        .edit().remove("sleep_timer_deadline").apply()
                     timerButton.text = "UYKU ZAMANLAYICI"
                 } else {
                     timerDeadline = System.currentTimeMillis() + values[which] * 60_000L
+                    getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                        .edit().putLong("sleep_timer_deadline", timerDeadline).apply()
                     timerTick.run()
                 }
             }.show()
