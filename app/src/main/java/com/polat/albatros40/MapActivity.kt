@@ -17,6 +17,8 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -113,6 +115,16 @@ class MapActivity : Activity() {
             showSoftInputOnFocus = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_SEARCH
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    // A typed destination supersedes pending searches and any previously selected pin.
+                    addressSearchGeneration++
+                    routeRequestGeneration++
+                    destinationPoint = null
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -287,8 +299,9 @@ class MapActivity : Activity() {
                         android.app.AlertDialog.Builder(this)
                             .setTitle("Adres önerileri")
                             .setItems(labels.toTypedArray()) { _, which ->
-                                destinationPoint = coordinates[which]
+                                if (requestGeneration != addressSearchGeneration) return@setItems
                                 destinationInput.setText(labels[which].substringBefore(","))
+                                destinationPoint = coordinates[which]
                                 map?.animateCamera(
                                     org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(coordinates[which], 14.0)
                                 )
