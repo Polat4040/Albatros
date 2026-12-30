@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     private lateinit var channelList: RecyclerView
     private lateinit var channelRowsAdapter: ChannelRowsAdapter
     private lateinit var searchInput: EditText
+    private lateinit var mediaSectionTitle: TextView
     private lateinit var playerView: PlayerView
     private lateinit var videoScaleControls: View
     private var audioVisualizer: AudioVisualizerView? = null
@@ -874,7 +875,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
-        val mediaSectionTitle = TextView(this).apply {
+        mediaSectionTitle = TextView(this).apply {
             text = "CANLI TV"
             textSize = 22f
             setTextColor(white)
