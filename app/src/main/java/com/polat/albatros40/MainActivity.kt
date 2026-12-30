@@ -215,6 +215,13 @@ class MainActivity : Activity() {
             setOnClickListener { showUrlImportDialog() }
         }
 
+        val publicTurkeyListButton = Button(this).apply {
+            text = "🇹🇷 TÜRKİYE TV + TRT RADYO LİSTESİNİ YÜKLE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener { downloadPlaylist(DEFAULT_TURKEY_TV_URL) }
+        }
+
         val xtreamButton = Button(this).apply {
             text = "XTREAM CODES İLE GİRİŞ"
             setTextColor(white)
@@ -610,6 +617,7 @@ class MainActivity : Activity() {
         controls.addView(subtitle)
         controls.addView(importButton)
         controls.addView(urlButton)
+        controls.addView(publicTurkeyListButton)
         controls.addView(xtreamButton)
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
@@ -2360,13 +2368,20 @@ class MainActivity : Activity() {
                     }
                 }
 
-                val entries = M3uParser.parse(bytes!!.toString(Charsets.UTF_8), currentUrl.toExternalForm())
+                val playlistContent = bytes!!.toString(Charsets.UTF_8)
+                val tvEntries = M3uParser.parse(playlistContent, currentUrl.toExternalForm())
+                val bundledRadioEntries = if (address == DEFAULT_TURKEY_TV_URL) {
+                    assets.open("trt_radio.m3u").bufferedReader(Charsets.UTF_8).use { radioInput ->
+                        M3uParser.parse(radioInput.readText())
+                    }
+                } else emptyList()
+                val entries = tvEntries + bundledRadioEntries
                 if (entries.isEmpty()) {
                     error("Bağlantı açıldı ancak okunabilir M3U kanal kaydı bulunamadı; mevcut liste korundu.")
                 }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
-                    savePlaylistEpgMetadata(bytes!!.toString(Charsets.UTF_8))
+                    savePlaylistEpgMetadata(playlistContent)
                     showM3uEntries(entries)
                     if (entries.isNotEmpty()) {
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
@@ -2375,7 +2390,11 @@ class MainActivity : Activity() {
                             remove(KEY_LAST_PLAYLIST)
                         }.apply()
                     }
-                    status.text = "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
+                    status.text = if (bundledRadioEntries.isNotEmpty()) {
+                        "${tvEntries.size} Türkiye TV kanalı ve ${bundledRadioEntries.size} TRT radyo istasyonu yüklendi. Oynatmak için birine dokun."
+                    } else {
+                        "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
+                    }
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -3843,6 +3862,7 @@ class MainActivity : Activity() {
         private const val REQUEST_WEATHER_LOCATION = 4110
         private const val REQUEST_STEERING_NOTIFICATIONS = 4111
         private const val REQUEST_VOICE_AUDIO_PERMISSION = 4112
+        private const val DEFAULT_TURKEY_TV_URL = "https://iptv-org.github.io/iptv/countries/tr.m3u"
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
