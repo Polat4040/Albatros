@@ -20,6 +20,7 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
         .build()
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         if (change != AudioManager.AUDIOFOCUS_GAIN) {
+            activeUtteranceId = null
             engine?.stop()
             abandonFocus()
         }
@@ -29,6 +30,8 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
     private var destroyed = false
     private var pendingText: String? = null
     private var focusRequest: AudioFocusRequest? = null
+    private var activeUtteranceId: String? = null
+    private var utteranceSequence = 0L
 
     override fun onInit(status: Int) {
         if (destroyed || status != TextToSpeech.SUCCESS) return
@@ -40,8 +43,10 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
         tts.setAudioAttributes(attributes)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
-            override fun onDone(utteranceId: String?) = abandonFocus()
-            override fun onError(utteranceId: String?) = abandonFocus()
+            override fun onDone(utteranceId: String?) = finishUtterance(utteranceId)
+            override fun onError(utteranceId: String?) = finishUtterance(utteranceId)
+            override fun onStop(utteranceId: String?, interrupted: Boolean) =
+                finishUtterance(utteranceId)
         })
         ready = true
         pendingText?.also {
@@ -61,13 +66,26 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
 
     private fun speakNow(text: String) {
         if (!requestFocus()) return
+        utteranceSequence += 1L
+        val utteranceId = "albatros-${SystemClock.elapsedRealtime()}-$utteranceSequence"
+        activeUtteranceId = utteranceId
         val result = engine?.speak(
             text,
             TextToSpeech.QUEUE_FLUSH,
             null,
-            "albatros-${SystemClock.elapsedRealtime()}"
+            utteranceId
         ) ?: TextToSpeech.ERROR
-        if (result == TextToSpeech.ERROR) abandonFocus()
+        if (result == TextToSpeech.ERROR) finishUtterance(utteranceId)
+    }
+
+    /**
+     * QUEUE_FLUSH can complete an older utterance after a newer one has started.
+     * Only the currently active utterance may release the shared audio focus.
+     */
+    private fun finishUtterance(utteranceId: String?) {
+        if (utteranceId == null || utteranceId != activeUtteranceId) return
+        activeUtteranceId = null
+        abandonFocus()
     }
 
     private fun requestFocus(): Boolean {
@@ -103,6 +121,7 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
         if (destroyed) return
         destroyed = true
         pendingText = null
+        activeUtteranceId = null
         abandonFocus()
         engine?.stop()
         engine?.shutdown()
