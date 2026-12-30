@@ -9,6 +9,7 @@ import android.content.ClipboardManager
 import android.content.ClipData
 import android.graphics.Color
 import android.net.Uri
+import android.location.LocationManager
 import android.os.Bundle
 import android.os.Build
 import android.os.Handler
@@ -98,6 +99,7 @@ class MainActivity : Activity() {
     private lateinit var voiceAssistantButton: Button
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
+    private var weatherSpeechController: DrivingSpeechController? = null
     private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     private var speedLimitEnabled = false
@@ -596,6 +598,13 @@ class MainActivity : Activity() {
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
         controls.addView(voiceCommandButton)
+        val weatherButton = Button(this).apply {
+            text = "📍 BULUNDUĞUM YERİN HAVA DURUMU"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { requestCurrentLocationWeather() }
+        }
+        controls.addView(weatherButton)
         controls.addView(youtubePlayerModeButton)
         controls.addView(mapButton)
         controls.addView(refreshButton)
@@ -898,6 +907,8 @@ class MainActivity : Activity() {
             playerListener?.let(controller::removeListener)
         }
         playerListener = null
+        weatherSpeechController?.shutdown()
+        weatherSpeechController = null
         if (::playerView.isInitialized) playerView.player = null
 
         // Release only this Activity's controller connection; the playback service can keep playing.
@@ -1140,6 +1151,12 @@ class MainActivity : Activity() {
                 stopSpeedMonitoring()
                 status.text = "Hız uyarısı için bildirim izni gerekli; özellik kapalı bırakıldı. İzni ayarlardan açıp yeniden deneyebilirsin."
             }
+        } else if (requestCode == REQUEST_WEATHER_LOCATION) {
+            val granted = grantResults.any {
+                it == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            if (granted) requestCurrentLocationWeather()
+            else status.text = "Hava durumu için konum izni gerekli."
         } else if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 "Bildirim izni verildi; medya kontrolleri bildirim alanında gösterilebilir."
@@ -1918,6 +1935,69 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_PLAYLIST)
     }
 
+    private fun requestCurrentLocationWeather() {
+        val fineGranted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarseGranted = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            requestPermissions(
+                arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                REQUEST_WEATHER_LOCATION
+            )
+            status.text = "Bulunduğun yerin hava durumu için konum izni bekleniyor…"
+            return
+        }
+
+        val locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .firstOrNull { candidate ->
+                try { locationManager.isProviderEnabled(candidate) } catch (_: Exception) { false }
+            }
+        if (provider == null) {
+            status.text = "Konum servisi kapalı. GPS veya konum hizmetini açıp tekrar dene."
+            return
+        }
+
+        status.text = "GPS konumun alınıyor, hava durumu sorgulanıyor…"
+        try {
+            locationManager.getCurrentLocation(provider, null, mainExecutor) { location ->
+                if (isFinishing || isDestroyed) return@getCurrentLocation
+                if (location == null) {
+                    status.text = "Konum alınamadı. Açık alanda tekrar dene."
+                    return@getCurrentLocation
+                }
+                Thread {
+                    try {
+                        val weather = WeatherClient.fetchCurrent(location.latitude, location.longitude)
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            val summary = weather.spokenSummary()
+                            status.text = summary
+                            if (weatherSpeechController == null) {
+                                weatherSpeechController = DrivingSpeechController(this)
+                            }
+                            weatherSpeechController?.speak(summary)
+                        }
+                    } catch (error: Exception) {
+                        mainHandler.post {
+                            if (!isFinishing && !isDestroyed) {
+                                status.text = "Hava durumu alınamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                            }
+                        }
+                    }
+                }.start()
+            }
+        } catch (error: SecurityException) {
+            status.text = "Konum izni gerekli. İzin verip tekrar dene."
+        } catch (error: Exception) {
+            status.text = "Konum alınamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+        }
+    }
+
     private fun confirmParkedAndStartVoiceCommand() {
         AlertDialog.Builder(this)
             .setTitle("Türkçe sesli komut")
@@ -1975,6 +2055,7 @@ class MainActivity : Activity() {
             VoiceCommandPolicy.Action.OPEN_FIRST_RADIO -> openFirstEntry(true)
             VoiceCommandPolicy.Action.OPEN_TV_NAMED -> openNamedEntry(command.query, false)
             VoiceCommandPolicy.Action.OPEN_RADIO_NAMED -> openNamedEntry(command.query, true)
+            VoiceCommandPolicy.Action.WEATHER -> requestCurrentLocationWeather()
             VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM -> {
                 val search = command.query.ifBlank { "film" }
                 startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
@@ -3156,6 +3237,7 @@ class MainActivity : Activity() {
         private const val REQUEST_SPEED_LOCATION = 4107
         private const val REQUEST_SPEED_NOTIFICATIONS = 4108
         private const val REQUEST_VOICE_COMMAND = 4109
+        private const val REQUEST_WEATHER_LOCATION = 4110
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
