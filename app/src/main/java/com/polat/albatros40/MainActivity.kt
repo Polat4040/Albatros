@@ -1070,23 +1070,63 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(14) })
 
-        fun homeTile(label: String, color: Int, action: () -> Unit): Button =
-            Button(this).apply {
-                text = label
-                textSize = 15f
-                isAllCaps = false
-                setTextColor(white)
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(color)
-                    cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), Color.rgb(61, 91, 108))
+        fun homeTile(label: String, color: Int, action: () -> Unit): FrameLayout =
+            FrameLayout(this).apply {
+                isClickable = true
+                isFocusable = true
+                contentDescription = label.replace("\\n", " ")
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(color, Color.rgb(17, 39, 61))
+                ).apply {
+                    cornerRadius = dp(20).toFloat()
+                    setStroke(dp(1), Color.rgb(69, 111, 132))
                 }
-                minHeight = dp(76)
+                val parts = label.split("\\n", limit = 2)
+                val content = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(12), dp(10), dp(12))
+                }
+                content.addView(TextView(this@MainActivity).apply {
+                    text = parts.firstOrNull().orEmpty()
+                    textSize = 30f
+                    gravity = Gravity.CENTER
+                    setTextColor(white)
+                }, LinearLayout.LayoutParams(dp(46), LinearLayout.LayoutParams.WRAP_CONTENT))
+                val caption = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8), 0, 0, 0)
+                }
+                caption.addView(TextView(this@MainActivity).apply {
+                    text = parts.getOrNull(1) ?: parts.firstOrNull().orEmpty()
+                    textSize = 13f
+                    setTextColor(white)
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    maxLines = 2
+                })
+                caption.addView(TextView(this@MainActivity).apply {
+                    text = "AÇ  ›"
+                    textSize = 10f
+                    setTextColor(turquoise)
+                    setPadding(0, dp(4), 0, 0)
+                })
+                content.addView(caption, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(content, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+                ))
                 setOnClickListener { action() }
             }
         fun openMediaHub(radio: Boolean = false) {
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
+            controlsScroll.visibility = View.VISIBLE
+            status.text = if (allEntries.isEmpty()) {
+                "Henüz yayın listesi yüklenmemiş. Dosyadan M3U/M3U8 aç veya internet bağlantısı ekle."
+            } else {
+                "${allEntries.size} yayın hazır."
+            }
             radioOnly = radio
             musicOnly = false
             musicModeButton.visibility = if (radio) View.VISIBLE else View.GONE
@@ -1151,7 +1191,7 @@ class MainActivity : Activity() {
                 weightSum = 2f
             }
             row.forEach { tile ->
-                tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
+                tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
                     if (tileRow.childCount > 0) marginStart = dp(8)
                     bottomMargin = dp(8)
                 })
@@ -2407,8 +2447,8 @@ class MainActivity : Activity() {
         }
         when (command.action) {
             VoiceCommandPolicy.Action.HOME -> {
-                startActivity(Intent(this, MolaHomeActivity::class.java))
-                status.text = "Anasayfa açılıyor."
+                Toast.makeText(this, "Albatros ana ekranına dönmek için geri tuşunu kullan.", Toast.LENGTH_SHORT).show()
+                status.text = "Ana ekran komutu alındı."
             }
             VoiceCommandPolicy.Action.PLAY -> {
                 val controller = mediaController
@@ -2443,6 +2483,13 @@ class MainActivity : Activity() {
     }
 
     private fun openFirstEntry(radio: Boolean) {
+        if (allEntries.isEmpty()) {
+            Toast.makeText(this,
+                if (radio) "Radyo listesi yüklenmemiş. Önce M3U/M3U8 listesi ekle."
+                else "TV listesi yüklenmemiş. Önce M3U/M3U8 listesi ekle.",
+                Toast.LENGTH_LONG).show()
+            return
+        }
         val entries = allEntries.filter { AndroidAutoCategory.isRadioEntry(it) == radio }
         val entry = entries.firstOrNull {
             radio || (XtreamContentType.classify(it) != XtreamContentType.MOVIES &&
