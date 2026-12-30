@@ -854,7 +854,6 @@ class MainActivity : Activity() {
         controls.addView(status)
         controls.addView(volumeLabel)
         controls.addView(volumeControl)
-        controls.addView(searchBar)
 
         val controlsScroll = ScrollView(this).apply {
             isFillViewport = false
@@ -868,17 +867,29 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
-        contentScreen.addView(controlsScroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.15f
+        val mediaSectionTitle = TextView(this).apply {
+            text = "CANLI TV"
+            textSize = 22f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        contentScreen.addView(mediaSectionTitle, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        // Keep the video surface outside the controls ScrollView so it remains
-        // visible when a channel starts, instead of being buried below the menu.
+        // Player first, followed by search, settings and channel cards.
         contentScreen.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            (200 * resources.displayMetrics.density).toInt()
+            (220 * resources.displayMetrics.density).toInt()
         ))
         contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        contentScreen.addView(searchBar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        contentScreen.addView(controlsScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.65f
         ))
         contentScreen.addView(channelList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -946,6 +957,8 @@ class MainActivity : Activity() {
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             radioOnly = radio
+            searchInput.visibility = View.VISIBLE
+            clearSearchButton.visibility = View.VISIBLE
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
             radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
