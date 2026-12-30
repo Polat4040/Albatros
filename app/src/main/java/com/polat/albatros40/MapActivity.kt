@@ -393,10 +393,19 @@ class MapActivity : Activity() {
     private fun drawSelectedRoute(route: JSONObject, origin: Location) {
         try {
             val geometry = route.getJSONObject("geometry").getJSONArray("coordinates")
+            if (geometry.length() !in 2..MAX_ROUTE_POINTS) {
+                throw IllegalArgumentException("Invalid route geometry size")
+            }
             val points = ArrayList<LatLng>(geometry.length())
             for (i in 0 until geometry.length()) {
                 val pair = geometry.getJSONArray(i)
-                points += LatLng(pair.getDouble(1), pair.getDouble(0))
+                if (pair.length() < 2) throw IllegalArgumentException("Invalid route coordinate")
+                val longitude = pair.getDouble(0)
+                val latitude = pair.getDouble(1)
+                if (!isValidCoordinate(latitude, longitude)) {
+                    throw IllegalArgumentException("Out-of-range route coordinate")
+                }
+                points += LatLng(latitude, longitude)
             }
             val steps = ArrayList<String>()
             val maneuverPoints = ArrayList<LatLng?>()
@@ -422,14 +431,23 @@ class MapActivity : Activity() {
                     }
                     val coordinate = maneuver?.optJSONArray("location")
                     val point = if (coordinate != null && coordinate.length() >= 2) {
-                        LatLng(coordinate.getDouble(1), coordinate.getDouble(0))
+                        val longitude = coordinate.getDouble(0)
+                        val latitude = coordinate.getDouble(1)
+                        if (isValidCoordinate(latitude, longitude)) LatLng(latitude, longitude) else null
                     } else null
                     steps += "$phrase, $road"
                     maneuverPoints += point
                 }
             }
-            val distanceKm = route.optDouble("distance") / 1000.0
-            val durationMin = route.optDouble("duration") / 60.0
+            val distanceMeters = route.optDouble("distance", Double.NaN)
+            val durationSeconds = route.optDouble("duration", Double.NaN)
+            if (!distanceMeters.isFinite() || distanceMeters < 0.0 ||
+                !durationSeconds.isFinite() || durationSeconds < 0.0
+            ) {
+                throw IllegalArgumentException("Invalid route summary")
+            }
+            val distanceKm = distanceMeters / 1000.0
+            val durationMin = durationSeconds / 60.0
             routeLine?.let { map?.removePolyline(it) }
             routeLine = map?.addPolyline(
                 PolylineOptions().addAll(points).color(Color.rgb(31, 190, 184)).width(5f)
@@ -527,6 +545,10 @@ class MapActivity : Activity() {
             status.text = "Konum izni verilmedi."
         }
     }
+
+    private fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
+        latitude.isFinite() && longitude.isFinite() &&
+            latitude in -90.0..90.0 && longitude in -180.0..180.0
 
     private fun isUsableLocation(
         location: Location,
@@ -628,5 +650,6 @@ class MapActivity : Activity() {
         private const val LOCATION_PERMISSION_REQUEST = 7401
         private const val DEFAULT_LATITUDE = 51.0
         private const val DEFAULT_LONGITUDE = 10.0
+        private const val MAX_ROUTE_POINTS = 100_000
     }
 }
