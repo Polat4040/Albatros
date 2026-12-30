@@ -134,7 +134,9 @@ class MolaHomeActivity : Activity() {
                         1, 2, 4 -> openPlayer()
                         3, 5 -> openPlayer(radioMode = true)
                         6 -> openPlayer()
-                        7 -> openPlayer()
+                        7 -> startActivity(Intent(this@MolaHomeActivity, MainActivity::class.java).apply {
+                            putExtra(MainActivity.EXTRA_STEERING_VOICE_ASSISTANT, true)
+                        })
                     }
                 }
             }
