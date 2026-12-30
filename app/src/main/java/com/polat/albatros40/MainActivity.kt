@@ -445,7 +445,6 @@ class MainActivity : Activity() {
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             setBackgroundColor(Color.BLACK)
             setShutterBackgroundColor(Color.BLACK)
-            keepContentOnPlayerReset = true
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             visibility = View.GONE
         }
