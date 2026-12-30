@@ -1974,7 +1974,7 @@ class MainActivity : Activity() {
         const val TYPE_DIVIDER = 4
     }
 
-    private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowsAdapter.RowHolder>() {
+    private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowsAdapter.ChannelRowHolder>() {
         private val rows = mutableListOf<ChannelListRow>()
 
         fun submitRows(newRows: List<ChannelListRow>) {
@@ -1988,13 +1988,13 @@ class MainActivity : Activity() {
 
         override fun getItemViewType(position: Int): Int = rows[position].type
 
-        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): RowHolder {
-            return RowHolder(FrameLayout(this@MainActivity))
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): ChannelRowHolder {
+            return ChannelRowHolder(FrameLayout(this@MainActivity))
         }
 
         override fun getItemCount(): Int = rows.size
 
-        override fun onBindViewHolder(holder: RowHolder, position: Int) {
+        override fun onBindViewHolder(holder: ChannelRowHolder, position: Int) {
             val item = rows[position]
             clearLogoRequests(holder)
             holder.container.removeAllViews()
@@ -2121,7 +2121,7 @@ class MainActivity : Activity() {
             }
         }
 
-        private fun clearLogoRequests(holder: RowHolder) {
+        private fun clearLogoRequests(holder: ChannelRowHolder) {
             for (index in 0 until holder.container.childCount) {
                 val child = holder.container.getChildAt(index)
                 if (child is LinearLayout) {
@@ -2133,14 +2133,15 @@ class MainActivity : Activity() {
             }
         }
 
-        override fun onViewRecycled(holder: RowHolder) {
+        override fun onViewRecycled(holder: ChannelRowHolder) {
             clearLogoRequests(holder)
             holder.container.removeAllViews()
             super.onViewRecycled(holder)
         }
 
-        class RowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
     }
+
+    private class ChannelRowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
 
     companion object {
         private const val REQUEST_PLAYLIST = 4102
