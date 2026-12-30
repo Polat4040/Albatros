@@ -15,6 +15,8 @@ object M3uSerializer {
         }
         appendLine()
         entries.forEach { entry ->
+            // A URL is a single M3U record; never allow line breaks to inject directives.
+            if (entry.url.any { it == '\r' || it == '\n' }) return@forEach
             val attributes = LinkedHashMap(entry.attributes)
             if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
             val serializedAttributes = attributes.entries
