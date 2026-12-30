@@ -310,6 +310,21 @@ class M3uParserTest {
     }
 
     @Test
+    fun acceptsUppercaseFileSchemeUnderTurkishDefaultLocale() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val playlist = "#EXTM3U\\n#EXTINF:-1,Local file\\nFILE:///storage/emulated/0/live.ts"
+            assertEquals(
+                listOf("FILE:///storage/emulated/0/live.ts"),
+                M3uParser.parse(playlist).map { it.url }
+            )
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+    @Test
     fun parsesDurationWhenExtInfAttributesAreSeparatedByTabs() {
         val playlist = "#EXTM3U\n#EXTINF:42\ttvg-id=\"tabbed\"\tgroup-title=\"News\",Tabbed channel\nhttps://example.test/tabbed.m3u8"
 
