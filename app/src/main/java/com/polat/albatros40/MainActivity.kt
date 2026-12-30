@@ -193,10 +193,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(170, 35, 35))
             setOnClickListener {
-                startActivity(
-                    Intent(this@MainActivity, WebBrowserActivity::class.java)
-                        .putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
-                )
+                startActivity(Intent(this@MainActivity, YoutubePlayerActivity::class.java))
             }
         }
 

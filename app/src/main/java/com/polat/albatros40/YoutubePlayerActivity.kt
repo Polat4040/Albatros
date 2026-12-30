@@ -1,0 +1,256 @@
+package com.polat.albatros40
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.graphics.Color
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.net.URLEncoder
+import java.util.Locale
+
+/** YouTube playback through the official embedded player. */
+class YoutubePlayerActivity : Activity() {
+    private lateinit var web: WebView
+    private lateinit var address: EditText
+    private lateinit var repeatButton: Button
+    private lateinit var captionsButton: Button
+    private lateinit var speedButton: Button
+    private lateinit var timerButton: Button
+    private lateinit var status: TextView
+    private var repeatEnabled = false
+    private var captionsEnabled = false
+    private var speedIndex = 0
+    private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 1.75f, 2f)
+    private val handler = Handler(Looper.getMainLooper())
+    private var timerDeadline = 0L
+    private val timerTick = object : Runnable {
+        override fun run() {
+            val remaining = timerDeadline - System.currentTimeMillis()
+            if (timerDeadline <= 0L) return
+            if (remaining <= 0L) {
+                timerDeadline = 0L
+                web.evaluateJavascript("if(window.player){player.pauseVideo();}", null)
+                timerButton.text = "UYKU ZAMANLAYICI"
+                status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
+                return
+            }
+            val mins = (remaining + 59_999L) / 60_000L
+            timerButton.text = "UYKU: ${mins} DK"
+            handler.postDelayed(this, 15_000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 12, 12, 12)
+            setBackgroundColor(Color.rgb(10, 31, 55))
+        }
+        val heading = TextView(this).apply {
+            text = "MOLA • YOUTUBE OYNATICI"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(4, 8, 4, 12)
+        }
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        address = EditText(this).apply {
+            hint = "YouTube bağlantısı veya arama"
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            setBackgroundColor(Color.rgb(28, 48, 70))
+        }
+        val go = Button(this).apply {
+            text = "ARA / AÇ"
+            setOnClickListener { openInput(address.text.toString()) }
+        }
+        searchRow.addView(address, LinearLayout.LayoutParams(0, 52, 1f))
+        searchRow.addView(go)
+        status = TextView(this).apply {
+            text = "YouTube'da video ara veya video bağlantısı yapıştır."
+            setTextColor(Color.LTGRAY)
+            textSize = 12f
+            setPadding(4, 6, 4, 6)
+        }
+        web = WebView(this)
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.mediaPlaybackRequiresUserGesture = true
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+                if (host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be") {
+                    val id = videoId(uri.toString())
+                    if (id != null) {
+                        playVideo(id)
+                        return true
+                    }
+                }
+                return host != "youtube.com" && !host.endsWith(".youtube.com") && host != "youtu.be"
+            }
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val play = Button(this).apply {
+            text = "OYNAT / DURAKLAT"
+            setOnClickListener {
+                web.evaluateJavascript("if(window.player){if(player.getPlayerState()===1){player.pauseVideo();}else{player.playVideo();}}", null)
+            }
+        }
+        speedButton = Button(this).apply {
+            text = "HIZ: 1.0x"
+            setOnClickListener {
+                speedIndex = (speedIndex + 1) % speeds.size
+                val speed = speeds[speedIndex]
+                text = "HIZ: ${speed}x"
+                web.evaluateJavascript("if(window.player){player.setPlaybackRate($speed);}", null)
+            }
+        }
+        repeatButton = Button(this).apply {
+            text = "TEKRAR: KAPALI"
+            setOnClickListener {
+                repeatEnabled = !repeatEnabled
+                text = if (repeatEnabled) "TEKRAR: AÇIK" else "TEKRAR: KAPALI"
+                web.evaluateJavascript("window.albatrosRepeat=$repeatEnabled;", null)
+            }
+        }
+        controls.addView(play, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(speedButton, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(repeatButton, LinearLayout.LayoutParams(0, -2, 1f))
+        val extras = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        captionsButton = Button(this).apply {
+            text = "ALTYAZI: KAPALI"
+            setOnClickListener {
+                captionsEnabled = !captionsEnabled
+                text = if (captionsEnabled) "ALTYAZI: TÜRKÇE" else "ALTYAZI: KAPALI"
+                val js = if (captionsEnabled) {
+                    "if(window.player){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}"
+                } else {
+                    "if(window.player){player.unloadModule('captions');}"
+                }
+                web.evaluateJavascript(js, null)
+            }
+        }
+        timerButton = Button(this).apply {
+            text = "UYKU ZAMANLAYICI"
+            setOnClickListener { showTimerOptions() }
+        }
+        extras.addView(captionsButton, LinearLayout.LayoutParams(0, -2, 1f))
+        extras.addView(timerButton, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(heading)
+        root.addView(searchRow)
+        root.addView(status)
+        root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(controls)
+        root.addView(extras)
+        setContentView(root)
+        openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: "https://www.youtube.com")
+    }
+
+    private fun openInput(raw: String) {
+        val value = raw.trim()
+        if (value.isEmpty()) return
+        val id = videoId(value)
+        if (id != null) {
+            playVideo(id)
+            return
+        }
+        val query = URLEncoder.encode(value, "UTF-8")
+        web.loadUrl("https://www.youtube.com/results?search_query=$query")
+        status.text = "Sonuçlardan bir video seç; oynatıcı burada açılacak."
+    }
+
+    private fun videoId(raw: String): String? {
+        return try {
+            val uri = android.net.Uri.parse(raw)
+            val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+            val id = when {
+                host == "youtu.be" -> uri.lastPathSegment
+                uri.path == "/watch" -> uri.getQueryParameter("v")
+                uri.path?.startsWith("/shorts/") == true -> uri.pathSegments.getOrNull(1)
+                uri.path?.startsWith("/embed/") == true -> uri.pathSegments.getOrNull(1)
+                else -> null
+            }
+            id?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
+        } catch (_: Exception) { null }
+    }
+
+    private fun playVideo(id: String) {
+        status.text = "YouTube gömülü oynatıcı yükleniyor…"
+        val html = """
+            <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style>
+            </head><body><div id="player"></div>
+            <script>
+            var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';
+            document.head.appendChild(tag);
+            var player;window.albatrosRepeat=$repeatEnabled;
+            function onYouTubeIframeAPIReady(){
+              player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$id',
+                playerVars:{playsinline:1,controls:1,rel:0,enablejsapi:1},
+                events:{onReady:function(){player.setPlaybackRate(${speeds[speedIndex]});},
+                  onStateChange:function(e){if(e.data===0&&window.albatrosRepeat){player.seekTo(0,true);player.playVideo();}}}});
+            }
+            </script></body></html>
+        """.trimIndent()
+        web.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null)
+        address.setText("https://www.youtube.com/watch?v=$id")
+    }
+
+    private fun showTimerOptions() {
+        val labels = arrayOf("15 dakika", "30 dakika", "45 dakika", "60 dakika", "Zamanlayıcıyı kapat")
+        val values = intArrayOf(15, 30, 45, 60, 0)
+        AlertDialog.Builder(this).setTitle("Uyku zamanlayıcısı")
+            .setItems(labels) { _, which ->
+                handler.removeCallbacks(timerTick)
+                if (values[which] == 0) {
+                    timerDeadline = 0L
+                    timerButton.text = "UYKU ZAMANLAYICI"
+                } else {
+                    timerDeadline = System.currentTimeMillis() + values[which] * 60_000L
+                    timerTick.run()
+                }
+            }.show()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(timerTick)
+        if (::web.isInitialized) {
+            web.stopLoading()
+            web.destroy()
+        }
+        super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_VIDEO_URL = "com.polat.albatros40.extra.YOUTUBE_URL"
+    }
+}
