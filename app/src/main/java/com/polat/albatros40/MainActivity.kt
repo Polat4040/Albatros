@@ -598,6 +598,47 @@ class MainActivity : Activity() {
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
         controls.addView(voiceCommandButton)
+        val steeringWheelButton = Button(this).apply {
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            fun refreshLabel() {
+                val enabled = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                    .getBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, false)
+                text = if (enabled) "🚗 DİREKSİYON TUŞU: AÇIK" else "🚗 DİREKSİYON TUŞU: KAPALI"
+            }
+            refreshLabel()
+            setOnClickListener {
+                val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                val enabled = preferences.getBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, false)
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Araç bağlantısı / direksiyon tuşu")
+                    .setMessage(
+                        "Bluetooth eşleştirmesini Android Bluetooth ayarlarından yap. " +
+                        "Araçtaki medya tuşu telefona KEYCODE_MEDIA_PLAY_PAUSE sinyali gönderiyorsa " +
+                        "uzun basış sesli asistan bildirimi oluşturur; bildirime dokununca park onayı istenir. " +
+                        "Kısa basış oynat/duraklat olarak kalır. Her araç bu sinyali iletmez."
+                    )
+                    .setPositiveButton(if (enabled) "KAPAT" else "AÇ") { _, _ ->
+                        preferences.edit().putBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, !enabled).apply()
+                        refreshLabel()
+                        status.text = if (enabled) {
+                            "Direksiyon tuşu kısayolu kapatıldı."
+                        } else {
+                            "Direksiyon tuşu kısayolu açıldı. Aracı park halinde test et."
+                        }
+                    }
+                    .setNeutralButton("BLUETOOTH AYARLARI") { _, _ ->
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                        } catch (_: Exception) {
+                            status.text = "Bluetooth ayarları açılamadı."
+                        }
+                    }
+                    .setNegativeButton("KAPAT", null)
+                    .show()
+            }
+        }
+        controls.addView(steeringWheelButton)
         val weatherButton = Button(this).apply {
             text = "📍 BULUNDUĞUM YERİN HAVA DURUMU"
             setTextColor(white)
@@ -893,6 +934,7 @@ class MainActivity : Activity() {
         restoreLastPlaylist()
         restoreCachedEpgGuide()
         handleIncomingIntent(intent)
+        handleSteeringAssistantIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -916,6 +958,20 @@ class MainActivity : Activity() {
         controllerFuture = null
         mediaController = null
         super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSteeringAssistantIntent(intent)
+    }
+
+    private fun handleSteeringAssistantIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_STEERING_VOICE_ASSISTANT, false) != true) return
+        intent.removeExtra(EXTRA_STEERING_VOICE_ASSISTANT)
+        mainHandler.post {
+            if (!isFinishing && !isDestroyed) confirmParkedAndStartVoiceCommand()
+        }
     }
 
     override fun onResume() {
@@ -3253,6 +3309,8 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
+        private const val KEY_STEERING_WHEEL_SHORTCUT_ENABLED = "steering_wheel_shortcut_enabled"
+        const val EXTRA_STEERING_VOICE_ASSISTANT = "extra_steering_voice_assistant"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
         const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
