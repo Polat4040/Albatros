@@ -188,20 +188,7 @@ class YoutubePlayerActivity : Activity() {
         status.text = "Sonuçlardan bir video seç; oynatıcı burada açılacak."
     }
 
-    private fun videoId(raw: String): String? {
-        return try {
-            val uri = android.net.Uri.parse(raw)
-            val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
-            val id = when {
-                host == "youtu.be" -> uri.lastPathSegment
-                uri.path == "/watch" -> uri.getQueryParameter("v")
-                uri.path?.startsWith("/shorts/") == true -> uri.pathSegments.getOrNull(1)
-                uri.path?.startsWith("/embed/") == true -> uri.pathSegments.getOrNull(1)
-                else -> null
-            }
-            id?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
-        } catch (_: Exception) { null }
-    }
+    private fun videoId(raw: String): String? = YouTubeUrlPolicy.videoId(raw)
 
     private fun playVideo(id: String) {
         status.text = "YouTube gömülü oynatıcı yükleniyor…"
