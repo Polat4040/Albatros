@@ -131,7 +131,8 @@ class MolaHomeActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
-                        1, 2, 4 -> openPlayer()\n                        3, 5 -> openPlayer(radioMode = true)
+                        1, 2, 4 -> openPlayer()
+                        3, 5 -> openPlayer(radioMode = true)
                         6 -> openPlayer()
                         7 -> openPlayer()
                     }
