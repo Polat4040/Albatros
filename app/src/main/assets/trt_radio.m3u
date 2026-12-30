@@ -1,0 +1,21 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="TRTRadyo1" group-title="Radyo",TRT Radyo 1
+https://radio-trtradyo1.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTFM" group-title="Radyo",TRT FM
+https://radio-trtfm.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTRadyo3" group-title="Radyo",TRT Radyo 3
+https://radio-trtradyo3.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTTurku" group-title="Radyo",TRT Türkü
+https://radio-trtturku.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTNagme" group-title="Radyo",TRT Nağme
+https://radio-trtnagme.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTRadyoHaber" group-title="Radyo",TRT Radyo Haber
+https://radio-trtradyohaber.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTCukurova" group-title="Radyo",TRT Çukurova
+https://radio-trtcukurova.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTTrabzon" group-title="Radyo",TRT Trabzon
+https://radio-trttrabzon.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTGAP" group-title="Radyo",TRT GAP Diyarbakır
+https://radio-trtgap.live.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTAntalya" group-title="Radyo",TRT Antalya
+https://radio-trtantalya.live.trt.com.tr/master.m3u8
