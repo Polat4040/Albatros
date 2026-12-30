@@ -2861,10 +2861,17 @@ class MainActivity : Activity() {
                     output.toString(Charsets.UTF_8.name())
                 } ?: error("Dosya okunamadı.")
 
-                val entries = M3uParser.parse(content)
-                if (entries.isEmpty()) {
+                val importedEntries = M3uParser.parse(content)
+                if (importedEntries.isEmpty()) {
                     error("Dosyada okunabilir M3U kanal kaydı bulunamadı.")
                 }
+                // Keep the radio catalogue available even when the restored/imported file contains TV only.
+                val bundledRadioEntries = if (importedEntries.none(AndroidAutoCategory::isRadioEntry)) {
+                    assets.open("trt_radio.m3u").bufferedReader(Charsets.UTF_8).use { radioInput ->
+                        M3uParser.parse(radioInput.readText())
+                    }
+                } else emptyList()
+                val entries = importedEntries + bundledRadioEntries
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     if (rememberForRefresh != null) {
