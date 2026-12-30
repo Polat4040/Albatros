@@ -13,6 +13,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.view.Gravity
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -96,9 +100,31 @@ class MapActivity : Activity() {
         destinationInput = EditText(this).apply {
             hint = "Varış noktası veya adres"
             setSingleLine(true)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            isLongClickable = true
+            showSoftInputOnFocus = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener {
+                requestFocus()
+                post {
+                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                        .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                        .hideSoftInputFromWindow(windowToken, 0)
+                    searchAddress()
+                    true
+                } else false
+            }
         }
         val modeButton = Button(this).apply {
             text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
@@ -149,6 +175,7 @@ class MapActivity : Activity() {
         ))
         root.addView(status)
         setContentView(root)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         mapView.getMapAsync { loadedMap ->
             map = loadedMap
