@@ -645,5 +645,10 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
         const val KEY_LAST_CHANNEL_MEDIA_ID = "last_channel_media_id"
         const val STABLE_PLAYBACK_RETRY_RESET_MS = 30_000L
+        const val KEY_STEERING_WHEEL_SHORTCUT_ENABLED = "steering_wheel_shortcut_enabled"
+        const val STEERING_LONG_PRESS_MS = 750L
+        const val STEERING_NOTIFICATION_ID = 4182
+        const val STEERING_NOTIFICATION_CHANNEL = "albatros_steering_voice"
+        const val ACTION_OPEN_STEERING_VOICE_ASSISTANT = "com.polat.albatros40.action.OPEN_STEERING_VOICE_ASSISTANT"
     }
 }
