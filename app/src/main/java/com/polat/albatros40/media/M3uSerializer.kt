@@ -17,9 +17,11 @@ object M3uSerializer {
         entries.forEach { entry ->
             val attributes = LinkedHashMap(entry.attributes)
             if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
-            val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
-                "$key=\"${escapeAttribute(value)}\""
-            }
+            val serializedAttributes = attributes.entries
+                .filter { (key, _) -> key.matches(ATTRIBUTE_NAME_PATTERN) }
+                .joinToString(" ") { (key, value) ->
+                    "$key=\"${escapeAttribute(value)}\""
+                }
             val duration = entry.durationSeconds?.toString() ?: "-1"
             val title = entry.name.replace("\r", " ").replace("\n", " ")
             append("#EXTINF:$duration")
@@ -28,6 +30,8 @@ object M3uSerializer {
             appendLine(entry.url)
         }
     }
+
+    private val ATTRIBUTE_NAME_PATTERN = Regex("""[A-Za-z0-9_-]+""")
 
     private fun escapeAttribute(value: String): String =
         value.replace("\\", "\\\\").replace("\"", "\\\"")
