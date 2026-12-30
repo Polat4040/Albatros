@@ -45,7 +45,7 @@ class VoiceCommandPolicyTest {
     }
 
     @Test fun rejectsUnknownAndEmptyNamedCommands() {
-        assertNull(VoiceCommandPolicy.parse("hava nasıl"))
+        assertNull(VoiceCommandPolicy.parse("bu ne komut"))
         assertNull(VoiceCommandPolicy.parse("Kanal aç"))
     }
 }
