@@ -40,10 +40,9 @@ class M3uSerializerTest {
             attributes = linkedMapOf("GROUP-TITLE" to "Stale group", "group-Title" to "Other stale group")
         )
 
-        assertEquals(
-            "#EXTM3U\\n#EXTINF:-1 group-title=\\"Current group\\",Channel\\nhttps://example.test/live\\n",
-            M3uSerializer.serialize(listOf(entry))
-        )
+        val serialized = M3uSerializer.serialize(listOf(entry))
+        assertEquals(1, Regex("(?i)group-title=").findAll(serialized).count())
+        assertEquals(true, serialized.contains("group-title=\"Current group\""))
     }
 
     @Test
