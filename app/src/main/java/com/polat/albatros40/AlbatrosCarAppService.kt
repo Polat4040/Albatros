@@ -1,0 +1,152 @@
+package com.polat.albatros40
+
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import androidx.car.app.CarAppService
+import androidx.car.app.Screen
+import androidx.car.app.Session
+import androidx.car.app.model.Action
+import androidx.car.app.model.ItemList
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.Row
+import androidx.car.app.model.Template
+import androidx.car.app.validation.HostValidator
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
+import com.polat.albatros40.media.M3uEntry
+
+/** Template-based Android Auto media browser. Playback remains owned by MediaLibraryService. */
+class AlbatrosCarAppService : CarAppService() {
+    override fun createHostValidator(): HostValidator {
+        return if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+        } else {
+            HostValidator.Builder(applicationContext)
+                .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
+                .build()
+        }
+    }
+
+    override fun onCreateSession(): Session = AlbatrosCarSession()
+}
+
+private class AlbatrosCarSession : Session() {
+    override fun onCreateScreen(intent: Intent): Screen = AlbatrosCarHomeScreen(carContext)
+}
+
+private class AlbatrosCarHomeScreen(
+    carContext: androidx.car.app.CarContext
+) : Screen(carContext) {
+    override fun onGetTemplate(): Template {
+        val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(carContext))
+        val favorites = carContext.getSharedPreferences("albatros40_preferences", 0)
+            .getStringSet("favorite_channel_ids", emptySet())
+            ?.toSet()
+            .orEmpty()
+        val groups = AndroidAutoCatalogue.groupNames(entries)
+        val list = ItemList.Builder()
+            .addItem(folderRow("Tüm Kanallar", entries.size) {
+                screenManager.push(AlbatrosCarChannelScreen(carContext, "Tüm Kanallar", entries))
+            })
+            .addItem(folderRow("Favoriler", AndroidAutoCatalogue.favoriteEntries(entries, favorites).size) {
+                screenManager.push(
+                    AlbatrosCarChannelScreen(
+                        carContext,
+                        "Favoriler",
+                        AndroidAutoCatalogue.favoriteEntries(entries, favorites)
+                    )
+                )
+            })
+            .addItem(folderRow("Radyo", entries.count(AndroidAutoCategory::isRadioEntry)) {
+                screenManager.push(
+                    AlbatrosCarChannelScreen(
+                        carContext,
+                        "Radyo",
+                        entries.filter(AndroidAutoCategory::isRadioEntry)
+                    )
+                )
+            })
+        groups.forEach { group ->
+            val groupEntries = entries.filter { AndroidAutoCatalogue.groupName(it) == group }
+            list.addItem(folderRow(group, groupEntries.size) {
+                screenManager.push(AlbatrosCarChannelScreen(carContext, group, groupEntries))
+            })
+        }
+        return ListTemplate.Builder()
+            .setTitle("Albatros40")
+            .setHeaderAction(Action.APP_ICON)
+            .setSingleList(list.build())
+            .build()
+    }
+
+    private fun folderRow(title: String, count: Int, onClick: () -> Unit): Row =
+        Row.Builder()
+            .setTitle(title)
+            .addText("$count yayın")
+            .setBrowsable(true)
+            .setOnClickListener(onClick)
+            .build()
+}
+
+private class AlbatrosCarChannelScreen(
+    carContext: androidx.car.app.CarContext,
+    private val title: String,
+    private val entries: List<M3uEntry>
+) : Screen(carContext) {
+    override fun onGetTemplate(): Template {
+        val list = ItemList.Builder()
+        entries.forEach { entry ->
+            list.addItem(
+                Row.Builder()
+                    .setTitle(entry.name)
+                    .apply {
+                        entry.group?.takeIf { it.isNotBlank() }?.let(::addText)
+                    }
+                    .setOnClickListener { play(entry) }
+                    .build()
+            )
+        }
+        return ListTemplate.Builder()
+            .setTitle(title)
+            .setHeaderAction(Action.BACK)
+            .setSingleList(list.build())
+            .build()
+    }
+
+    private fun play(entry: M3uEntry) {
+        val token = SessionToken(
+            carContext,
+            ComponentName(carContext, AlbatrosPlaybackService::class.java)
+        )
+        val future = MediaController.Builder(carContext, token).buildAsync()
+        future.addListener(
+            {
+                try {
+                    val controller = future.get()
+                    val metadata = MediaMetadata.Builder()
+                        .setTitle(entry.name)
+                        .setArtist(entry.group)
+                        .build()
+                    controller.setMediaItem(
+                        MediaItem.Builder()
+                            .setMediaId(AndroidAutoMediaId.forEntry(entry))
+                            .setUri(entry.url)
+                            .setMediaMetadata(metadata)
+                            .build()
+                    )
+                    controller.prepare()
+                    controller.play()
+                    controller.release()
+                } catch (_: Exception) {
+                    // The existing MediaLibraryService remains available through the standard
+                    // Android Auto media browser if a host cannot establish this controller.
+                }
+            },
+            MoreExecutors.directExecutor()
+        )
+    }
+}
