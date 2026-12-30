@@ -2,6 +2,134 @@
 
 ## Latest verified build — 2026-12-30
 - Repository: Polat4040/Albatros
+- Workflow run: #420
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52716346368
+- Commit: b4094389cd1567319e27cbb0b2adaa39273bf96d (controls ScrollView layout-parameter correction)
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18225827786
+- Artifact archive size: 6,671,979 bytes
+- Artifact archive SHA-256: `e3fff473d656b497aead0cbd7dd219466970baccad84cb3226a28288336e5b3d`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52716346368
+
+- Repository: Polat4040/Albatros
+- Workflow run: #417
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52712913097
+- Commit: 91f2b53390483c60d4ae6cd43055c813a38d0364 (documentation-only source audit)
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- App version: see APK manifest; this documentation-only run did not change app version.
+- Artifact: `Albatros40-debug-apk` (installable debug APK ZIP)
+- Artifact ID: 18225052680
+- Artifact archive size: 6,671,772 bytes
+- Artifact archive SHA-256: `afd4f1b9bf1b46e6eb1cf312cd1e1fe4ff3357c0ac7092fe8d29fa25daf835ed`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52712913097
+
+## Previous verified build — 2026-12-30
+- Workflow run: #413
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52653748196
+- Source commit: 56700709fedb7e91489120d4655a6ab872145c4c
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
+- Artifact ID: 18200771338
+- Artifact archive size: 6,671,777 bytes
+- Artifact archive SHA-256: `90bd23c8753ba8d3b7f309f057b915b2d371bfb594bf25d99fefc716de577611`
+- Artifact expires: 2027-01-29
+
+### Changes included in source commit 5670070
+- Channel list virtualization with RecyclerView.
+- Safe cleanup of recycled channel-logo image requests.
+- Shared channel-row type constants and correctly scoped RecyclerView holder.
+- Incremental refresh of only the previously selected and newly selected channel rows.
+- Synchronization of the selected-row highlight baseline after a full list refresh.
+
+## Previous verified build
+- Last previously documented verification: 2026-12-29
+- Workflow run: #361
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52632766191
+- Commit: 87a44bd754c84b500e8d39a820aafbbd8de9f32b
+- Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload succeeded.
+- App version: 1.1.3 (versionCode 14).
+- Artifact: Albatros40-debug-apk (ZIP containing the installable APK and checksum)
+- Artifact ID: 18192376080
+- Artifact archive size: 5,748,123 bytes
+- Artifact archive SHA-256: `95d88619d21e62141e43fde199582b5fb8bea5cd9b644494c9ac8ffc3a72a1b9`
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52632766191
+
+## Previous verified build
+- Workflow run: #354
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52631323848
+- Commit: 38a4358f23e432ffa5e0ca9a94ce72bfb812d87a
+- App version: 1.1.2 (versionCode 13).
+- Artifact ID: 18191755775
+- Artifact archive size: 5,746,836 bytes
+- Artifact archive SHA-256: `cd23eed4c68ba23e1cc2b2d303168bf31ca1df3413928c392c3cf566a02d9e83`
+
+## Previous verified build
+- Workflow run: #351
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52630466435
+- Commit: 6f2ab786ba479c6dfbc201ee074a6c77f9a78637
+- App version: 1.1.2 (versionCode 13).
+- Artifact ID: 18190998055
+- Artifact archive size: 5,746,682 bytes
+- Artifact archive SHA-256: `87f3d007f9f479e128003e559a9936e00ed3d97195d88a324fccd6abf73b963a`
+
+## Verification boundary
+CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device. Android Auto search, browsing, and playback still require end-to-end testing with a compatible phone and car/head unit.
+
+## Implemented foundation
+- M3U/M3U8 parser and parser unit tests, including malformed authority/port checks.
+- Import local playlists using Android document picker.
+- Import HTTP/HTTPS playlist URLs with response and 8 MB size checks.
+- Follow at most five HTTP/HTTPS redirects; reject non-HTTP(S) redirect targets and HTTPS-to-HTTP downgrade redirects.
+- Allow cleartext traffic for legacy HTTP playlist/stream providers; prefer HTTPS because HTTP traffic is unencrypted.
+- Channel grouping, search, favourites, and radio-name/group filter.
+- Media3 playback through a MediaSessionService.
+- Queue metadata, next/previous media-session controls, shuffle and repeat.
+- Persist shuffle/repeat preferences and favourites locally.
+- Stop playback from the app UI.
+- Remember the last selected/playing channel; update the remembered channel as playback moves through the queue. The app highlights the remembered channel on next launch but does not auto-play it.
+- Resolve relative, root-relative, and protocol-relative stream URLs in remote playlists against the final URL after HTTP redirects.
+- Refresh the last imported playlist from its saved file URI or internet URL with one tap.
+- Ignore stale asynchronous playlist download results when a newer playlist has been selected.
+- Read and parse local document-provider playlists on a background thread so slow providers do not block the UI; discard stale results after a newer import or Activity teardown.
+- Preserve the active playlist and saved refresh source when local, remote, or multi-file imports contain no readable channel entries.
+- Keep the selected channel highlight synchronized with queue transitions; match the active queue item by media index and stream URL.
+- Accept shared M3U/M3U8 playlists from other apps through ACTION_SEND and ACTION_SEND_MULTIPLE, including EXTRA_STREAM and ClipData URI sources.
+- Open direct HTTP/HTTPS M3U/M3U8 links through ACTION_VIEW; also accept content/file ACTION_VIEW URIs.
+- Combine multiple shared playlist files into one session-only playlist with a combined 8 MB size cap.
+- Accept playlist links shared as text and safely follow only HTTP/HTTPS redirects without HTTPS downgrade.
+- Optional foreground GPS speed warning for Android Auto/phone use, with user acknowledgement, notification/location permission checks, stale-reading rejection, and speed-accuracy filtering.
+- Favourites manager, recent-play history, playlist statistics, M3U export for all/favourites/visible channels, selected-channel sharing, sleep timer, duplicate filtering, sorting, compact view, and collapsible groups.
+- Android Auto browsable media-library catalogue with all channels, favourites, recent channels, radio, categories, pagination, and search.
+- Channel catalogue is rendered with RecyclerView to virtualize rows; recycled logo requests are cleared, and selection changes refresh only the affected rows when possible.
+
+## Known limitations
+- CI verifies compilation, configured unit tests, APK structure/checksum, and artifact upload. It does not prove runtime behavior on a physical Android device.
+- No physical Android device test has been performed.
+- This is an independently developed Albatros40 foundation, not a feature-complete Mola Plus replacement.
+- Mola Plus YouTube, web browser, voice assistant, navigation/maps, EPG, provider authentication, subtitles/audio track selection, and other features are not yet ported.
+- Playlist parsing does not guarantee that a stream is reachable or supported by Media3; provider-specific authentication/DRM and some protocols remain unsupported.
+- GPS accuracy metadata is optional on older Android/provider combinations; when unavailable, the validator can only check speed presence, finiteness, non-negativity, and reading age.
+
+## Mola Plus migration rule
+- Mola Plus remains the primary/base application.
+- Preserve working Mola Plus features.
+- Use Albatros only to replace a feature confirmed missing or broken in Mola Plus.
+- Do not merge APK/DEX files. Implement migrations as normal Android source modules and verify them individually.
+
+## Source/tooling blocker
+The supplied archives contain compiled APKs and assets, not an original Gradle/Kotlin/Java Android Studio source project. A safe feature migration needs the original source project or a suitable APK decompilation and Android build toolchain. A successful starter-project CI build must not be described as proof of Mola Plus parity.
+
+## Additional source audit — 2026-12-30
+- Reviewed the current Android Auto catalogue helpers and their unit tests: group normalization, stale group rejection, favourites, recent-history identity matching, search ranking, and overflow-safe pagination have explicit coverage.
+- Reviewed shared-playlist URL extraction and redirect validation: only HTTP(S) URLs with a valid host/port and no embedded credentials are accepted; HTTPS-to-HTTP redirects are rejected; unmatched closing punctuation is removed without stripping balanced URL parentheses.
+- Checked the repository for TODO/FIXME markers; no matches were returned by GitHub code search.
+- Reviewed the CI workflow: pushes to main automatically run unit tests, assemble the debug APK, verify APK structure, generate a SHA-256 checksum, and upload the APK artifact.
+- The source audit itself was read-only; no application behavior or version number was changed.
+- Repository: Polat4040/Albatros
 - Workflow run: #417
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52712913097
 - Commit: 91f2b53390483c60d4ae6cd43055c813a38d0364 (documentation-only source audit)
