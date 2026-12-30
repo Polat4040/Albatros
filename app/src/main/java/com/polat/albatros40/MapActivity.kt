@@ -246,11 +246,19 @@ class MapActivity : Activity() {
                 status.text = "Harita hazır • OpenStreetMap / OpenFreeMap"
                 tts = TextToSpeech(this@MapActivity) { result ->
                     if (result == TextToSpeech.SUCCESS) {
-                        tts?.language = Locale("tr", "TR")
-                        ttsReady = true
-                        latestLocation?.takeIf { roadHazardAlertsEnabled }?.let {
-                            refreshNearbyRoadHazards(it, force = true)
+                        val languageResult = tts?.setLanguage(Locale("tr", "TR"))
+                        ttsReady = languageResult == TextToSpeech.LANG_AVAILABLE ||
+                            languageResult == TextToSpeech.LANG_COUNTRY_AVAILABLE
+                        if (ttsReady) {
+                            latestLocation?.takeIf { roadHazardAlertsEnabled }?.let {
+                                refreshNearbyRoadHazards(it, force = true)
+                            }
+                        } else {
+                            status.text = "Türkçe ses paketi kullanılamıyor; yol uyarıları ekranda gösterilecek."
                         }
+                    } else {
+                        ttsReady = false
+                        status.text = "Sesli uyarı motoru başlatılamadı."
                     }
                 }
                 loadedMap.cameraPosition = CameraPosition.Builder()
