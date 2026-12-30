@@ -1984,7 +1984,7 @@ class MainActivity : Activity() {
         }
 
         fun positionOf(entry: M3uEntry): Int =
-            rows.indexOfFirst { it.type == TYPE_CHANNEL && it.entry == entry }
+            rows.indexOfFirst { it.type == ChannelRowType.TYPE_CHANNEL && it.entry == entry }
 
         override fun getItemViewType(position: Int): Int = rows[position].type
 
@@ -1999,7 +1999,7 @@ class MainActivity : Activity() {
             clearLogoRequests(holder)
             holder.container.removeAllViews()
             when (item.type) {
-                TYPE_SUMMARY -> {
+                ChannelRowType.TYPE_SUMMARY -> {
                     val summary = TextView(this@MainActivity).apply {
                         text = item.title
                         textSize = 12f
@@ -2009,7 +2009,7 @@ class MainActivity : Activity() {
                     }
                     holder.container.addView(summary)
                 }
-                TYPE_EMPTY -> {
+                ChannelRowType.TYPE_EMPTY -> {
                     val empty = TextView(this@MainActivity).apply {
                         text = item.title
                         textSize = 14f
@@ -2018,7 +2018,7 @@ class MainActivity : Activity() {
                     }
                     holder.container.addView(empty)
                 }
-                TYPE_GROUP -> {
+                ChannelRowType.TYPE_GROUP -> {
                     val heading = TextView(this@MainActivity).apply {
                         text = item.title
                         textSize = 17f
@@ -2039,7 +2039,7 @@ class MainActivity : Activity() {
                     }
                     holder.container.addView(heading)
                 }
-                TYPE_CHANNEL -> {
+                ChannelRowType.TYPE_CHANNEL -> {
                     val entry = item.entry ?: return
                     val row = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -2110,7 +2110,7 @@ class MainActivity : Activity() {
                     }
                     holder.container.addView(row)
                 }
-                TYPE_DIVIDER -> {
+                ChannelRowType.TYPE_DIVIDER -> {
                     val divider = View(this@MainActivity).apply {
                         setBackgroundColor(Color.rgb(38, 63, 83))
                     }
