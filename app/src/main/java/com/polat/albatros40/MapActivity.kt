@@ -62,6 +62,7 @@ class MapActivity : Activity() {
     private var lastGuidanceAnnouncementAt = 0L
     private var addressSearchGeneration = 0
     private var routeRequestGeneration = 0
+    private var lastAddressRequestAt = 0L
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -148,6 +149,7 @@ class MapActivity : Activity() {
             text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
             setOnClickListener {
                 selectedTravelMode = (selectedTravelMode + 1) % travelModes.size
+                routeRequestGeneration++ // Invalidate route results created for the previous travel mode.
                 text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
             }
         }
@@ -191,6 +193,13 @@ class MapActivity : Activity() {
         root.addView(mapView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        root.addView(TextView(this).apply {
+            text = "© OpenStreetMap contributors • Geocoding: Nominatim • Routing: OSRM"
+            textSize = 10f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, dp(3))
+        })
         root.addView(status)
         setContentView(root)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -247,6 +256,12 @@ class MapActivity : Activity() {
         status.text = "Adres önerileri aranıyor…"
         networkExecutor.execute {
             try {
+                // Nominatim's public endpoint requires a maximum of one request per second.
+                if (requestGeneration != addressSearchGeneration || isFinishing || isDestroyed) return@execute
+                val waitMs = 1_000L - (android.os.SystemClock.elapsedRealtime() - lastAddressRequestAt)
+                if (waitMs > 0L) Thread.sleep(waitMs)
+                if (requestGeneration != addressSearchGeneration || isFinishing || isDestroyed) return@execute
+                lastAddressRequestAt = android.os.SystemClock.elapsedRealtime()
                 val encoded = URLEncoder.encode(query, "UTF-8")
                 val connection = (URL("https://nominatim.openstreetmap.org/search?q=$encoded&format=jsonv2&limit=5").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000
@@ -375,6 +390,7 @@ class MapActivity : Activity() {
                     android.app.AlertDialog.Builder(this)
                         .setTitle("Alternatif rotalar")
                         .setItems(labels.toTypedArray()) { _, which ->
+                            if (requestGeneration != routeRequestGeneration || isFinishing || isDestroyed) return@setItems
                             drawSelectedRoute(choices[which], origin)
                         }
                         .setNegativeButton("İPTAL", null)
