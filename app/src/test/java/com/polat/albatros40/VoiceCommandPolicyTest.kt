@@ -26,7 +26,10 @@ class VoiceCommandPolicyTest {
 
     @Test fun recognizesFirstTvAndRadio() {
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("Televizyonu aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV yi başlat")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyo aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyoyu aç")?.action)
     }
 
     @Test fun extractsNamedChannelsAndRadioStations() {
