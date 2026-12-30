@@ -56,6 +56,7 @@ class MapActivity : Activity() {
     private var routeLine: Polyline? = null
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private var routeInstructions: List<String> = emptyList()
     private var routeManeuverPoints: List<LatLng?> = emptyList()
     private var instructionIndex = 0
@@ -240,7 +241,13 @@ class MapActivity : Activity() {
             loadedMap.setStyle(MAP_STYLE_URL) {
                 status.text = "Harita hazır • OpenStreetMap / OpenFreeMap"
                 tts = TextToSpeech(this@MapActivity) { result ->
-                    if (result == TextToSpeech.SUCCESS) tts?.language = Locale("tr", "TR")
+                    if (result == TextToSpeech.SUCCESS) {
+                        tts?.language = Locale("tr", "TR")
+                        ttsReady = true
+                        latestLocation?.takeIf { roadHazardAlertsEnabled }?.let {
+                            refreshNearbyRoadHazards(it, force = true)
+                        }
+                    }
                 }
                 loadedMap.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(DEFAULT_LATITUDE, DEFAULT_LONGITUDE))
@@ -587,17 +594,20 @@ class MapActivity : Activity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed || !roadHazardAlertsEnabled) return@runOnUiThread
                     val current = latestLocation ?: return@runOnUiThread
-                    for ((id, point, label) in hazards) {
+                    val nearby = hazards.mapNotNull { (id, point, label) ->
                         val distance = RadarAlertPolicy.haversineDistanceMeters(
                             current.latitude, current.longitude, point.latitude, point.longitude
-                        ) ?: continue
+                        ) ?: return@mapNotNull null
+                        Triple(distance, id, label)
+                    }.sortedBy { it.first }
+                    for ((distance, id, label) in nearby) {
                         val stage = RadarAlertPolicy.stageFor(distance)
                         if (stage == RadarAlertStage.OUTSIDE) {
                             if (distance > RadarAlertPolicy.RESET_DISTANCE_METERS) roadHazardLastStage.remove(id)
                             continue
                         }
                         val previous = roadHazardLastStage[id] ?: RadarAlertStage.OUTSIDE
-                        if (stage.ordinal > previous.ordinal) {
+                        if (stage.ordinal > previous.ordinal && ttsReady) {
                             roadHazardLastStage[id] = stage
                             val message = if (stage == RadarAlertStage.NEAR) {
                                 "Dikkat! $label, yaklaşık ${distance.toInt()} metre ileride."
@@ -605,7 +615,8 @@ class MapActivity : Activity() {
                                 "İleride yol çalışması var. Yaklaşık ${distance.toInt()} metre."
                             }
                             status.text = message
-                            tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "roadwork-$id-${stage.name}")
+                            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "roadwork-$id-${stage.name}")
+                            break // Speak only the nearest new hazard on each refresh.
                         }
                     }
                     val activeIds = hazards.map { it.first }.toSet()
