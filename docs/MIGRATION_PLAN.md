@@ -22,6 +22,14 @@
 - Neither original Android Studio source project is present in the current build workspace. The Albatros compiled APK is also not available in the workspace.
 - The current environment has Java but no `jadx`, `apktool`, `aapt`, or local Gradle executable. Therefore full APK decompilation, resource extraction, and reliable repackaging cannot currently be performed here.
 
+## Voice and navigation gap assessment — 2026-12-30
+
+- Mola Plus APK metadata inventory records 610 indexed Turkish voice assets (about 94 minutes total); the inventory explicitly warns that metadata does not establish runtime selection logic or reachable behavior. The audio and scripts are not copied into Albatros40.
+- The current Albatros40 source tree has no dedicated voice-assistant, speech/TTS, map, or turn-by-turn navigation module. Its existing speed-monitoring service is a separate driving-safety feature, not a replacement for the Mola Plus assistant.
+- Existing reusable foundation: configurable speed threshold and GPS validation/trigger logic. This can later publish events to a separately designed assistant interface, but no speech playback should be wired until the response policy, audio focus, permissions, and lifecycle are defined and tested.
+- Safe next implementation sequence: (1) define a small platform-independent assistant event/response contract, (2) add deterministic unit tests for event-to-response selection and cooldown/duplicate suppression, (3) connect Android TextToSpeech behind an injectable adapter, (4) test audio focus and foreground/background behavior on a device. Use newly authored text and system TTS initially; do not redistribute Mola Plus recordings.
+- Navigation remains a separate gap: no map or route-guidance source module was found in the current repository tree. Do not copy Mola Plus map assets or endpoint assumptions without checking licensing, provider terms, privacy, and current API behavior.
+
 ## Integration checklist
 
 - [x] Inspect Mola Plus APK archive integrity, DEX count, asset inventory, build metadata, and embedded release notes.
