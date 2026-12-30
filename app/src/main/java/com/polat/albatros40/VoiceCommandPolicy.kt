@@ -34,6 +34,10 @@ internal object VoiceCommandPolicy {
         if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
         if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal|dinle)"))) return Command(Action.OPEN_FIRST_RADIO)
 
+        if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
+            return Command(Action.OPEN_YOUTUBE_FILM, "")
+        }
+
         if (normalized.startsWith("youtube ")) {
             val afterYoutube = original.substringAfter(' ').trim()
             val normalizedAfter = normalize(afterYoutube)
