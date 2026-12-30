@@ -138,6 +138,7 @@ class MainActivity : Activity() {
     private var shuffleEnabled = false
     private var repeatMode = Player.REPEAT_MODE_OFF
     private var playlistLoadGeneration = 0
+    @Volatile private var activeXtreamClient: XtreamApiClient? = null
     private var preserveSearchOnNextPlaylistLoad = false
 
     private val navy = Color.rgb(10, 31, 55)
@@ -1508,6 +1509,10 @@ class MainActivity : Activity() {
     }
 
     private fun playEntry(entry: M3uEntry) {
+        if (entry.attributes["xtream-type"] == "series") {
+            showSeriesSeasons(entry)
+            return
+        }
         if (::playerView.isInitialized) {
             playerView.visibility = View.VISIBLE
             videoScaleControls.visibility = View.VISIBLE
@@ -1519,8 +1524,9 @@ class MainActivity : Activity() {
             return
         }
         // Keep navigation within the active search/favorites/radio results.
-        val queue = PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
-        val startIndex = PlaybackQueue.findStartIndex(queue, entry)
+        val isEpisode = entry.attributes["xtream-type"] == "episode"
+        val queue = if (isEpisode) listOf(entry) else PlaybackQueue.selectQueue(displayedEntries, allEntries, entry)
+        val startIndex = if (isEpisode) 0 else PlaybackQueue.findStartIndex(queue, entry)
         if (startIndex == null) {
             status.text = "Seçilen kanal artık listede yok. Listeyi yenileyip tekrar dene."
             return
@@ -1639,10 +1645,12 @@ class MainActivity : Activity() {
         status.text = "Xtream hesabı doğrulanıyor ve kataloglar alınıyor…"
         Thread {
             try {
-                val catalog = XtreamApiClient(server, username, password).loadCatalog()
-                if (catalog.entries.isEmpty()) error("Hesap doğrulandı ancak canlı TV veya film kaydı bulunamadı.")
+                val client = XtreamApiClient(server, username, password)
+                val catalog = client.loadCatalog()
+                if (catalog.entries.isEmpty()) error("Hesap doğrulandı ancak katalog kaydı bulunamadı.")
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    activeXtreamClient = client
                     radioOnly = false
                     selectedContentType = XtreamContentType.ALL
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -1654,7 +1662,7 @@ class MainActivity : Activity() {
                     radioButton.text = "RADYO İSTASYONLARINA GEÇ"
                     updateContentTypeButtonLabel()
                     showEntries(catalog.entries)
-                    status.text = "Xtream yüklendi: ${catalog.liveCount} canlı TV • ${catalog.movieCount} film • ${catalog.seriesCount} dizi (dizi bölümleri sıradaki geliştirme)."
+                    status.text = "Xtream yüklendi: ${catalog.liveCount} canlı TV • ${catalog.movieCount} film • ${catalog.seriesCount} dizi. Diziye dokunarak sezonları aç."
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -1664,6 +1672,49 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun showSeriesSeasons(series: M3uEntry) {
+        val client = activeXtreamClient
+        val seriesId = series.attributes["xtream-id"]
+        if (client == null || seriesId.isNullOrBlank()) {
+            status.text = "Dizi ayrıntısı için Xtream hesabına yeniden bağlan."
+            return
+        }
+        status.text = "${series.name} bölümleri yükleniyor…"
+        Thread {
+            try {
+                val episodes = client.loadSeriesEpisodes(seriesId)
+                if (episodes.isEmpty()) error("Bu dizide oynatılabilir bölüm bulunamadı.")
+                val seasons = episodes.groupBy { it.season }.toSortedMap(compareBy { it.toIntOrNull() ?: Int.MAX_VALUE })
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || activeXtreamClient !== client) return@post
+                    val seasonNames = seasons.keys.map { "SEZON $it  •  ${seasons[it]?.size ?: 0} bölüm" }.toTypedArray()
+                    AlertDialog.Builder(this).setTitle(series.name).setItems(seasonNames) { _, which ->
+                        val seasonKey = seasons.keys.elementAt(which)
+                        showSeriesEpisodes(series.name, seasonKey, seasons[seasonKey].orEmpty())
+                    }.setNegativeButton("KAPAT", null).show()
+                    status.text = "${series.name}: ${episodes.size} bölüm hazır."
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || activeXtreamClient !== client) return@post
+                    status.text = "Dizi bölümleri alınamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                    Toast.makeText(this, "Dizi bölümleri yüklenemedi.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun showSeriesEpisodes(seriesName: String, season: String, episodes: List<XtreamEpisode>) {
+        val labels = episodes.map { it.entry.name }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("$seriesName • Sezon $season")
+            .setItems(labels) { _, which ->
+                val episode = episodes[which].entry
+                selectedEntry = episode
+                playEntry(episode)
+                status.text = "Açılıyor: ${episode.name}"
+            }.setNegativeButton("GERİ", null).show()
     }
 
     private fun downloadPlaylist(address: String, rememberForRefresh: Boolean = true) {
@@ -2726,9 +2777,13 @@ class MainActivity : Activity() {
                         true
                     }
                     row.setOnClickListener {
-                        selectedEntry = entry
-                        playEntry(entry)
-                        updateSelectedRowHighlight()
+                        if (entry.attributes["xtream-type"] == "series") {
+                            showSeriesSeasons(entry)
+                        } else {
+                            selectedEntry = entry
+                            playEntry(entry)
+                            updateSelectedRowHighlight()
+                        }
                     }
                     holder.container.addView(row)
                 }
