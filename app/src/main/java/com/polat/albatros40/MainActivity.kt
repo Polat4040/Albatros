@@ -838,6 +838,11 @@ class MainActivity : Activity() {
 
     private fun handleIncomingIntent(incoming: Intent?) {
         if (incoming == null) return
+        if (incoming.getBooleanExtra(EXTRA_OPEN_RADIO_MODE, false)) {
+            radioOnly = true
+            if (::radioButton.isInitialized) radioButton.text = "RADYO MODU: AÇIK"
+            renderEntries(searchInput.text.toString())
+        }
         when (incoming.action) {
             Intent.ACTION_SEND_MULTIPLE -> {
                 val extraUris = incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
@@ -2551,6 +2556,7 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
+        const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
