@@ -1459,12 +1459,18 @@ class MainActivity : Activity() {
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         val legacyFavoriteUrls = preferences.getStringSet(KEY_LEGACY_FAVORITES, emptySet()) ?: emptySet()
         if (legacyFavoriteUrls.isNotEmpty()) {
-            favoriteIds.addAll(FavoriteChannelIdentity.migrateLegacyUrls(entries, favoriteIds, legacyFavoriteUrls))
-            preferences.edit()
-                .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet())
-                .remove(KEY_LEGACY_FAVORITES)
-                .apply()
-            AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
+            val migration = FavoriteChannelIdentity.migrateLegacyUrlsKeepingUnmatched(
+                entries, favoriteIds, legacyFavoriteUrls
+            )
+            favoriteIds.addAll(migration.favoriteIds)
+            preferences.edit().apply {
+                putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet())
+                if (migration.remainingLegacyUrls.isEmpty()) remove(KEY_LEGACY_FAVORITES)
+                else putStringSet(KEY_LEGACY_FAVORITES, migration.remainingLegacyUrls)
+            }.apply()
+            if (migration.favoriteIds != favoriteIds || migration.remainingLegacyUrls != legacyFavoriteUrls) {
+                AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
+            }
         }
         val currentItem = mediaController?.currentMediaItem
         val currentUrl = currentItem?.localConfiguration?.uri?.toString()

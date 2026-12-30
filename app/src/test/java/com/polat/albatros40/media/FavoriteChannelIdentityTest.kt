@@ -47,4 +47,29 @@ class FavoriteChannelIdentityTest {
         val existing = setOf(FavoriteChannelIdentity.idFor(sports))
         assertEquals(existing, FavoriteChannelIdentity.migrateLegacyUrls(listOf(sports), existing, emptySet()))
     }
+
+    @Test
+    fun migrationKeepsUnmatchedLegacyUrlsForLaterPlaylistLoads() {
+        val sports = entry("Sports", "news.sports")
+        val missingUrl = "https://example.test/not-loaded-yet"
+        val result = FavoriteChannelIdentity.migrateLegacyUrlsKeepingUnmatched(
+            listOf(sports),
+            emptySet(),
+            setOf(sports.url, missingUrl)
+        )
+        assertEquals(setOf(FavoriteChannelIdentity.idFor(sports)), result.favoriteIds)
+        assertEquals(setOf(missingUrl), result.remainingLegacyUrls)
+    }
+
+    @Test
+    fun migrationConsumesLegacyUrlOnceItAppearsInLaterPlaylist() {
+        val sports = entry("Sports", "news.sports")
+        val result = FavoriteChannelIdentity.migrateLegacyUrlsKeepingUnmatched(
+            listOf(sports),
+            emptySet(),
+            setOf(sports.url)
+        )
+        assertEquals(setOf(FavoriteChannelIdentity.idFor(sports)), result.favoriteIds)
+        assertEquals(emptySet<String>(), result.remainingLegacyUrls)
+    }
 }
