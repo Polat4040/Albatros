@@ -1075,7 +1075,7 @@ class MainActivity : Activity() {
             FrameLayout(this).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = label.replace("\\n", " ")
+                contentDescription = label.replace("\n", " ")
                 background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     intArrayOf(color, Color.rgb(17, 39, 61))
@@ -1083,7 +1083,7 @@ class MainActivity : Activity() {
                     cornerRadius = dp(20).toFloat()
                     setStroke(dp(1), Color.rgb(69, 111, 132))
                 }
-                val parts = label.split("\\n", limit = 2)
+                val parts = label.split("\n", limit = 2)
                 val content = LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
