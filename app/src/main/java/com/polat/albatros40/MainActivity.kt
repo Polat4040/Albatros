@@ -1023,7 +1023,7 @@ class MainActivity : Activity() {
                         .remove(KEY_LAST_PLAYLIST)
                         .remove(KEY_LAST_PLAYLIST_URL)
                         .apply()
-                    showEntries(combinedEntries)
+                    showM3uEntries(combinedEntries)
                     status.text = "${uris.size} dosyadan ${combinedEntries.size} kanal birleştirildi. Bu birleşik liste oturum boyunca kullanılacak."
                 }
             } catch (error: Exception) {
@@ -1863,7 +1863,7 @@ class MainActivity : Activity() {
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
                     savePlaylistEpgMetadata(bytes!!.toString(Charsets.UTF_8))
-                    showEntries(entries)
+                    showM3uEntries(entries)
                     if (entries.isNotEmpty()) {
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
                             if (rememberForRefresh) putString(KEY_LAST_PLAYLIST_URL, address)
@@ -1982,7 +1982,7 @@ class MainActivity : Activity() {
                         }.apply()
                     }
                     savePlaylistEpgMetadata(content)
-                    showEntries(entries)
+                    showM3uEntries(entries)
                     status.text = if (entries.isEmpty()) {
                         "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
                     } else {
@@ -2012,6 +2012,13 @@ class MainActivity : Activity() {
             .getStringSet(KEY_EPG_URLS, emptySet())
             .orEmpty()
             .sorted()
+
+    /** Invalidate pending Xtream episode loads when a non-Xtream playlist becomes active. */
+    private fun showM3uEntries(entries: List<M3uEntry>) {
+        activeXtreamClient = null
+        seriesLoadGeneration++
+        showEntries(entries)
+    }
 
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
