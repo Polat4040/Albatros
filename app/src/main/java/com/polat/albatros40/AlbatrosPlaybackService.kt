@@ -68,11 +68,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
     }
 
-    private var steeringKeyDown = false
-    private var steeringLongPressTriggered = false
+    private val steeringShortcutPolicy = SteeringWheelShortcutPolicy()
     private val steeringLongPressRunnable = Runnable {
-        if (steeringKeyDown && isSteeringWheelShortcutEnabled()) {
-            steeringLongPressTriggered = true
+        if (steeringShortcutPolicy.onLongPressTimeout(isSteeringWheelShortcutEnabled())) {
             postSteeringAssistantNotification()
         }
     }
@@ -88,24 +86,23 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         if (event.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
-                if (event.repeatCount == 0 && !steeringKeyDown) {
-                    steeringKeyDown = true
-                    steeringLongPressTriggered = false
+                if (steeringShortcutPolicy.onKeyDown(event.repeatCount)) {
                     serviceHandler.removeCallbacks(steeringLongPressRunnable)
                     serviceHandler.postDelayed(steeringLongPressRunnable, STEERING_LONG_PRESS_MS)
                 }
                 return true
             }
             KeyEvent.ACTION_UP -> {
-                if (!steeringKeyDown) return true
                 serviceHandler.removeCallbacks(steeringLongPressRunnable)
-                steeringKeyDown = false
-                if (!steeringLongPressTriggered) {
-                    val activePlayer = player ?: return true
-                    if (activePlayer.isPlaying || activePlayer.playWhenReady) activePlayer.pause()
-                    else activePlayer.play()
+                when (steeringShortcutPolicy.onKeyUp()) {
+                    SteeringWheelShortcutPolicy.Release.SHORT_PRESS -> {
+                        val activePlayer = player ?: return true
+                        if (activePlayer.isPlaying || activePlayer.playWhenReady) activePlayer.pause()
+                        else activePlayer.play()
+                    }
+                    SteeringWheelShortcutPolicy.Release.LONG_PRESS,
+                    SteeringWheelShortcutPolicy.Release.IGNORE -> Unit
                 }
-                steeringLongPressTriggered = false
                 return true
             }
             else -> return true
@@ -403,8 +400,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         cancelAutomaticRetry(resetAttempts = true)
         serviceHandler.removeCallbacks(steeringLongPressRunnable)
-        steeringKeyDown = false
-        steeringLongPressTriggered = false
+        steeringShortcutPolicy.reset()
         pendingRecentEntry = null
         knownGroupNames.clear()
         serviceHandler.removeCallbacks(sleepTimerRunnable)
