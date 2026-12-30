@@ -30,6 +30,8 @@ class WebBrowserActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val browserPreferences = getSharedPreferences("browser_settings", MODE_PRIVATE)
+        adBlockingEnabled = browserPreferences.getBoolean("ad_blocking_enabled", true)
         val navy = Color.rgb(10, 31, 55)
         val white = Color.WHITE
         val root = LinearLayout(this).apply {
@@ -72,8 +74,9 @@ class WebBrowserActivity : Activity() {
         actions.addView(action("YENİLE") { browser.reload() })
         actions.addView(action("YOUTUBE") { browser.loadUrl("https://www.youtube.com") })
         actions.addView(action("ANA SAYFA") { browser.loadUrl("https://www.google.com") })
-        adBlockButton = action("REKLAM ENGELLEME: AÇIK") {
+        adBlockButton = action(if (adBlockingEnabled) "REKLAM ENGELLEME: AÇIK" else "REKLAM ENGELLEME: KAPALI") {
             adBlockingEnabled = !adBlockingEnabled
+            browserPreferences.edit().putBoolean("ad_blocking_enabled", adBlockingEnabled).apply()
             adBlockButton.text = if (adBlockingEnabled) "REKLAM ENGELLEME: AÇIK" else "REKLAM ENGELLEME: KAPALI"
             browser.reload()
         }
