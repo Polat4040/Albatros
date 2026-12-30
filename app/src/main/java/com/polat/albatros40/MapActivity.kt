@@ -125,6 +125,7 @@ class MapActivity : Activity() {
                     addressSearchGeneration++
                     routeRequestGeneration++
                     destinationPoint = null
+                    clearRoutePreview()
                 }
                 override fun afterTextChanged(s: Editable?) = Unit
             })
@@ -155,6 +156,7 @@ class MapActivity : Activity() {
                     .putInt("travel_mode", selectedTravelMode)
                     .apply()
                 routeRequestGeneration++ // Invalidate route results created for the previous travel mode.
+                clearRoutePreview()
                 text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
             }
         }
@@ -223,6 +225,17 @@ class MapActivity : Activity() {
                 latestLocation?.let { showLocation(it, moveCamera = true) }
             }
         }
+    }
+
+    /** Remove an obsolete route whenever its destination or travel mode changes. */
+    private fun clearRoutePreview() {
+        routeLine?.let { map?.removePolyline(it) }
+        routeLine = null
+        routeInstructions = emptyList()
+        routeManeuverPoints = emptyList()
+        instructionIndex = 0
+        lastGuidanceAnnouncementAt = 0L
+        tts?.stop()
     }
 
     private fun openRoute() {
