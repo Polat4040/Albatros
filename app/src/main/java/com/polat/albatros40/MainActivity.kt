@@ -2161,23 +2161,9 @@ class MainActivity : Activity() {
 
     private fun writePlaylistExport(uri: Uri, entries: List<M3uEntry>, label: String) {
         try {
+            val content = M3uSerializer.serialize(entries)
             contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
-                writer.appendLine("#EXTM3U")
-                entries.forEach { entry ->
-                    val attributes = entry.attributes.toMutableMap()
-                    if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
-                    val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
-                        val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-                            .replace("\r", " ").replace("\n", " ")
-                        "$key=\"$escaped\""
-                    }
-                    val duration = entry.durationSeconds?.toString() ?: "-1"
-                    val title = entry.name.replace("\r", " ").replace("\n", " ")
-                    writer.append("#EXTINF:$duration")
-                    if (serializedAttributes.isNotBlank()) writer.append(" $serializedAttributes")
-                    writer.appendLine(",$title")
-                    writer.appendLine(entry.url)
-                }
+                writer.write(content)
             } ?: error("Dosya oluşturma akışı açılamadı.")
             Toast.makeText(this, "${entries.size} $label M3U dosyasına aktarıldı.", Toast.LENGTH_LONG).show()
         } catch (error: Exception) {
