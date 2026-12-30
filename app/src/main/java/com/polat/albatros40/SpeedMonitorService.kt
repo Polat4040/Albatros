@@ -23,6 +23,7 @@ class SpeedMonitorService : Service() {
     private var warningShown = false
     private var speechController: DrivingSpeechController? = null
     private var lastAssistantPromptElapsedMs: Long? = null
+    private var lastAssistantEvent: DrivingEvent? = null
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -178,7 +179,7 @@ class SpeedMonitorService : Service() {
         limitKmh: Int = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     ) {
         val now = SystemClock.elapsedRealtime()
-        if (!DrivingAssistantPolicy.shouldSpeak(now, lastAssistantPromptElapsedMs)) return
+        if (!DrivingAssistantPolicy.shouldSpeak(event, now, lastAssistantEvent, lastAssistantPromptElapsedMs)) return
         val message = when (DrivingAssistantPolicy.promptFor(event)) {
             DrivingPrompt.SPEED_LIMIT_WARNING ->
                 "Dikkat. Hızınız yaklaşık ${speedKmh?.toInt() ?: limitKmh} kilometre saat. Hız sınırına ulaştınız."
@@ -188,6 +189,7 @@ class SpeedMonitorService : Service() {
                 "GPS sinyali alınamıyor. Hız uyarıları geçici olarak kullanılamayabilir."
         }
         speechController?.speak(message)
+        lastAssistantEvent = event
         lastAssistantPromptElapsedMs = now
     }
 
