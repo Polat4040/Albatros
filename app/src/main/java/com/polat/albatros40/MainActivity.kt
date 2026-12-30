@@ -115,6 +115,7 @@ class MainActivity : Activity() {
     private var shuffleEnabled = false
     private var repeatMode = Player.REPEAT_MODE_OFF
     private var playlistLoadGeneration = 0
+    private var preserveSearchOnNextPlaylistLoad = false
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -547,6 +548,10 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
+        preserveSearchOnNextPlaylistLoad = savedInstanceState != null
+        if (savedInstanceState != null) {
+            searchInput.setText(savedInstanceState.getString(STATE_SEARCH_QUERY).orEmpty())
+        }
         requestMediaNotificationPermission()
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         favoriteIds.addAll(preferences.getStringSet(KEY_FAVORITE_IDS, emptySet()) ?: emptySet())
@@ -575,6 +580,11 @@ class MainActivity : Activity() {
         initializePlayer()
         restoreLastPlaylist()
         handleIncomingIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_SEARCH_QUERY, searchInput.text.toString())
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
@@ -1496,7 +1506,11 @@ class MainActivity : Activity() {
             entries, currentUrl, currentTitle, rememberedUrl, rememberedName,
             currentItem?.mediaId
         )
-        searchInput.text.clear()
+        if (preserveSearchOnNextPlaylistLoad) {
+            preserveSearchOnNextPlaylistLoad = false
+        } else {
+            searchInput.text.clear()
+        }
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         searchInput.parent?.let { (it as? LinearLayout)?.getChildAt(1)?.visibility = View.GONE }
         renderEntries("")
@@ -2030,6 +2044,7 @@ class MainActivity : Activity() {
         private const val REQUEST_POST_NOTIFICATIONS = 4106
         private const val REQUEST_SPEED_LOCATION = 4107
         private const val REQUEST_SPEED_NOTIFICATIONS = 4108
+        private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val PREFERENCES = "albatros40_preferences"
