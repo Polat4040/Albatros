@@ -22,7 +22,7 @@ internal object PlaybackQueue {
         val stableId = M3uEntryIdentity.forEntry(selected)
         val identityIndex = queue.indexOfFirst { M3uEntryIdentity.forEntry(it) == stableId }
         if (identityIndex >= 0) return identityIndex
-        return queue.indexOfFirst { it.url == selected.url }.takeIf { it >= 0 }
+        return queue.indexOf(queue.singleOrNull { it.url == selected.url } ?: return null).takeIf { it >= 0 }
     }
 
     fun isSameRecentEntry(

@@ -192,6 +192,23 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun refusesArbitraryQueueEntryWhenSelectedUrlIsSharedByMultipleChannels() {
+        val first = entry("First channel", "https://example.test/live")
+        val second = entry("Second channel", "https://example.test/live")
+        val selected = entry("Renamed channel", "https://example.test/live")
+
+        assertNull(PlaybackQueue.findStartIndex(listOf(first, second), selected))
+    }
+
+    @Test
+    fun stillFallsBackToUrlWhenOnlyOneQueueEntryMatches() {
+        val queued = entry("Queued channel", "https://example.test/live")
+        val selected = entry("Renamed channel", "https://example.test/live")
+
+        assertEquals(0, PlaybackQueue.findStartIndex(listOf(queued), selected))
+    }
+
+    @Test
     fun returnsNullWhenSelectedStreamIsNotInQueue() {
         val queued = entry("Queued channel", "https://example.test/other")
         val selected = entry("Missing channel", "https://example.test/live")
