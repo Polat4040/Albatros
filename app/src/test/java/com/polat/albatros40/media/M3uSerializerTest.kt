@@ -96,7 +96,7 @@ class M3uSerializerTest {
     fun skipsEntriesWithLineBreaksInUrlToPreventDirectiveInjection() {
         val injected = M3uEntry(
             name = "Bad channel",
-            url = "https://example.test/live\\n#EXTINF:0,Injected\\nhttps://evil.test/stream",
+            url = "https://example.test/live\n#EXTINF:0,Injected\nhttps://evil.test/stream",
             durationSeconds = null,
             group = null,
             tvgId = null,
@@ -106,7 +106,7 @@ class M3uSerializerTest {
         val valid = injected.copy(name = "Good channel", url = "https://example.test/good")
 
         assertEquals(
-            "#EXTM3U\\n#EXTINF:-1,Good channel\\nhttps://example.test/good\\n",
+            "#EXTM3U\n#EXTINF:-1,Good channel\nhttps://example.test/good\n",
             M3uSerializer.serialize(listOf(injected, valid))
         )
     }
