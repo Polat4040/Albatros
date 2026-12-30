@@ -44,8 +44,8 @@ class AndroidAutoCategoryTest {
 
     @Test
     fun normalizesMetadataKeyWhitespaceAndCase() {
-        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf(" RADIO " to " YES ")))
-        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf(" MEDIA-TYPE " to "audio/mpeg")))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf(" RADIO " to " YES "))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf(" MEDIA-TYPE " to "audio/mpeg"))))
     }
 
     @Test
