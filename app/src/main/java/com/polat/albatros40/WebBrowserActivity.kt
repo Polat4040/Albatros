@@ -86,8 +86,7 @@ class WebBrowserActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val scheme = request.url.scheme?.lowercase(Locale.ROOT)
-                    return scheme != "https" && scheme != "http"
+                    return !BrowserUrlPolicy.isAllowed(request.url.toString())
                 }
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     address.setText(url)
@@ -111,7 +110,7 @@ class WebBrowserActivity : Activity() {
         root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         val startUrl = intent.getStringExtra(EXTRA_START_URL)
-            ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            ?.let { BrowserUrlPolicy.normalize(it) }
             ?: "https://www.google.com"
         browser.loadUrl(startUrl)
     }
@@ -126,12 +125,12 @@ class WebBrowserActivity : Activity() {
         } else {
             "https://$value"
         }
-        val uri = android.net.Uri.parse(candidate)
-        if (uri.scheme != "https" && uri.scheme != "http") {
-            Toast.makeText(this, "Yalnızca HTTP ve HTTPS adresleri açılabilir.", Toast.LENGTH_SHORT).show()
+        val safeUrl = BrowserUrlPolicy.normalize(candidate)
+        if (safeUrl == null) {
+            Toast.makeText(this, "Yalnızca güvenli biçimli HTTP ve HTTPS adresleri açılabilir.", Toast.LENGTH_SHORT).show()
             return
         }
-        browser.loadUrl(candidate)
+        browser.loadUrl(safeUrl)
     }
 
     @Deprecated("Deprecated in Android API")
