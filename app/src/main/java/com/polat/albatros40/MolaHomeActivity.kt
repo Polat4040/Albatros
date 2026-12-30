@@ -17,7 +17,7 @@ import android.widget.TextView
  * Existing playback and feature activities remain the functional destinations.
  */
 class MolaHomeActivity : Activity() {
-    private val background = Color.rgb(9, 10, 13)
+    private val pageBackground = Color.rgb(9, 10, 13)
     private val card = Color.rgb(29, 28, 31)
     private val peach = Color.rgb(232, 190, 160)
     private val muted = Color.rgb(190, 178, 169)
@@ -26,12 +26,12 @@ class MolaHomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(pageBackground)
             setPadding(dp(18), dp(18), dp(18), dp(10))
         }
 
@@ -125,7 +125,7 @@ class MolaHomeActivity : Activity() {
                 text = glyph
                 textSize = if (index == 0 || index == 7) 25f else 22f
                 gravity = Gravity.CENTER
-                setTextColor(if (index == 0 || index == 7) background else muted)
+                setTextColor(if (index == 0 || index == 7) pageBackground else muted)
                 if (index == 0 || index == 7) background = rounded(peach, dp(22))
                 setOnClickListener {
                     when (index) {
