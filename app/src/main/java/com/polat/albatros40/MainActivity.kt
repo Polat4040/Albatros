@@ -188,6 +188,15 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java)) }
         }
 
+        val mapButton = Button(this).apply {
+            text = "HARİTA / NAVİGASYON"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, MapActivity::class.java))
+            }
+        }
+
         val youtubeButton = Button(this).apply {
             text = "YOUTUBE"
             setTextColor(white)
@@ -491,6 +500,7 @@ class MainActivity : Activity() {
         controls.addView(urlButton)
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
+        controls.addView(mapButton)
         controls.addView(refreshButton)
         controls.addView(favoritesButton)
         val manageFavoritesButton = Button(this).apply {

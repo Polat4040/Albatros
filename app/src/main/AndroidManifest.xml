@@ -54,6 +54,7 @@
         </service>
         <activity android:name=".WebBrowserActivity" android:exported="false" />
         <activity android:name=".YoutubePlayerActivity" android:exported="false" />
+        <activity android:name=".MapActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

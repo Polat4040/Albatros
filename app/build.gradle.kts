@@ -44,5 +44,6 @@ dependencies {
     implementation("androidx.car.app:app:1.8.0-rc01")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("org.maplibre.gl:android-sdk:11.11.0")
     testImplementation("junit:junit:4.13.2")
 }
