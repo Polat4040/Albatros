@@ -959,7 +959,7 @@ class MainActivity : Activity() {
         homeDashboard.addView(greeting)
 
         val welcomePanel = TextView(this).apply {
-            text = "Keyfine bak.\\nTelevizyon, müzik ve bağlantı tek yerde."
+            text = "Keyfine bak.\nTelevizyon, müzik ve bağlantı tek yerde."
             textSize = 19f
             setTextColor(white)
             gravity = Gravity.CENTER
@@ -999,8 +999,8 @@ class MainActivity : Activity() {
         }
         val tileRows = listOf(
             listOf(
-                homeTile("📺\\nCANLI TV", Color.rgb(25, 82, 105)) { openMediaHub(false) },
-                homeTile("📱\\nTELEFON EKRAN YANSITMA", Color.rgb(55, 62, 103)) {
+                homeTile("📺\nCANLI TV", Color.rgb(25, 82, 105)) { openMediaHub(false) },
+                homeTile("📱\nTELEFON EKRAN YANSITMA", Color.rgb(55, 62, 103)) {
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle("Telefon ekranını yansıt")
                         .setMessage("Ekran yansıtma için telefonun ve alıcı ekranın aynı Wi-Fi ağına bağlı olmalı. Android cihazında Hızlı Ayarlar bölümünden Ekran Yayını / Kablosuz Ekran özelliğini aç. Kullanılabilir alıcılar cihazının desteklediği protokole göre gösterilir.")
@@ -1020,8 +1020,8 @@ class MainActivity : Activity() {
                 }
             ),
             listOf(
-                homeTile("🎵\\nMÜZİK & RADYO", Color.rgb(36, 82, 62)) { openMediaHub(true) },
-                homeTile("▶️\\nYOUTUBE", Color.rgb(145, 42, 42)) {
+                homeTile("🎵\nMÜZİK & RADYO", Color.rgb(36, 82, 62)) { openMediaHub(true) },
+                homeTile("▶️\nYOUTUBE", Color.rgb(145, 42, 42)) {
                     startActivity(Intent(this@MainActivity, if (youtubeMolaPlayerEnabled)
                         YoutubePlayerActivity::class.java else WebBrowserActivity::class.java).apply {
                         if (!youtubeMolaPlayerEnabled) putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
@@ -1029,16 +1029,16 @@ class MainActivity : Activity() {
                 }
             ),
             listOf(
-                homeTile("🧭\\nNAVİGASYON", Color.rgb(31, 83, 105)) {
+                homeTile("🧭\nNAVİGASYON", Color.rgb(31, 83, 105)) {
                     startActivity(Intent(this@MainActivity, MapActivity::class.java))
                 },
-                homeTile("🌤️\\nHAVA DURUMU", Color.rgb(95, 75, 43)) { requestCurrentLocationWeather() }
+                homeTile("🌤️\nHAVA DURUMU", Color.rgb(95, 75, 43)) { requestCurrentLocationWeather() }
             ),
             listOf(
-                homeTile("🌐\\nİNTERNET", Color.rgb(50, 62, 91)) {
+                homeTile("🌐\nİNTERNET", Color.rgb(50, 62, 91)) {
                     startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java))
                 },
-                homeTile("🎙️\\nMOLA", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
+                homeTile("🎙️\nMOLA", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
             )
         )
         tileRows.forEach { row ->
