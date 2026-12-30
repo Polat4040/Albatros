@@ -872,7 +872,7 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
                 updateSpeedLimitButtonLabel()
                 stopSpeedMonitoring()
-                status.text = "Konum izni verilmedi; 100 km/sa hız uyarısı kapalı kaldı."
+                status.text = "Konum izni verilmedi; ${speedLimitKmh} km/sa hız uyarısı kapalı kaldı."
             }
         } else if (requestCode == REQUEST_SPEED_NOTIFICATIONS) {
             if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED && speedLimitEnabled) {
@@ -907,7 +907,7 @@ class MainActivity : Activity() {
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(TextView(this@MainActivity).apply {
                 text = "Uyarı eşiği (km/sa)"
-                setTextColor(white)
+                setTextColor(Color.DKGRAY)
                 textSize = 16f
                 gravity = Gravity.CENTER
             })
