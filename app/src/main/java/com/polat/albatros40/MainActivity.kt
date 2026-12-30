@@ -1925,7 +1925,7 @@ class MainActivity : Activity() {
 
         val rows = mutableListOf<ChannelListRow>()
         val categoryCount = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
-        rows += ChannelListRow(ChannelRowsAdapter.TYPE_SUMMARY, "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ")
+        rows += ChannelListRow(ChannelRowType.TYPE_SUMMARY, "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ")
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val emptyText = when {
@@ -1934,7 +1934,7 @@ class MainActivity : Activity() {
                     favoritesOnly -> "Henüz favori kanal eklenmemiş."
                     else -> "Aramayla eşleşen kanal bulunamadı."
                 }
-                rows += ChannelListRow(ChannelRowsAdapter.TYPE_EMPTY, emptyText)
+                rows += ChannelListRow(ChannelRowType.TYPE_EMPTY, emptyText)
             }
             channelRowsAdapter.submitRows(rows)
             return
@@ -1945,14 +1945,14 @@ class MainActivity : Activity() {
         orderedGroups.forEach { (groupName, groupEntries) ->
             val isCollapsed = groupName in collapsedGroups
             rows += ChannelListRow(
-                ChannelRowsAdapter.TYPE_GROUP,
+                ChannelRowType.TYPE_GROUP,
                 "${if (isCollapsed) "▸" else "▾"}  $groupName  •  ${groupEntries.size}",
                 groupName = groupName
             )
             if (isCollapsed) return@forEach
             groupEntries.forEachIndexed { index, entry ->
-                rows += ChannelListRow(ChannelRowsAdapter.TYPE_CHANNEL, entry = entry, index = index + 1)
-                rows += ChannelListRow(ChannelRowsAdapter.TYPE_DIVIDER)
+                rows += ChannelListRow(ChannelRowType.TYPE_CHANNEL, entry = entry, index = index + 1)
+                rows += ChannelListRow(ChannelRowType.TYPE_DIVIDER)
             }
         }
         channelRowsAdapter.submitRows(rows)
@@ -1965,6 +1965,14 @@ class MainActivity : Activity() {
         val index: Int = 0,
         val groupName: String? = null
     )
+
+    private object ChannelRowType {
+        const val TYPE_SUMMARY = 0
+        const val TYPE_EMPTY = 1
+        const val TYPE_GROUP = 2
+        const val TYPE_CHANNEL = 3
+        const val TYPE_DIVIDER = 4
+    }
 
     private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowsAdapter.RowHolder>() {
         private val rows = mutableListOf<ChannelListRow>()
@@ -1988,6 +1996,7 @@ class MainActivity : Activity() {
 
         override fun onBindViewHolder(holder: RowHolder, position: Int) {
             val item = rows[position]
+            clearLogoRequests(holder)
             holder.container.removeAllViews()
             when (item.type) {
                 TYPE_SUMMARY -> {
@@ -2112,7 +2121,7 @@ class MainActivity : Activity() {
             }
         }
 
-        override fun onViewRecycled(holder: RowHolder) {
+        private fun clearLogoRequests(holder: RowHolder) {
             for (index in 0 until holder.container.childCount) {
                 val child = holder.container.getChildAt(index)
                 if (child is LinearLayout) {
@@ -2122,19 +2131,15 @@ class MainActivity : Activity() {
                     }
                 }
             }
+        }
+
+        override fun onViewRecycled(holder: RowHolder) {
+            clearLogoRequests(holder)
             holder.container.removeAllViews()
             super.onViewRecycled(holder)
         }
 
-        inner class RowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
-
-        companion object {
-            const val TYPE_SUMMARY = 0
-            const val TYPE_EMPTY = 1
-            const val TYPE_GROUP = 2
-            const val TYPE_CHANNEL = 3
-            const val TYPE_DIVIDER = 4
-        }
+        class RowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
     }
 
     companion object {
