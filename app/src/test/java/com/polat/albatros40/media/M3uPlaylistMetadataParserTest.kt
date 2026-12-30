@@ -1,0 +1,60 @@
+package com.polat.albatros40.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class M3uPlaylistMetadataParserTest {
+    @Test
+    fun readsXmltvUrlFromCommonHeaderAttributes() {
+        val metadata = M3uPlaylistMetadataParser.parse(
+            """#EXTM3U url-tvg="https://guide.example.test/epg.xml" x-tvg-url='https://backup.example.test/guide.xml'"""
+        )
+
+        assertEquals(
+            listOf(
+                "https://guide.example.test/epg.xml",
+                "https://backup.example.test/guide.xml"
+            ),
+            metadata.epgUrls
+        )
+    }
+
+    @Test
+    fun splitsMultipleEpgUrlsAndRemovesDuplicates() {
+        val metadata = M3uPlaylistMetadataParser.parse(
+            """#EXTM3U tvg-url="https://one.example.test/epg.xml, https://two.example.test/epg.xml;https://one.example.test/epg.xml""""
+        )
+
+        assertEquals(
+            listOf("https://one.example.test/epg.xml", "https://two.example.test/epg.xml"),
+            metadata.epgUrls
+        )
+    }
+
+    @Test
+    fun ignoresUnsafeAndMalformedEpgUrls() {
+        val metadata = M3uPlaylistMetadataParser.parse(
+            """#EXTM3U url-tvg="javascript:alert(1),https://,https://good.example.test/epg.xml:65536""""
+        )
+
+        assertTrue(metadata.epgUrls.isEmpty())
+    }
+
+    @Test
+    fun returnsEmptyMetadataWhenHeaderIsMissing() {
+        assertEquals(
+            M3uPlaylistMetadata(emptyList(), emptyMap()),
+            M3uPlaylistMetadataParser.parse("#EXTINF:-1,Channel\nhttps://stream.example.test/live")
+        )
+    }
+
+    @Test
+    fun supportsBomAndCaseInsensitiveHeaderAndAttributeNames() {
+        val metadata = M3uPlaylistMetadataParser.parse(
+            "\uFEFF#extm3u URL-TVG='https://guide.example.test/epg.xml'\n#EXTINF:-1,Channel"
+        )
+
+        assertEquals(listOf("https://guide.example.test/epg.xml"), metadata.epgUrls)
+    }
+}
