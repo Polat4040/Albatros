@@ -106,7 +106,7 @@ class MainActivity : Activity() {
     private lateinit var speedLimitSettingsButton: Button
     private lateinit var voiceAssistantButton: Button
     private lateinit var voiceCommandButton: Button
-    private lateinit var steeringWheelButton
+    private lateinit var steeringWheelButton: Button
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
     private var speechRecognizer: SpeechRecognizer? = null
