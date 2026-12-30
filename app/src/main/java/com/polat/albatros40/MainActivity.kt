@@ -2346,39 +2346,67 @@ class MainActivity : Activity() {
             var parsed: List<XmltvProgramme> = emptyList()
             var failure: String? = null
             var successfulXml: ByteArray? = null
-            for (endpoint in urls.take(3)) {
-                var connection: HttpURLConnection? = null
-                try {
-                    connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 10000
-                        readTimeout = 15000
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Albatros40/1.0")
-                    }
-                    if (connection.responseCode !in 200..299) continue
-                    val bytes = connection.inputStream.use { input ->
-                        val output = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > 8 * 1024 * 1024) throw IllegalArgumentException("EPG dosyası 8 MB sınırını aşıyor.")
-                            output.write(buffer, 0, count)
+            endpointLoop@ for (endpoint in urls.take(3)) {
+                var currentUrl = try {
+                    URL(endpoint).also {
+                        if (!PlaylistUrlValidator.isValid(it.toExternalForm())) {
+                            error("Geçersiz EPG adresi.")
                         }
-                        output.toByteArray()
-                    }
-                    parsed = XmltvParser.parse(bytes.toString(Charsets.UTF_8))
-                    if (parsed.isNotEmpty()) {
-                        successfulXml = bytes
-                        break
                     }
                 } catch (error: Exception) {
-                    failure = error.message ?: "EPG indirilemedi."
-                } finally {
-                    connection?.disconnect()
+                    failure = error.message ?: "Geçersiz EPG adresi."
+                    continue@endpointLoop
                 }
+                var redirects = 0
+                while (true) {
+                    var connection: HttpURLConnection? = null
+                    try {
+                        connection = (currentUrl.openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 10000
+                            readTimeout = 15000
+                            requestMethod = "GET"
+                            instanceFollowRedirects = false
+                            setRequestProperty("User-Agent", "Albatros40/1.0")
+                        }
+                        val response = connection.responseCode
+                        if (response in listOf(301, 302, 303, 307, 308)) {
+                            currentUrl = PlaylistRedirectPolicy.resolve(
+                                currentUrl,
+                                connection.getHeaderField("Location"),
+                                redirects,
+                                MAX_REDIRECTS
+                            )
+                            redirects++
+                            continue
+                        }
+                        if (response !in 200..299) break
+                        val bytes = connection.inputStream.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > 8 * 1024 * 1024) throw IllegalArgumentException("EPG dosyası 8 MB sınırını aşıyor.")
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        }
+                        parsed = XmltvParser.parse(bytes.toString(Charsets.UTF_8))
+                        if (parsed.isNotEmpty()) {
+                            successfulXml = bytes
+                            break
+                        }
+                        break
+                    } catch (error: Exception) {
+                        failure = error.message ?: "EPG indirilemedi."
+                        break
+                    } finally {
+                        connection?.disconnect()
+                    }
+                }
+                if (parsed.isNotEmpty()) break@endpointLoop
             }
             val xmlToCache = successfulXml
             if (requestId == epgLoadGeneration && parsed.isNotEmpty() && xmlToCache != null) {
