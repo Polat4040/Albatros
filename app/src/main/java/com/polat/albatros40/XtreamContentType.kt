@@ -7,7 +7,7 @@ internal enum class XtreamContentType(val label: String) {
 
     companion object {
         fun classify(entry: M3uEntry): XtreamContentType {
-            val text = listOfNotNull(entry.group, entry.name, entry.attributes["type"], entry.attributes["content-type"])
+            val text = listOfNotNull(entry.group, entry.name, entry.attributes["xtream-type"], entry.attributes["type"], entry.attributes["content-type"])
                 .joinToString(" ").lowercase()
             return when {
                 listOf("series", "tv show", "tv-show", "dizi", "sezon", "episode").any(text::contains) -> SERIES
