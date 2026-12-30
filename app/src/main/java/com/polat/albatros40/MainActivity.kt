@@ -296,14 +296,14 @@ class MainActivity : Activity() {
         }
 
         radioButton = Button(this).apply {
-            text = "RADYO MODU: KAPALI"
+            text = "RADYO İSTASYONLARINA GEÇ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(28, 91, 83))
             setOnClickListener {
                 radioOnly = !radioOnly
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
-                text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+                text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -764,7 +764,7 @@ class MainActivity : Activity() {
         hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
         selectedCategory = preferences.getString(KEY_SELECTED_CATEGORY, null)
         favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
-        radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+        radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
         updateDuplicatesButtonLabel()
         updateCategoryButtonLabel()
         shuffleEnabled = preferences.getBoolean(KEY_SHUFFLE, false)
@@ -843,7 +843,7 @@ class MainActivity : Activity() {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
             if (::radioButton.isInitialized) {
-                radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+                radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
             }
             renderEntries(searchInput.text.toString())
         }
@@ -2200,7 +2200,7 @@ class MainActivity : Activity() {
             .remove(KEY_SELECTED_CATEGORY)
             .apply()
         favoritesButton.text = "★ FAVORİLERİ GÖSTER"
-        radioButton.text = "RADYO MODU: KAPALI"
+        radioButton.text = "RADYO İSTASYONLARINA GEÇ"
         updateDuplicatesButtonLabel()
         updateCategoryButtonLabel()
         searchInput.text.clear()
@@ -2290,7 +2290,12 @@ class MainActivity : Activity() {
 
         val rows = mutableListOf<ChannelListRow>()
         val categoryCount = entries.map(AndroidAutoCatalogue::groupName).distinct().size
-        rows += ChannelListRow(ChannelRowType.TYPE_SUMMARY, "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ")
+        val listTitle = if (radioOnly) "RADYO İSTASYONLARI" else "TV KANALLARI"
+        val itemTitle = if (radioOnly) "İSTASYON" else "KANAL"
+        rows += ChannelListRow(
+            ChannelRowType.TYPE_SUMMARY,
+            "$listTitle  •  ${entries.size} $itemTitle  •  ${categoryCount} KATEGORİ"
+        )
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
                 val emptyText = when {
