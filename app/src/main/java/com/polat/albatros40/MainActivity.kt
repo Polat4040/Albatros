@@ -3226,7 +3226,7 @@ class MainActivity : Activity() {
         val rows = mutableListOf<ChannelListRow>()
         val categoryCount = entries.map(AndroidAutoCatalogue::groupName).distinct().size
         val listTitle = when { musicOnly -> "MÜZİK PARÇALARI"; radioOnly -> "RADYO İSTASYONLARI"; else -> "TV KANALLARI" }
-        val itemTitle = when { musicOnly -> "PARÇA"; radioOnly -> "İSTASYON"; else -> "KANAL"
+        val itemTitle = when { musicOnly -> "PARÇA"; radioOnly -> "İSTASYON"; else -> "KANAL" }
         rows += ChannelListRow(
             ChannelRowType.TYPE_SUMMARY,
             "$listTitle  •  ${entries.size} $itemTitle  •  ${categoryCount} KATEGORİ"
@@ -3235,6 +3235,7 @@ class MainActivity : Activity() {
             if (allEntries.isNotEmpty()) {
                 val emptyText = when {
                     selectedCategory != null -> "Seçili kategoride eşleşen kanal bulunamadı."
+                    musicOnly -> "Bu listede M3U içinde açıkça ses/müzik olarak etiketlenmiş parça bulunamadı."
                     radioOnly -> "Bu listede radyo adı, kategori veya ses etiketiyle eşleşen kanal bulunamadı."
                     favoritesOnly -> "Henüz favori kanal eklenmemiş."
                     else -> "Aramayla eşleşen kanal bulunamadı."
