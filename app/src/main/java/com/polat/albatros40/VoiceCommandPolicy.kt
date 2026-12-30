@@ -57,6 +57,12 @@ internal object VoiceCommandPolicy {
             return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
+        val radioAfterPrefix = Regex("^radyo (ac|baslat|cal) (.+)$").matchEntire(normalized)
+        if (radioAfterPrefix != null) {
+            val query = original.split(Regex("\\s+"), limit = 3).getOrNull(2)?.trim().orEmpty()
+            return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
+        }
+
         val radioPrefix = Regex("^radyo (.+?) (ac|baslat|cal)$").matchEntire(normalized)
         if (radioPrefix != null) {
             val query = original.substringAfter(' ').substringBeforeLast(' ').trim()
