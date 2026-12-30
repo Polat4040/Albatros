@@ -18,6 +18,16 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.tts.TextToSpeech
+import org.json.JSONArray
+import org.json.JSONObject
+import org.maplibre.android.annotations.Polyline
+import org.maplibre.android.annotations.PolylineOptions
+import java.net.HttpURLConnection
+import java.net.URLEncoder
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.Executors
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -36,6 +46,12 @@ class MapActivity : Activity() {
     private var latestLocation: Location? = null
     private var trackingRequested = false
     private var selectedTravelMode = 0
+    private var destinationPoint: LatLng? = null
+    private var routeLine: Polyline? = null
+    private val networkExecutor = Executors.newSingleThreadExecutor()
+    private var tts: TextToSpeech? = null
+    private var routeInstructions: List<String> = emptyList()
+    private var instructionIndex = 0
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -113,7 +129,17 @@ class MapActivity : Activity() {
         root.addView(destinationInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(50)
         ))
+        val searchButton = Button(this).apply {
+            text = "ADRES ARA / ÖNERİLER"
+            setOnClickListener { searchAddress() }
+        }
+        val nextInstructionButton = Button(this).apply {
+            text = "SONRAKİ YÖNLENDİRME"
+            setOnClickListener { speakNextInstruction() }
+        }
+        root.addView(searchButton)
         root.addView(actionRow)
+        root.addView(nextInstructionButton)
         root.addView(locationButton)
         root.addView(mapView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -125,6 +151,9 @@ class MapActivity : Activity() {
             map = loadedMap
             loadedMap.setStyle(MAP_STYLE_URL) {
                 status.text = "Harita hazır • OpenStreetMap / OpenFreeMap"
+                tts = TextToSpeech(this@MapActivity) { result ->
+                    if (result == TextToSpeech.SUCCESS) tts?.language = Locale("tr", "TR")
+                }
                 loadedMap.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(DEFAULT_LATITUDE, DEFAULT_LONGITUDE))
                     .zoom(5.5)
@@ -135,6 +164,12 @@ class MapActivity : Activity() {
     }
 
     private fun openRoute() {
+        val destination = destinationPoint
+        val origin = latestLocation
+        if (selectedTravelMode == 0 && destination != null && origin != null) {
+            calculateDrivingRoute(origin, destination)
+            return
+        }
         val url = NavigationDestination.mapsDirectionsUrl(
             destinationInput.text.toString(),
             travelModes[selectedTravelMode]
@@ -149,6 +184,139 @@ class MapActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             status.text = "Harita uygulaması veya tarayıcı bulunamadı."
         }
+    }
+
+
+    private fun searchAddress() {
+        val query = destinationInput.text.toString().trim()
+        if (query.isBlank() || query.length > 200) {
+            status.text = "Aramak için geçerli bir adres gir."
+            return
+        }
+        status.text = "Adres önerileri aranıyor…"
+        networkExecutor.execute {
+            try {
+                val encoded = URLEncoder.encode(query, "UTF-8")
+                val connection = (URL("https://nominatim.openstreetmap.org/search?q=$encoded&format=jsonv2&limit=5").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    setRequestProperty("User-Agent", "Albatros40/1.0 (Android map search)")
+                    setRequestProperty("Accept-Language", "tr")
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val results = JSONArray(body)
+                val labels = ArrayList<String>()
+                val coordinates = ArrayList<LatLng>()
+                for (i in 0 until results.length()) {
+                    val item = results.getJSONObject(i)
+                    val lat = item.optString("lat").toDoubleOrNull() ?: continue
+                    val lon = item.optString("lon").toDoubleOrNull() ?: continue
+                    labels += item.optString("display_name", query)
+                    coordinates += LatLng(lat, lon)
+                }
+                runOnUiThread {
+                    if (labels.isEmpty()) {
+                        status.text = "Adres bulunamadı. Başka bir ifade dene."
+                    } else {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Adres önerileri")
+                            .setItems(labels.toTypedArray()) { _, which ->
+                                destinationPoint = coordinates[which]
+                                destinationInput.setText(labels[which].substringBefore(","))
+                                map?.animateCamera(
+                                    org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(coordinates[which], 14.0)
+                                )
+                                status.text = "Varış noktası seçildi. Konumunu açıp rotayı hesaplayabilirsin."
+                            }
+                            .setNegativeButton("KAPAT", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status.text = "Adres araması başarısız. İnternet bağlantını kontrol et." }
+            }
+        }
+    }
+
+    private fun calculateDrivingRoute(origin: Location, destination: LatLng) {
+        status.text = "Sürüş rotası hesaplanıyor…"
+        networkExecutor.execute {
+            try {
+                val coordinates = "\${origin.longitude},\${origin.latitude};\${destination.longitude},\${destination.latitude}"
+                val endpoint = "https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson&steps=true"
+                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12_000
+                    readTimeout = 15_000
+                    setRequestProperty("User-Agent", "Albatros40/1.0 (Android navigation)")
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val root = JSONObject(body)
+                val route = root.optJSONArray("routes")?.optJSONObject(0)
+                    ?: throw IllegalStateException("Rota bulunamadı")
+                val geometry = route.getJSONObject("geometry").getJSONArray("coordinates")
+                val points = ArrayList<LatLng>(geometry.length())
+                for (i in 0 until geometry.length()) {
+                    val pair = geometry.getJSONArray(i)
+                    points += LatLng(pair.getDouble(1), pair.getDouble(0))
+                }
+                val steps = ArrayList<String>()
+                val legs = route.optJSONArray("legs") ?: JSONArray()
+                for (legIndex in 0 until legs.length()) {
+                    val legSteps = legs.getJSONObject(legIndex).optJSONArray("steps") ?: JSONArray()
+                    for (stepIndex in 0 until legSteps.length()) {
+                        val step = legSteps.getJSONObject(stepIndex)
+                        val maneuver = step.optJSONObject("maneuver")
+                        val type = maneuver?.optString("type").orEmpty()
+                        val modifier = maneuver?.optString("modifier").orEmpty()
+                        val road = step.optString("name").takeIf { it.isNotBlank() } ?: "isimsiz yol"
+                        val phrase = when {
+                            type == "depart" -> "Yola çık"
+                            type == "arrive" -> "Varış noktasına ulaştın"
+                            type == "turn" && modifier.isNotBlank() -> "$modifier dön"
+                            type == "roundabout" -> "Dönel kavşaktan devam et"
+                            type == "merge" -> "Yola katıl"
+                            type == "fork" -> "Yol ayrımında $modifier yönünü seç"
+                            else -> "Devam et"
+                        }
+                        steps += "$phrase, $road"
+                    }
+                }
+                val distanceKm = route.optDouble("distance") / 1000.0
+                val durationMin = route.optDouble("duration") / 60.0
+                runOnUiThread {
+                    routeLine?.let { map?.removePolyline(it) }
+                    routeLine = map?.addPolyline(
+                        PolylineOptions().addAll(points).color(Color.rgb(31, 190, 184)).width(5f)
+                    )
+                    routeInstructions = steps
+                    instructionIndex = 0
+                    map?.animateCamera(
+                        org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
+                            LatLng(origin.latitude, origin.longitude), 12.0
+                        )
+                    )
+                    status.text = "Rota hazır • %.1f km • yaklaşık %.0f dk • %d yönlendirme".format(
+                        distanceKm, durationMin, steps.size
+                    )
+                    speakNextInstruction()
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status.text = "Rota hesaplanamadı. Daha sonra tekrar dene." }
+            }
+        }
+    }
+
+    private fun speakNextInstruction() {
+        val instruction = routeInstructions.getOrNull(instructionIndex)
+        if (instruction == null) {
+            if (routeInstructions.isNotEmpty()) status.text = "Tüm rota yönlendirmeleri gösterildi."
+            return
+        }
+        instructionIndex += 1
+        status.text = "Yönlendirme \${instructionIndex}/\${routeInstructions.size}: $instruction"
+        tts?.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step-$instructionIndex")
     }
 
     private fun enableLocation() {
@@ -265,6 +433,9 @@ class MapActivity : Activity() {
 
     override fun onDestroy() {
         mapView.onDestroy()
+        tts?.stop()
+        tts?.shutdown()
+        networkExecutor.shutdownNow()
         super.onDestroy()
     }
 
