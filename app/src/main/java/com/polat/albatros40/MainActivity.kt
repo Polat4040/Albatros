@@ -1719,10 +1719,19 @@ class MainActivity : Activity() {
         searchInput.parent?.let { (it as? LinearLayout)?.getChildAt(1)?.visibility = View.GONE }
         renderEntries(searchInput.text.toString())
         if (selectedEntry != null) {
-            status.text = if (!currentUrl.isNullOrBlank()) {
-                "Liste yenilendi; oynatılan kanal korundu: ${selectedEntry?.name}."
+            val rememberedEntry = selectedEntry
+            if (currentUrl.isNullOrBlank() && rememberedEntry != null &&
+                AndroidAutoCategory.isRadioEntry(rememberedEntry)
+            ) {
+                // Match Mola's radio-resume behavior without unexpectedly autoplaying TV.
+                playEntry(rememberedEntry)
+                status.text = "Son radyo istasyonu yeniden açılıyor: ${rememberedEntry.name}"
             } else {
-                "Son kanal hatırlandı: ${selectedEntry?.name}. Devam etmek için kanala dokun."
+                status.text = if (!currentUrl.isNullOrBlank()) {
+                    "Liste yenilendi; oynatılan kanal korundu: ${selectedEntry?.name}."
+                } else {
+                    "Son kanal hatırlandı: ${selectedEntry?.name}. Devam etmek için kanala dokun."
+                }
             }
         } else if (!currentUrl.isNullOrBlank()) {
             status.text = "Liste yenilendi. Oynatılan kanal yeni listede yok; mevcut yayın kesilmeden devam ediyor."
