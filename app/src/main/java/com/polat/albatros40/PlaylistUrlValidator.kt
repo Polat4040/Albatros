@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import java.net.URI
+import java.util.Locale
 
 /**
  * Accepts only well-formed public HTTP(S) URL syntax for remote playlist retrieval.
@@ -11,7 +12,7 @@ internal object PlaylistUrlValidator {
         if (value.isBlank() || value.any(Char::isWhitespace)) return false
         return try {
             val uri = URI(value)
-            val scheme = uri.scheme?.lowercase()
+            val scheme = uri.scheme?.lowercase(Locale.ROOT)
             (scheme == "http" || scheme == "https") &&
                 !uri.host.isNullOrBlank() &&
                 uri.userInfo == null &&
