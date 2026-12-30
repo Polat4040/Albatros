@@ -97,3 +97,28 @@ The APK contains `assets/release_notes.json` with release notes for versions 4 t
 ## Current limitation / next technical requirement
 
 This inspection gives us a grounded feature checklist and identifies important bundled assets, but a compiled APK does not provide maintainable Kotlin/Java source. Reliable feature-level integration and a new signed APK still require the original Mola Plus source project (and Albatros source for any fallback port), or a full reverse-engineering workflow with Android APK tooling and device testing. The current Albatros40 starter project has not yet been merged with these features.
+
+
+## Additional uploaded archive inspection — 2026-12-30
+
+The user supplied `sikistirilmis mola.zip` (34,042,881 bytes). Its five top-level entries are:
+
+- `Mola-Plus (1).apk` — 79,530,471 bytes.
+- `mola-plus-12.tar.gz` — 779,271 bytes.
+- `mola-plus-18.tar.gz` — 779,270 bytes.
+- `mola-plus-18.zip` — 780,143 bytes.
+- `mola-update.json` — 304 bytes.
+
+The uploaded APK SHA-256 is `f819ba9f0641e87aa7447b701f1f9b398399b49d7e71b1f4e7158f56ed1fff57`, matching the APK previously inventoried above. Its binary manifest was independently parsed and confirms package `dev.akis.player`, versionName `1.5`, versionCode `18`, minSdk `30`, and targetSdk `35`.
+
+### What the archives actually contain
+
+Both TAR.GZ archives contain only nine entries: a README, a GitHub Pages workflow, `index.html`, and two website image assets (`mark.webp` and `screenshot.png`). The ZIP archive `mola-plus-18.zip` contains the same website-only project structure. They do not contain `settings.gradle`, Gradle build files, Kotlin/Java source, Android resources, or an Android Studio project. The version-12 and version-18 website HTML files differ slightly, but both are promotional landing pages, not Android app source.
+
+### Update metadata inconsistency
+
+The supplied `mola-update.json` describes a different release identity: package `me.app.fermataX.auto.mola`, versionName `6.48`, versionCode `636`, minSdk `28`, and an APK size of 339,458,765 bytes with SHA-256 `4cf266eb29e0373a2e4c57487d8f530fb560d96ec4fab9e889804542d6a4c15e`. It names the asset `mola-asistan.apk`. These values do not match the uploaded APK (package `dev.akis.player`, version `1.5`, versionCode `18`, size 79,530,471 bytes, SHA-256 recorded above). Treat this JSON as unrelated or stale metadata until its provenance is confirmed; do not use it to identify or update the uploaded Mola Plus APK.
+
+### Result
+
+The upload confirms that we have the exact compiled Mola Plus 1.5 / versionCode 18 APK and website snapshots, but it does not supply maintainable Android application source. The existing feature inventory remains grounded in the APK's embedded release notes and resources. No app code has been merged into Albatros40 as a result of this archive inspection.
