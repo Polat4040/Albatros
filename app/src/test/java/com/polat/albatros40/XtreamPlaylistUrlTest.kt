@@ -3,6 +3,7 @@ package com.polat.albatros40
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class XtreamPlaylistUrlTest {
     @Test fun buildsStandardM3uPlusEndpoint() {
@@ -21,5 +22,18 @@ class XtreamPlaylistUrlTest {
         assertNull(XtreamPlaylistUrl.build("https://iptv.example/path", "u", "p"))
         assertNull(XtreamPlaylistUrl.build("https://iptv.example", "", "p"))
         assertNull(XtreamPlaylistUrl.build("https://iptv.example", "u", ""))
+    }
+
+    @Test fun acceptsUppercaseHttpsSchemeUnderTurkishDefaultLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertEquals(
+                "HTTPS://iptv.example/get.php?username=u&password=p&type=m3u_plus&output=ts",
+                XtreamPlaylistUrl.build("HTTPS://iptv.example", "u", "p")
+            )
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }
