@@ -212,11 +212,14 @@ class YoutubePlayerActivity : Activity() {
             <script>
             var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';
             document.head.appendChild(tag);
-            var player;window.albatrosRepeat=$repeatEnabled;
+            var player;window.albatrosRepeat=$repeatEnabled;window.albatrosCaptions=$captionsEnabled;
             function onYouTubeIframeAPIReady(){
               player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$id',
                 playerVars:{playsinline:1,controls:1,rel:0,enablejsapi:1},
-                events:{onReady:function(){player.setPlaybackRate(${speeds[speedIndex]});},
+                events:{onReady:function(){
+                  player.setPlaybackRate(${speeds[speedIndex]});
+                  if(window.albatrosCaptions){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}
+                },
                   onStateChange:function(e){if(e.data===0&&window.albatrosRepeat){player.seekTo(0,true);player.playVideo();}}}});
             }
             </script></body></html>
