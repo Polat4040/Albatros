@@ -22,6 +22,33 @@ class M3uParserTest {
         assertNull(entry.durationSeconds)
     }
 
+
+    @Test
+    fun usesTvgNameWhenDisplayTitleIsMissingAndTrimsChannelMetadata() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 tvg-name="  Documentary HD  " tvg-id="  doc.hd  " tvg-logo="  https://example.test/doc.png  ",
+            https://example.test/documentary.m3u8
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+
+        assertEquals("Documentary HD", entry.name)
+        assertEquals("doc.hd", entry.tvgId)
+        assertEquals("https://example.test/doc.png", entry.logoUrl)
+    }
+
+    @Test
+    fun explicitDisplayTitleTakesPriorityOverTvgName() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 tvg-name="Metadata name",Visible title
+            https://example.test/channel.m3u8
+        """.trimIndent()
+
+        assertEquals("Visible title", M3uParser.parse(playlist).single().name)
+    }
+
     @Test
     fun trimsWhitespaceAroundGroupTitleAndTreatsBlankGroupAsMissing() {
         val playlist = """

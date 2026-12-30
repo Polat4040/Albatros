@@ -39,13 +39,14 @@ object M3uParser {
                     val item = pending
                     val resolvedUrl = resolveUrl(line, baseUrl)
                     if (item != null && resolvedUrl != null) {
+                        val metadataName = item.attributes["tvg-name"]?.trim().orEmpty()
                         result += M3uEntry(
-                            name = item.name.ifBlank { resolvedUrl },
+                            name = item.name.ifBlank { metadataName }.ifBlank { resolvedUrl },
                             url = resolvedUrl,
                             durationSeconds = item.durationSeconds,
                             group = currentGroup ?: item.attributes["group-title"]?.trim()?.ifEmpty { null },
-                            tvgId = item.attributes["tvg-id"],
-                            logoUrl = item.attributes["tvg-logo"],
+                            tvgId = item.attributes["tvg-id"]?.trim()?.ifEmpty { null },
+                            logoUrl = item.attributes["tvg-logo"]?.trim()?.ifEmpty { null },
                             attributes = item.attributes
                         )
                     }
