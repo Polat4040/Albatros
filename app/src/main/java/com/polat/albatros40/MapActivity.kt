@@ -240,11 +240,11 @@ class MapActivity : Activity() {
     }
 
     private fun calculateDrivingRoute(origin: Location, destination: LatLng) {
-        status.text = "Sürüş rotası hesaplanıyor…"
+        status.text = "Alternatif rotalar hesaplanıyor…"
         networkExecutor.execute {
             try {
-                val coordinates = "\${origin.longitude},\${origin.latitude};\${destination.longitude},\${destination.latitude}"
-                val endpoint = "https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson&steps=true"
+                val coordinates = "${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}"
+                val endpoint = "https://router.project-osrm.org/route/v1/driving/$coordinates?overview=full&geometries=geojson&steps=true&alternatives=3"
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12_000
                     readTimeout = 15_000
@@ -252,59 +252,83 @@ class MapActivity : Activity() {
                 }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
-                val root = JSONObject(body)
-                val route = root.optJSONArray("routes")?.optJSONObject(0)
+                val routes = JSONObject(body).optJSONArray("routes")
                     ?: throw IllegalStateException("Rota bulunamadı")
-                val geometry = route.getJSONObject("geometry").getJSONArray("coordinates")
-                val points = ArrayList<LatLng>(geometry.length())
-                for (i in 0 until geometry.length()) {
-                    val pair = geometry.getJSONArray(i)
-                    points += LatLng(pair.getDouble(1), pair.getDouble(0))
+                if (routes.length() == 0) throw IllegalStateException("Rota bulunamadı")
+                val choices = ArrayList<JSONObject>()
+                val labels = ArrayList<String>()
+                for (i in 0 until routes.length()) {
+                    val route = routes.getJSONObject(i)
+                    choices += route
+                    labels += "Rota ${i + 1} • %.1f km • yaklaşık %.0f dk".format(
+                        route.optDouble("distance") / 1000.0,
+                        route.optDouble("duration") / 60.0
+                    )
                 }
-                val steps = ArrayList<String>()
-                val legs = route.optJSONArray("legs") ?: JSONArray()
-                for (legIndex in 0 until legs.length()) {
-                    val legSteps = legs.getJSONObject(legIndex).optJSONArray("steps") ?: JSONArray()
-                    for (stepIndex in 0 until legSteps.length()) {
-                        val step = legSteps.getJSONObject(stepIndex)
-                        val maneuver = step.optJSONObject("maneuver")
-                        val type = maneuver?.optString("type").orEmpty()
-                        val modifier = maneuver?.optString("modifier").orEmpty()
-                        val road = step.optString("name").takeIf { it.isNotBlank() } ?: "isimsiz yol"
-                        val phrase = when {
-                            type == "depart" -> "Yola çık"
-                            type == "arrive" -> "Varış noktasına ulaştın"
-                            type == "turn" && modifier.isNotBlank() -> "$modifier dön"
-                            type == "roundabout" -> "Dönel kavşaktan devam et"
-                            type == "merge" -> "Yola katıl"
-                            type == "fork" -> "Yol ayrımında $modifier yönünü seç"
-                            else -> "Devam et"
-                        }
-                        steps += "$phrase, $road"
-                    }
-                }
-                val distanceKm = route.optDouble("distance") / 1000.0
-                val durationMin = route.optDouble("duration") / 60.0
                 runOnUiThread {
-                    routeLine?.let { map?.removePolyline(it) }
-                    routeLine = map?.addPolyline(
-                        PolylineOptions().addAll(points).color(Color.rgb(31, 190, 184)).width(5f)
-                    )
-                    routeInstructions = steps
-                    instructionIndex = 0
-                    map?.animateCamera(
-                        org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
-                            LatLng(origin.latitude, origin.longitude), 12.0
-                        )
-                    )
-                    status.text = "Rota hazır • %.1f km • yaklaşık %.0f dk • %d yönlendirme".format(
-                        distanceKm, durationMin, steps.size
-                    )
-                    speakNextInstruction()
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Alternatif rotalar")
+                        .setItems(labels.toTypedArray()) { _, which ->
+                            drawSelectedRoute(choices[which], origin)
+                        }
+                        .setNegativeButton("İPTAL", null)
+                        .show()
                 }
             } catch (_: Exception) {
                 runOnUiThread { status.text = "Rota hesaplanamadı. Daha sonra tekrar dene." }
             }
+        }
+    }
+
+    private fun drawSelectedRoute(route: JSONObject, origin: Location) {
+        try {
+            val geometry = route.getJSONObject("geometry").getJSONArray("coordinates")
+            val points = ArrayList<LatLng>(geometry.length())
+            for (i in 0 until geometry.length()) {
+                val pair = geometry.getJSONArray(i)
+                points += LatLng(pair.getDouble(1), pair.getDouble(0))
+            }
+            val steps = ArrayList<String>()
+            val legs = route.optJSONArray("legs") ?: JSONArray()
+            for (legIndex in 0 until legs.length()) {
+                val legSteps = legs.getJSONObject(legIndex).optJSONArray("steps") ?: JSONArray()
+                for (stepIndex in 0 until legSteps.length()) {
+                    val step = legSteps.getJSONObject(stepIndex)
+                    val maneuver = step.optJSONObject("maneuver")
+                    val type = maneuver?.optString("type").orEmpty()
+                    val modifier = maneuver?.optString("modifier").orEmpty()
+                    val road = step.optString("name").takeIf { it.isNotBlank() } ?: "isimsiz yol"
+                    val phrase = when {
+                        type == "depart" -> "Yola çık"
+                        type == "arrive" -> "Varış noktasına ulaştın"
+                        type == "turn" && modifier.isNotBlank() -> "$modifier dön"
+                        type == "roundabout" -> "Dönel kavşaktan devam et"
+                        type == "merge" -> "Yola katıl"
+                        type == "fork" -> "Yol ayrımında $modifier yönünü seç"
+                        else -> "Devam et"
+                    }
+                    steps += "$phrase, $road"
+                }
+            }
+            val distanceKm = route.optDouble("distance") / 1000.0
+            val durationMin = route.optDouble("duration") / 60.0
+            routeLine?.let { map?.removePolyline(it) }
+            routeLine = map?.addPolyline(
+                PolylineOptions().addAll(points).color(Color.rgb(31, 190, 184)).width(5f)
+            )
+            routeInstructions = steps
+            instructionIndex = 0
+            map?.animateCamera(
+                org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
+                    LatLng(origin.latitude, origin.longitude), 12.0
+                )
+            )
+            status.text = "Rota hazır • %.1f km • yaklaşık %.0f dk • %d yönlendirme".format(
+                distanceKm, durationMin, steps.size
+            )
+            speakNextInstruction()
+        } catch (_: Exception) {
+            status.text = "Seçilen rota haritada gösterilemedi."
         }
     }
 
