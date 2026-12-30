@@ -66,6 +66,8 @@ class MainActivity : Activity() {
     private var selectedEntry: M3uEntry? = null
     private val favoriteIds = mutableSetOf<String>()
     private val collapsedGroups = mutableSetOf<String>()
+    private val hiddenChannelIds = mutableSetOf<String>()
+    private val hiddenGroupNames = mutableSetOf<String>()
     private var favoritesOnly = false
     private var radioOnly = false
     private var hideDuplicateStreams = false
@@ -513,6 +515,13 @@ class MainActivity : Activity() {
             setOnClickListener { showFavoritesManager() }
         }
         controls.addView(manageFavoritesButton)
+        val manageHiddenButton = Button(this).apply {
+            text = "GİZLENEN KANAL/KATEGORİLERİ YÖNET"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 55, 75))
+            setOnClickListener { showHiddenItemsManager() }
+        }
+        controls.addView(manageHiddenButton)
         val recentButton = Button(this).apply {
             text = "SON ÇALINANLAR"
             setTextColor(white)
@@ -714,6 +723,8 @@ class MainActivity : Activity() {
         val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
         favoriteIds.addAll(preferences.getStringSet(KEY_FAVORITE_IDS, emptySet()) ?: emptySet())
         collapsedGroups.addAll(preferences.getStringSet(KEY_COLLAPSED_GROUPS, emptySet()) ?: emptySet())
+        hiddenChannelIds.addAll(preferences.getStringSet(KEY_HIDDEN_CHANNEL_IDS, emptySet()) ?: emptySet())
+        hiddenGroupNames.addAll(preferences.getStringSet(KEY_HIDDEN_GROUP_NAMES, emptySet()) ?: emptySet())
         favoritesOnly = preferences.getBoolean(KEY_FAVORITE_IDS_ONLY, false)
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
         hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
@@ -2016,6 +2027,39 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showHiddenItemsManager() {
+        val hiddenChannels = allEntries.filter { M3uEntryIdentity.forEntry(it) in hiddenChannelIds }
+        val hiddenGroups = hiddenGroupNames.toList().sortedWith(String.CASE_INSENSITIVE_ORDER)
+        if (hiddenChannels.isEmpty() && hiddenGroups.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Gizlenenler")
+                .setMessage("Henüz gizlenen kanal veya kategori yok. Kanal ya da kategori başlığına uzun basarak gizleyebilirsin.")
+                .setPositiveButton("TAMAM", null).show()
+            return
+        }
+        val labels = hiddenGroups.map { "Kategori: $it" } + hiddenChannels.map { "Kanal: ${it.name}" }
+        AlertDialog.Builder(this).setTitle("Gizlenen öğeler • ${labels.size}")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which < hiddenGroups.size) {
+                    hiddenGroupNames.remove(hiddenGroups[which])
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putStringSet(KEY_HIDDEN_GROUP_NAMES, hiddenGroupNames.toSet()).apply()
+                } else {
+                    val entry = hiddenChannels[which - hiddenGroups.size]
+                    hiddenChannelIds.remove(M3uEntryIdentity.forEntry(entry))
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putStringSet(KEY_HIDDEN_CHANNEL_IDS, hiddenChannelIds.toSet()).apply()
+                }
+                renderEntries(searchInput.text.toString())
+                Toast.makeText(this, "Öğe yeniden gösteriliyor", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("TÜMÜNÜ GERİ YÜKLE") { _, _ ->
+                hiddenChannelIds.clear(); hiddenGroupNames.clear()
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putStringSet(KEY_HIDDEN_CHANNEL_IDS, emptySet()).putStringSet(KEY_HIDDEN_GROUP_NAMES, emptySet()).apply()
+                renderEntries(searchInput.text.toString())
+                Toast.makeText(this, "Gizlenenlerin tamamı geri yüklendi", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("KAPAT", null).show()
+    }
+
     private fun isFavorite(entry: M3uEntry): Boolean =
         FavoriteChannelIdentity.isFavorite(favoriteIds, entry)
 
@@ -2106,9 +2150,13 @@ class MainActivity : Activity() {
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { isFavorite(it) } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
         val radioFiltered = if (radioOnly) uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry) else uniqueFiltered
+        val visibleEntries = radioFiltered.filter { entry ->
+            M3uEntryIdentity.forEntry(entry) !in hiddenChannelIds &&
+                AndroidAutoCatalogue.groupName(entry) !in hiddenGroupNames
+        }
         val categoryFiltered = selectedCategory?.let { category ->
-            radioFiltered.filter { AndroidAutoCatalogue.groupName(it).equals(category, ignoreCase = true) }
-        } ?: radioFiltered
+            visibleEntries.filter { AndroidAutoCatalogue.groupName(it).equals(category, ignoreCase = true) }
+        } ?: visibleEntries
         val entries = if (alphabeticalSort) {
             categoryFiltered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         } else categoryFiltered
@@ -2233,6 +2281,14 @@ class MainActivity : Activity() {
                         val groupName = item.groupName.orEmpty()
                         val isCollapsed = groupName in collapsedGroups
                         contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
+                        setOnLongClickListener {
+                            hiddenGroupNames.add(groupName)
+                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                .putStringSet(KEY_HIDDEN_GROUP_NAMES, hiddenGroupNames.toSet()).apply()
+                            renderEntries(searchInput.text.toString())
+                            Toast.makeText(this@MainActivity, "$groupName kategorisi gizlendi", Toast.LENGTH_SHORT).show()
+                            true
+                        }
                         setOnClickListener {
                             if (!collapsedGroups.add(groupName)) collapsedGroups.remove(groupName)
                             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -2295,16 +2351,24 @@ class MainActivity : Activity() {
                     }
                     row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                     row.setOnLongClickListener {
-                        if (favoriteIds.add(M3uEntryIdentity.forEntry(entry))) {
-                            Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
-                        } else {
-                            favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
-                            Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
+                        val popup = android.widget.PopupMenu(this@MainActivity, row)
+                        val identity = M3uEntryIdentity.forEntry(entry)
+                        popup.menu.add(if (isFavorite(entry)) "Favorilerden çıkar" else "Favorilere ekle").setOnMenuItemClickListener {
+                            if (favoriteIds.add(identity)) Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
+                            else { favoriteIds.remove(identity); Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show() }
+                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
+                            AndroidAutoPlaylistStore.notifyFavoritesUpdated(this@MainActivity)
+                            renderEntries(searchInput.text.toString())
+                            true
                         }
-                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
-                        AndroidAutoPlaylistStore.notifyFavoritesUpdated(this@MainActivity)
-                        renderEntries(searchInput.text.toString())
+                        popup.menu.add("Bu kanalı gizle").setOnMenuItemClickListener {
+                            hiddenChannelIds.add(identity)
+                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putStringSet(KEY_HIDDEN_CHANNEL_IDS, hiddenChannelIds.toSet()).apply()
+                            renderEntries(searchInput.text.toString())
+                            Toast.makeText(this@MainActivity, "Kanal gizlendi", Toast.LENGTH_SHORT).show()
+                            true
+                        }
+                        popup.show()
                         true
                     }
                     row.setOnClickListener {
@@ -2377,6 +2441,8 @@ class MainActivity : Activity() {
         private const val KEY_SORT_ALPHABETICAL = "alphabetical_channel_sort"
         private const val KEY_COMPACT_VIEW = "compact_channel_view"
         private const val KEY_COLLAPSED_GROUPS = "collapsed_channel_groups"
+        private const val KEY_HIDDEN_CHANNEL_IDS = "hidden_channel_ids"
+        private const val KEY_HIDDEN_GROUP_NAMES = "hidden_group_names"
         private const val KEY_RECENT_CHANNELS = "recent_played_channels"
         private const val KEY_SLEEP_TIMER_DEADLINE = "sleep_timer_deadline_ms"
         private const val MAX_RECENT_CHANNELS = 20
