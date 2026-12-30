@@ -864,19 +864,158 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        root.addView(controlsScroll, LinearLayout.LayoutParams(
+        val contentScreen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        contentScreen.addView(controlsScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.15f
         ))
         // Keep the video surface outside the controls ScrollView so it remains
         // visible when a channel starts, instead of being buried below the menu.
-        root.addView(playerView, LinearLayout.LayoutParams(
+        contentScreen.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (200 * resources.displayMetrics.density).toInt()
         ))
-        root.addView(videoScaleControls, LinearLayout.LayoutParams(
+        contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        root.addView(channelList, LinearLayout.LayoutParams(
+        contentScreen.addView(channelList, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        val homeDashboard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(14))
+        }
+        val homeScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(homeDashboard)
+        }
+        val brand = TextView(this).apply {
+            text = "🇹🇷  ALBATROS"
+            textSize = 29f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            letterSpacing = 0.10f
+            setPadding(0, dp(12), 0, dp(5))
+        }
+        val greeting = TextView(this).apply {
+            text = "İyi günler Albatros"
+            textSize = 17f
+            setTextColor(turquoise)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(20))
+        }
+        homeDashboard.addView(brand)
+        homeDashboard.addView(greeting)
+
+        val welcomePanel = TextView(this).apply {
+            text = "Keyfine bak.\\nTelevizyon, müzik ve bağlantı tek yerde."
+            textSize = 19f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(20), dp(14), dp(20))
+            setBackgroundColor(Color.rgb(23, 48, 70))
+        }
+        homeDashboard.addView(welcomePanel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(14) })
+
+        fun homeTile(label: String, color: Int, action: () -> Unit): Button =
+            Button(this).apply {
+                text = label
+                textSize = 15f
+                isAllCaps = false
+                setTextColor(white)
+                setBackgroundColor(color)
+                minHeight = dp(76)
+                setOnClickListener { action() }
+            }
+        fun openMediaHub(radio: Boolean = false) {
+            homeScroll.visibility = View.GONE
+            contentScreen.visibility = View.VISIBLE
+            radioOnly = radio
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
+            radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
+            renderEntries(searchInput.text.toString())
+        }
+        val tileRows = listOf(
+            listOf(
+                homeTile("📺\\nCANLI TV", Color.rgb(25, 82, 105)) { openMediaHub(false) },
+                homeTile("📱\\nTELEFON EKRAN YANSITMA", Color.rgb(55, 62, 103)) {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Telefon ekranını yansıt")
+                        .setMessage("Ekran yansıtma için telefonun ve alıcı ekranın aynı Wi-Fi ağına bağlı olmalı. Android cihazında Hızlı Ayarlar bölümünden Ekran Yayını / Kablosuz Ekran özelliğini aç. Kullanılabilir alıcılar cihazının desteklediği protokole göre gösterilir.")
+                        .setPositiveButton("KABLOSUZ EKRAN AYARLARI") { _, _ ->
+                            val intents = listOf(
+                                "android.settings.CAST_SETTINGS",
+                                "android.settings.WIFI_DISPLAY_SETTINGS"
+                            )
+                            val launched = intents.any { action ->
+                                runCatching { startActivity(Intent(action)); true }.getOrDefault(false)
+                            }
+                            if (!launched) Toast.makeText(this@MainActivity,
+                                "Bu cihazda kablosuz ekran ayarı bulunamadı. Hızlı Ayarlar'dan Ekran Yayını'nı aç.", Toast.LENGTH_LONG).show()
+                        }
+                        .setNegativeButton("KAPAT", null)
+                        .show()
+                }
+            ),
+            listOf(
+                homeTile("🎵\\nMÜZİK & RADYO", Color.rgb(36, 82, 62)) { openMediaHub(true) },
+                homeTile("▶️\\nYOUTUBE", Color.rgb(145, 42, 42)) {
+                    startActivity(Intent(this@MainActivity, if (youtubeMolaPlayerEnabled)
+                        YoutubePlayerActivity::class.java else WebBrowserActivity::class.java).apply {
+                        if (!youtubeMolaPlayerEnabled) putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
+                    })
+                }
+            ),
+            listOf(
+                homeTile("🧭\\nNAVİGASYON", Color.rgb(31, 83, 105)) {
+                    startActivity(Intent(this@MainActivity, MapActivity::class.java))
+                },
+                homeTile("🌤️\\nHAVA DURUMU", Color.rgb(95, 75, 43)) { requestCurrentLocationWeather() }
+            ),
+            listOf(
+                homeTile("🌐\\nİNTERNET", Color.rgb(50, 62, 91)) {
+                    startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java))
+                },
+                homeTile("🎙️\\nMOLA", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
+            )
+        )
+        tileRows.forEach { row ->
+            val tileRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                weightSum = 2f
+            }
+            row.forEach { tile ->
+                tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
+                    if (tileRow.childCount > 0) marginStart = dp(8)
+                    bottomMargin = dp(8)
+                })
+            }
+            homeDashboard.addView(tileRow)
+        }
+        val settingsTile = homeTile("⚙️  TÜM AYARLAR VE TV LİSTESİ", Color.rgb(48, 71, 105)) {
+            openMediaHub(false)
+        }
+        homeDashboard.addView(settingsTile, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
+        ))
+        val footer = TextView(this).apply {
+            text = "🇹🇷  ALBATROS BİRLİKTE"
+            textSize = 13f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(4))
+        }
+        homeDashboard.addView(footer)
+        root.addView(homeScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        root.addView(contentScreen, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
