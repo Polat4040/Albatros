@@ -25,7 +25,7 @@ object M3uPlaylistMetadataParser {
         if (header.isEmpty()) return M3uPlaylistMetadata(emptyList(), emptyMap())
 
         val attributes = linkedMapOf<String, String>()
-        attributePattern.findAll(header.substringAfter("#EXTM3U", "")).forEach { match ->
+        attributePattern.findAll(header.drop("#EXTM3U".length)).forEach { match ->
             val key = match.groupValues[1].lowercase()
             val value = match.groupValues[2]
                 .ifEmpty { match.groupValues[3].ifEmpty { match.groupValues[4] } }
