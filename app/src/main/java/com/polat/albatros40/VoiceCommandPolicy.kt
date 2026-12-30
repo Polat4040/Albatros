@@ -8,7 +8,7 @@ internal object VoiceCommandPolicy {
     enum class Action {
         HOME, PLAY, PAUSE, STOP, NEXT, PREVIOUS, WEATHER,
         OPEN_FIRST_TV, OPEN_FIRST_RADIO, OPEN_TV_NAMED, OPEN_RADIO_NAMED,
-        OPEN_YOUTUBE_FILM
+        OPEN_YOUTUBE_FILM, OPEN_WEB, OPEN_NAVIGATION
     }
 
     data class Command(val action: Action, val query: String = "")
@@ -24,6 +24,8 @@ internal object VoiceCommandPolicy {
         fun exact(vararg values: String) = normalized in values
 
         if (exact("hava durumu", "hava nasil", "hava durumu nasil", "hava kac derece", "sicaklik kac", "bugun hava nasil", "hava bugun nasil", "disarida hava nasil", "yagmur yagacak mi", "bugun yagmur yagacak mi")) return Command(Action.WEATHER)
+        if (exact("web ac", "interneti ac", "internet ac", "tarayici ac", "web tarayiciyi ac", "tarayiciyi ac")) return Command(Action.OPEN_WEB)
+        if (exact("navigasyon ac", "navigasyonu ac", "harita ac", "haritayi ac", "rota ac")) return Command(Action.OPEN_NAVIGATION)
         if (exact("anasayfaya don", "anasayfa don", "ana sayfaya don", "ana sayfa don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
         if (exact("oynat", "baslat", "devam et", "cal")) return Command(Action.PLAY)
         if (exact("duraklat", "beklet", "pause")) return Command(Action.PAUSE)
