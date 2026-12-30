@@ -41,7 +41,10 @@ internal object VoiceCommandPolicy {
         }
 
         if (normalized.startsWith("youtube ")) {
-            val afterYoutube = original.substringAfter(' ').trim()
+            var afterYoutube = original.substringAfter(' ').trim()
+            if (normalize(afterYoutube).substringBefore(' ') in setOf("dan", "den", "tan", "ten")) {
+                afterYoutube = afterYoutube.substringAfter(' ').trim()
+            }
             val normalizedAfter = normalize(afterYoutube)
             if (normalizedAfter == "film ac" || normalizedAfter == "film" || normalizedAfter == "film oynat") {
                 return Command(Action.OPEN_YOUTUBE_FILM, "")
