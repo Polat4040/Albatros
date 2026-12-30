@@ -1057,6 +1057,7 @@ class MainActivity : Activity() {
             isFocusable = true
         }
         miniPlayerContainer = miniCard
+        (playerView.parent as? android.view.ViewGroup)?.removeView(playerView)
         miniCard.addView(playerView, LinearLayout.LayoutParams(dp(112), dp(64)))
         playerView.useController = false
         val miniInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
