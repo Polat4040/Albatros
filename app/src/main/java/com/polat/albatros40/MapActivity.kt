@@ -59,6 +59,7 @@ class MapActivity : Activity() {
     private var instructionIndex = 0
     private var lastGuidanceAnnouncementAt = 0L
     private var addressSearchGeneration = 0
+    private var routeRequestGeneration = 0
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -308,6 +309,7 @@ class MapActivity : Activity() {
     }
 
     private fun calculateDrivingRoute(origin: Location, destination: LatLng) {
+        val requestGeneration = ++routeRequestGeneration
         status.text = "Alternatif rotalar hesaplanıyor…"
         networkExecutor.execute {
             try {
@@ -316,10 +318,32 @@ class MapActivity : Activity() {
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12_000
                     readTimeout = 15_000
+                    instanceFollowRedirects = false
                     setRequestProperty("User-Agent", "Albatros40/1.0 (Android navigation)")
                 }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
+                val body = try {
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                        throw IllegalStateException("Routing service returned HTTP " + connection.responseCode)
+                    }
+                    if (connection.contentLengthLong > 5L * 1024L * 1024L) {
+                        throw IllegalStateException("Route response too large")
+                    }
+                    connection.inputStream.bufferedReader().use { reader ->
+                        val result = StringBuilder()
+                        val buffer = CharArray(8192)
+                        while (true) {
+                            val count = reader.read(buffer)
+                            if (count < 0) break
+                            if (result.length + count > 5 * 1024 * 1024) {
+                                throw IllegalStateException("Route response too large")
+                            }
+                            result.append(buffer, 0, count)
+                        }
+                        result.toString()
+                    }
+                } finally {
+                    connection.disconnect()
+                }
                 val routes = JSONObject(body).optJSONArray("routes")
                     ?: throw IllegalStateException("Rota bulunamadı")
                 if (routes.length() == 0) throw IllegalStateException("Rota bulunamadı")
@@ -334,6 +358,7 @@ class MapActivity : Activity() {
                     )
                 }
                 runOnUiThread {
+                    if (isFinishing || isDestroyed || requestGeneration != routeRequestGeneration) return@runOnUiThread
                     android.app.AlertDialog.Builder(this)
                         .setTitle("Alternatif rotalar")
                         .setItems(labels.toTypedArray()) { _, which ->
@@ -343,7 +368,11 @@ class MapActivity : Activity() {
                         .show()
                 }
             } catch (_: Exception) {
-                runOnUiThread { status.text = "Rota hesaplanamadı. Daha sonra tekrar dene." }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && requestGeneration == routeRequestGeneration) {
+                        status.text = "Rota hesaplanamadı. Daha sonra tekrar dene."
+                    }
+                }
             }
         }
     }
@@ -569,6 +598,8 @@ class MapActivity : Activity() {
     }
 
     override fun onDestroy() {
+        addressSearchGeneration++
+        routeRequestGeneration++
         mapView.onDestroy()
         tts?.stop()
         tts?.shutdown()
