@@ -159,6 +159,10 @@ class MainActivity : Activity() {
     @Volatile private var activeXtreamClient: XtreamApiClient? = null
     private var preserveSearchOnNextPlaylistLoad = false
     private var homeNavigationAction: (() -> Unit)? = null
+    private var miniPlayerCard: View? = null
+    private var miniPlayerTitle: TextView? = null
+    private var miniPlayerSubtitle: TextView? = null
+    private var miniPlayerPlayButton: Button? = null
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -1038,6 +1042,58 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(14))
         }
+        // Persistent mini-player sits at the very top of the home dashboard.
+        val miniCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(10), dp(10), dp(10))
+            setBackgroundColor(Color.rgb(23, 55, 73))
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+        }
+        val miniInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val miniTitle = TextView(this).apply {
+            text = "Şimdi oynatılıyor"
+            textSize = 15f
+            setTextColor(white)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val miniSubtitle = TextView(this).apply {
+            text = "Yayın devam ediyor"
+            textSize = 11f
+            setTextColor(muted)
+            maxLines = 1
+        }
+        miniInfo.addView(miniTitle)
+        miniInfo.addView(miniSubtitle)
+        miniCard.addView(miniInfo, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val miniPlay = Button(this).apply {
+            text = "Ⅱ"
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener {
+                mediaController?.let { controller ->
+                    if (controller.isPlaying) controller.pause() else controller.play()
+                    refreshHomeMiniPlayer()
+                }
+            }
+        }
+        miniCard.addView(miniPlay, LinearLayout.LayoutParams(dp(54), dp(46)))
+        miniCard.setOnClickListener {
+            homeScroll.visibility = View.GONE
+            contentScreen.visibility = View.VISIBLE
+            refreshHomeMiniPlayer()
+        }
+        miniPlayerCard = miniCard
+        miniPlayerTitle = miniTitle
+        miniPlayerSubtitle = miniSubtitle
+        miniPlayerPlayButton = miniPlay
+        homeDashboard.addView(miniCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
         val homeScroll = ScrollView(this).apply {
             isFillViewport = true
             addView(homeDashboard)
@@ -1829,6 +1885,7 @@ class MainActivity : Activity() {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         audioVisualizer?.setPlaying(isPlaying && radioOnly)
                         playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
+                        refreshHomeMiniPlayer()
                         if (isPlaying) {
                             selectedEntry?.let(::rememberRecentChannel)
                             status.text = "Şimdi oynatılıyor: ${selectedEntry?.name ?: "Medya"}"
@@ -1868,6 +1925,7 @@ class MainActivity : Activity() {
                                 .putString(KEY_LAST_CHANNEL_NAME, currentEntry.name)
                                 .apply()
                             status.text = "Şimdi oynatılıyor: ${currentEntry.name}"
+                            refreshHomeMiniPlayer()
                         }
                     }
                 }
@@ -1897,6 +1955,7 @@ class MainActivity : Activity() {
 
         if (activePlaybackQueue.isEmpty()) activePlaybackQueue = allEntries
         selectedEntry = currentEntry
+        refreshHomeMiniPlayer()
         if (controller.isPlaying) rememberRecentChannel(currentEntry)
         updateSelectedRowHighlight()
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -2033,6 +2092,23 @@ class MainActivity : Activity() {
         sendBroadcast(
             Intent(ALBATROS_ACTION_RETRY_RESET).setPackage(packageName)
         )
+    }
+
+    private fun refreshHomeMiniPlayer() {
+        val controller = mediaController
+        val item = controller?.currentMediaItem
+        val card = miniPlayerCard ?: return
+        if (item == null) {
+            card.visibility = View.GONE
+            return
+        }
+        val name = selectedEntry?.name
+            ?: item.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+            ?: "Medya yayını"
+        miniPlayerTitle?.text = name
+        miniPlayerSubtitle?.text = if (controller.isPlaying) "● Şimdi çalıyor · Devam etmek için dokun" else "Ⅱ Duraklatıldı · Devam etmek için dokun"
+        miniPlayerPlayButton?.text = if (controller.isPlaying) "Ⅱ" else "▶"
+        card.visibility = View.VISIBLE
     }
 
     private fun normalizeVideoResizeMode(mode: Int): Int = when (mode) {
