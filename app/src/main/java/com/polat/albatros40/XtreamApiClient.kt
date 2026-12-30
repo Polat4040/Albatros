@@ -62,7 +62,7 @@ internal class XtreamApiClient(private val server: String, private val username:
         return episodes.sortedWith(compareBy<XtreamEpisode>({ it.season.toIntOrNull() ?: Int.MAX_VALUE }, { it.episodeNumber }, { it.entry.name }))
     }
 
-    private fun categoryMap(array: JSONArray): Map<String, String> = buildMap {
+    internal fun categoryMap(array: JSONArray): Map<String, String> = buildMap {
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val id = item.optString("category_id").takeIf(String::isNotBlank) ?: continue
@@ -70,7 +70,7 @@ internal class XtreamApiClient(private val server: String, private val username:
         }
     }
 
-    private fun streamEntries(array: JSONArray, categories: Map<String, String>, type: String): List<M3uEntry> = buildList {
+    internal fun streamEntries(array: JSONArray, categories: Map<String, String>, type: String): List<M3uEntry> = buildList {
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val id = item.optString("stream_id").takeIf { it.matches(Regex("[0-9]{1,20}")) } ?: continue
@@ -85,7 +85,7 @@ internal class XtreamApiClient(private val server: String, private val username:
         }
     }
 
-    private fun seriesEntries(array: JSONArray, categories: Map<String, String>): List<M3uEntry> = buildList {
+    internal fun seriesEntries(array: JSONArray, categories: Map<String, String>): List<M3uEntry> = buildList {
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val id = item.optString("series_id").takeIf { it.matches(Regex("[0-9]{1,20}")) } ?: continue
