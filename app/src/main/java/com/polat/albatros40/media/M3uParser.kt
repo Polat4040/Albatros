@@ -1,6 +1,7 @@
 package com.polat.albatros40.media
 
 import java.net.URI
+import java.util.Locale
 
 /**
  * Small, engine-independent M3U/M3U8 metadata parser.
@@ -122,7 +123,7 @@ object M3uParser {
         val attributes = linkedMapOf<String, String>()
         val pattern = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"((?:\\.|[^"])*)"|'([^']*)'|([^\s,]+))""")
         pattern.findAll(metadata).forEach { match ->
-            val key = match.groupValues[1].lowercase()
+            val key = match.groupValues[1].lowercase(Locale.ROOT)
             val value = match.groupValues[2]
                 .ifEmpty { match.groupValues[3].ifEmpty { match.groupValues[4] } }
                 .replace("\\\"", "\"")
