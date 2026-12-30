@@ -15,6 +15,7 @@ import android.graphics.Color
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ProgressBar
 import android.widget.Toast
 import java.io.ByteArrayInputStream
@@ -34,10 +35,15 @@ class WebBrowserActivity : Activity() {
         adBlockingEnabled = browserPreferences.getBoolean("ad_blocking_enabled", true)
         val navy = Color.rgb(10, 31, 55)
         val white = Color.WHITE
+        window.statusBarColor = navy
+        window.navigationBarColor = navy
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 12, 12, 12)
+            setPadding(dp(10), dp(8), dp(10), dp(6))
             setBackgroundColor(navy)
+            clipToPadding = false
         }
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -50,6 +56,8 @@ class WebBrowserActivity : Activity() {
             setHintTextColor(Color.LTGRAY)
             imeOptions = EditorInfo.IME_ACTION_GO
             setBackgroundColor(Color.rgb(28, 48, 70))
+            setPadding(dp(12), 0, dp(12), 0)
+            textSize = 16f
             setOnEditorActionListener { _, actionId, event ->
                 if (actionId == EditorInfo.IME_ACTION_GO ||
                     (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
@@ -60,13 +68,21 @@ class WebBrowserActivity : Activity() {
         }
         val go = Button(this).apply {
             text = "GİT"
+            minWidth = dp(64)
             setOnClickListener { loadAddress(address.text.toString()) }
         }
-        toolbar.addView(address, LinearLayout.LayoutParams(0, 48, 1f))
+        toolbar.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(go)
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         fun action(label: String, onClick: () -> Unit) = Button(this).apply {
             text = label
+            textSize = 12f
+            minWidth = dp(82)
+            minHeight = dp(44)
+            setPadding(dp(8), 0, dp(8), 0)
             setOnClickListener { onClick() }
         }
         actions.addView(action("GERİ") { if (browser.canGoBack()) browser.goBack() })
@@ -122,9 +138,17 @@ class WebBrowserActivity : Activity() {
                 }
             }
         }
-        root.addView(toolbar)
-        root.addView(actions)
-        root.addView(progress, LinearLayout.LayoutParams(-1, 4))
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(52)))
+        val actionScroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            addView(actions, HorizontalScrollView.LayoutParams(
+                HorizontalScrollView.LayoutParams.WRAP_CONTENT,
+                dp(52)
+            ))
+        }
+        root.addView(actionScroller, LinearLayout.LayoutParams(-1, dp(52)))
+        root.addView(progress, LinearLayout.LayoutParams(-1, dp(3)))
         root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         val startUrl = intent.getStringExtra(EXTRA_START_URL)
