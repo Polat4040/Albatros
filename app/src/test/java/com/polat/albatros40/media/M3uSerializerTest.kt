@@ -69,6 +69,25 @@ class M3uSerializerTest {
         )
     }
 
+
+    @Test
+    fun acceptsUppercaseEpgSchemeUnderTurkishDefaultLocale() {
+        val previous = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+            val serialized = M3uSerializer.serialize(
+                emptyList(),
+                listOf("HTTPS://guide.example.test/epg.xml")
+            )
+            assertEquals(
+                listOf("HTTPS://guide.example.test/epg.xml"),
+                M3uPlaylistMetadataParser.parse(serialized).epgUrls
+            )
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
+    }
+
     @Test
     fun dropsMalformedAttributeNamesInsteadOfWritingExtraM3uDirectives() {
         val entry = M3uEntry(
