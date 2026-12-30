@@ -181,7 +181,7 @@ class SpeedMonitorService : Service() {
         if (!DrivingAssistantPolicy.shouldSpeak(now, lastAssistantPromptElapsedMs)) return
         val message = when (DrivingAssistantPolicy.promptFor(event)) {
             DrivingPrompt.SPEED_LIMIT_WARNING ->
-                "Dikkat. Hızınız yaklaşık \${speedKmh?.toInt() ?: limitKmh} kilometre saat. Hız sınırına ulaştınız."
+                "Dikkat. Hızınız yaklaşık ${speedKmh?.toInt() ?: limitKmh} kilometre saat. Hız sınırına ulaştınız."
             DrivingPrompt.SPEED_LIMIT_CLEARED ->
                 "Hızınız yeniden ayarlanan eşik altına düştü."
             DrivingPrompt.GPS_UNAVAILABLE ->
