@@ -67,6 +67,7 @@ class MapActivity : Activity() {
     private var lastAddressRequestAt = 0L
     private var roadHazardAlertsEnabled = false
     private var lastRoadHazardFetchAt = 0L
+    private var roadHazardRequestGeneration = 0
     private val roadHazardLastStage = mutableMapOf<String, RadarAlertStage>()
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
@@ -185,6 +186,8 @@ class MapActivity : Activity() {
             text = roadHazardButtonLabel()
             setOnClickListener {
                 roadHazardAlertsEnabled = !roadHazardAlertsEnabled
+                roadHazardRequestGeneration++
+                lastRoadHazardFetchAt = 0L
                 getSharedPreferences("map_settings", MODE_PRIVATE).edit()
                     .putBoolean("road_hazard_alerts_enabled", roadHazardAlertsEnabled).apply()
                 roadHazardLastStage.clear()
@@ -548,6 +551,7 @@ class MapActivity : Activity() {
         lastRoadHazardFetchAt = now
         val latitude = location.latitude
         val longitude = location.longitude
+        val requestGeneration = ++roadHazardRequestGeneration
         roadHazardExecutor.execute {
             try {
                 val query = "[out:json][timeout:15];(node(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];way(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];node(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];way(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];);out center tags;"
@@ -593,8 +597,14 @@ class MapActivity : Activity() {
                     hazards += Triple(id, LatLng(lat, lon), label.take(80))
                 }
                 runOnUiThread {
-                    if (isFinishing || isDestroyed || !roadHazardAlertsEnabled) return@runOnUiThread
+                    if (isFinishing || isDestroyed || !roadHazardAlertsEnabled ||
+                        requestGeneration != roadHazardRequestGeneration
+                    ) return@runOnUiThread
                     val current = latestLocation ?: return@runOnUiThread
+                    val moved = RadarAlertPolicy.haversineDistanceMeters(
+                        latitude, longitude, current.latitude, current.longitude
+                    ) ?: return@runOnUiThread
+                    if (moved > 300f) return@runOnUiThread
                     val nearby = hazards.mapNotNull { (id, point, label) ->
                         val distance = RadarAlertPolicy.haversineDistanceMeters(
                             current.latitude, current.longitude, point.latitude, point.longitude
@@ -798,6 +808,7 @@ class MapActivity : Activity() {
     override fun onDestroy() {
         addressSearchGeneration++
         routeRequestGeneration++
+        roadHazardRequestGeneration++
         mapView.onDestroy()
         tts?.stop()
         tts?.shutdown()
