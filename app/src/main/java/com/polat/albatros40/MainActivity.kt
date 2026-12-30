@@ -79,9 +79,11 @@ class MainActivity : Activity() {
     private var radioOnly = false
     private var hideDuplicateStreams = false
     private var selectedCategory: String? = null
+    private var selectedContentType = XtreamContentType.ALL
     private lateinit var favoritesButton: Button
     private lateinit var duplicatesButton: Button
     private lateinit var categoryButton: Button
+    private lateinit var contentTypeButton: Button
     private lateinit var radioButton: Button
     private lateinit var shuffleButton: Button
     private lateinit var repeatButton: Button
@@ -319,6 +321,13 @@ class MainActivity : Activity() {
                 text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
                 renderEntries(searchInput.text.toString())
             }
+        }
+
+        contentTypeButton = Button(this).apply {
+            text = "İÇERİK: TÜMÜ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { showContentTypeFilter() }
         }
 
         categoryButton = Button(this).apply {
@@ -724,6 +733,7 @@ class MainActivity : Activity() {
         }
         controls.addView(backgroundPlaybackHelpButton)
         controls.addView(radioButton)
+        controls.addView(contentTypeButton)
         controls.addView(categoryButton)
         controls.addView(duplicatesButton)
         controls.addView(sortButton)
@@ -801,6 +811,8 @@ class MainActivity : Activity() {
         radioOnly = preferences.getBoolean(KEY_RADIO_ONLY, false)
         hideDuplicateStreams = preferences.getBoolean(KEY_HIDE_DUPLICATES, false)
         selectedCategory = preferences.getString(KEY_SELECTED_CATEGORY, null)
+        selectedContentType = runCatching { XtreamContentType.valueOf(preferences.getString(KEY_XTREAM_CONTENT_TYPE, XtreamContentType.ALL.name) ?: XtreamContentType.ALL.name) }.getOrDefault(XtreamContentType.ALL)
+        updateContentTypeButtonLabel()
         favoritesButton.text = if (favoritesOnly) "★ TÜM KANALLARI GÖSTER" else "★ FAVORİLERİ GÖSTER"
         radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
         updateDuplicatesButtonLabel()
@@ -2331,16 +2343,19 @@ class MainActivity : Activity() {
         radioOnly = false
         hideDuplicateStreams = false
         selectedCategory = null
+        selectedContentType = XtreamContentType.ALL
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
             .putBoolean(KEY_FAVORITE_IDS_ONLY, false)
             .putBoolean(KEY_RADIO_ONLY, false)
             .putBoolean(KEY_HIDE_DUPLICATES, false)
             .remove(KEY_SELECTED_CATEGORY)
+            .putString(KEY_XTREAM_CONTENT_TYPE, XtreamContentType.ALL.name)
             .apply()
         favoritesButton.text = "★ FAVORİLERİ GÖSTER"
         radioButton.text = "RADYO İSTASYONLARINA GEÇ"
         updateDuplicatesButtonLabel()
         updateCategoryButtonLabel()
+        updateContentTypeButtonLabel()
         searchInput.text.clear()
         renderEntries("")
         status.text = "Filtreler sıfırlandı; tüm kanallar gösteriliyor."
@@ -2373,6 +2388,26 @@ class MainActivity : Activity() {
 
     private fun updateCategoryButtonLabel() {
         categoryButton.text = selectedCategory?.let { "KATEGORİ: $it" } ?: "KATEGORİ: TÜMÜ"
+    }
+
+    private fun showContentTypeFilter() {
+        val options = XtreamContentType.values()
+        val selectedIndex = options.indexOf(selectedContentType).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Xtream içerik türü")
+            .setSingleChoiceItems(options.map { it.label }.toTypedArray(), selectedIndex) { dialog, which ->
+                selectedContentType = options[which]
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putString(KEY_XTREAM_CONTENT_TYPE, selectedContentType.name).apply()
+                updateContentTypeButtonLabel()
+                renderEntries(searchInput.text.toString())
+                dialog.dismiss()
+            }
+            .setNegativeButton("KAPAT", null)
+            .show()
+    }
+
+    private fun updateContentTypeButtonLabel() {
+        contentTypeButton.text = "İÇERİK: ${selectedContentType.label}"
     }
 
     private fun updateDuplicatesButtonLabel() {
@@ -2413,7 +2448,8 @@ class MainActivity : Activity() {
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { isFavorite(it) } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
         val radioFiltered = if (radioOnly) uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry) else uniqueFiltered
-        val visibleEntries = radioFiltered.filter { entry ->
+        val contentFiltered = if (selectedContentType == XtreamContentType.ALL) radioFiltered else radioFiltered.filter { XtreamContentType.classify(it) == selectedContentType }
+        val visibleEntries = contentFiltered.filter { entry ->
             M3uEntryIdentity.forEntry(entry) !in hiddenChannelIds &&
                 AndroidAutoCatalogue.groupName(entry) !in hiddenGroupNames
         }
@@ -2718,6 +2754,7 @@ class MainActivity : Activity() {
         private const val KEY_RADIO_ONLY = "radio_only_filter"
         private const val KEY_HIDE_DUPLICATES = "hide_duplicate_streams"
         private const val KEY_SELECTED_CATEGORY = "selected_channel_category"
+        private const val KEY_XTREAM_CONTENT_TYPE = "xtream_content_type_filter"
         private const val KEY_SHUFFLE = "shuffle_playback_enabled"
         private const val KEY_REPEAT = "repeat_playback_enabled"
         private const val KEY_REPEAT_MODE = "repeat_playback_mode"
