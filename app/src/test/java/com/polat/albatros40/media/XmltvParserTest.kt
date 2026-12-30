@@ -38,6 +38,21 @@ class XmltvParserTest {
     }
 
     @Test
+    fun rejectsTrailingGarbageInProgrammeTimestamps() {
+        val programmes = XmltvParser.parse(
+            """<tv>
+                <programme start="20261230130000 +0000garbage" stop="20261230140000 +0000" channel="x">
+                    <title>Invalid start</title>
+                </programme>
+                <programme start="20261230130000 +0000" stop="20261230140000 +0000junk" channel="x">
+                    <title>Invalid stop</title>
+                </programme>
+            </tv>"""
+        )
+        assertTrue(programmes.isEmpty())
+    }
+
+    @Test
     fun sortsProgrammesByChannelAndStartTime() {
         val programmes = XmltvParser.parse(
             """<tv>
