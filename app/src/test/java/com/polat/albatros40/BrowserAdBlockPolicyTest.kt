@@ -9,6 +9,9 @@ class BrowserAdBlockPolicyTest {
         assertTrue(BrowserAdBlockPolicy.shouldBlockHost("doubleclick.net"))
         assertTrue(BrowserAdBlockPolicy.shouldBlockHost("stats.google-analytics.com"))
         assertTrue(BrowserAdBlockPolicy.shouldBlockHost("connect.facebook.net"))
+        assertTrue(BrowserAdBlockPolicy.shouldBlockHost("www.taboola.com"))
+        assertTrue(BrowserAdBlockPolicy.shouldBlockHost("pixel.quantserve.com"))
+        assertTrue(BrowserAdBlockPolicy.shouldBlockHost("bat.bing.com"))
     }
 
     @Test fun doesNotBlockLookalikeOrUnrelatedHosts() {
