@@ -2003,6 +2003,12 @@ class MainActivity : Activity() {
             .apply()
     }
 
+    private fun savedEpgUrls(): List<String> =
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getStringSet(KEY_EPG_URLS, emptySet())
+            .orEmpty()
+            .sorted()
+
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
         val previousCategory = selectedCategory
@@ -2161,7 +2167,7 @@ class MainActivity : Activity() {
 
     private fun writePlaylistExport(uri: Uri, entries: List<M3uEntry>, label: String) {
         try {
-            val content = M3uSerializer.serialize(entries)
+            val content = M3uSerializer.serialize(entries, savedEpgUrls())
             contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
                 writer.write(content)
             } ?: error("Dosya oluşturma akışı açılamadı.")
@@ -2177,7 +2183,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Kopyalanacak görünür TV veya radyo kanalı yok.", Toast.LENGTH_SHORT).show()
             return
         }
-        val content = M3uSerializer.serialize(entries)
+        val content = M3uSerializer.serialize(entries, savedEpgUrls())
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 TV / Radyo M3U", content))
         val mode = if (radioOnly) "radyo" else "TV / filtrelenmiş"
@@ -2189,7 +2195,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Bu kategoride kopyalanacak kanal yok.", Toast.LENGTH_SHORT).show()
             return
         }
-        val content = M3uSerializer.serialize(entries)
+        val content = M3uSerializer.serialize(entries, savedEpgUrls())
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 - $playlistName", content))
         Toast.makeText(this, "${entries.size} kanal '$playlistName' kategorisinden M3U olarak kopyalandı.", Toast.LENGTH_LONG).show()
