@@ -240,6 +240,13 @@ class MainActivity : Activity() {
             }
         }
 
+        val voiceCommandButton = Button(this).apply {
+            text = "🎙 TÜRKÇE SESLİ KOMUT"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(28, 91, 83))
+            setOnClickListener { confirmParkedAndStartVoiceCommand() }
+        }
+
         val youtubePlayerModeButton = Button(this).apply {
             text = if (youtubeMolaPlayerEnabled) "MOLA OYNATICISI: AÇIK" else "MOLA OYNATICISI: KAPALI"
             setTextColor(white)
@@ -588,6 +595,7 @@ class MainActivity : Activity() {
         controls.addView(xtreamButton)
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
+        controls.addView(voiceCommandButton)
         controls.addView(youtubePlayerModeButton)
         controls.addView(mapButton)
         controls.addView(refreshButton)
@@ -1910,9 +1918,161 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_PLAYLIST)
     }
 
+    private fun confirmParkedAndStartVoiceCommand() {
+        AlertDialog.Builder(this)
+            .setTitle("Türkçe sesli komut")
+            .setMessage("Ses tanıma ekranını yalnızca araç güvenli bir yerde park halindeyken aç. Sürüş sırasında kullanma.")
+            .setPositiveButton("PARK HALİNDEYİM, DEVAM ET") { _, _ ->
+                try {
+                    val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                        putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,
+                            "Türkçe komutunu söyle: TV aç, Radyo aç, Kanal D'yi aç, anasayfaya dön")
+                        putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    }
+                    startActivityForResult(intent, REQUEST_VOICE_COMMAND)
+                } catch (_: ActivityNotFoundException) {
+                    status.text = "Bu cihazda Türkçe ses tanıma hizmeti bulunamadı."
+                } catch (error: Exception) {
+                    status.text = "Ses tanıma başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+                }
+            }
+            .setNegativeButton("İPTAL", null)
+            .show()
+    }
+
+    private fun executeVoiceCommand(phrase: String) {
+        val command = VoiceCommandPolicy.parse(phrase)
+        if (command == null) {
+            status.text = "Komut anlaşılamadı: $phrase"
+            return
+        }
+        when (command.action) {
+            VoiceCommandPolicy.Action.HOME -> {
+                startActivity(Intent(this, MolaHomeActivity::class.java))
+                status.text = "Anasayfa açılıyor."
+            }
+            VoiceCommandPolicy.Action.PLAY -> {
+                val controller = mediaController
+                if (controller?.currentMediaItem == null) {
+                    selectedEntry?.let(::playEntry) ?: openFirstEntry(false)
+                } else controller.play()
+                status.text = "Oynatma komutu uygulandı."
+            }
+            VoiceCommandPolicy.Action.PAUSE -> {
+                mediaController?.pause()
+                status.text = "Oynatma duraklatıldı."
+            }
+            VoiceCommandPolicy.Action.STOP -> {
+                mediaController?.stop()
+                status.text = "Oynatma durduruldu."
+            }
+            VoiceCommandPolicy.Action.NEXT -> skipToNextChannel()
+            VoiceCommandPolicy.Action.PREVIOUS -> skipToPreviousChannel()
+            VoiceCommandPolicy.Action.OPEN_FIRST_TV -> openFirstEntry(false)
+            VoiceCommandPolicy.Action.OPEN_FIRST_RADIO -> openFirstEntry(true)
+            VoiceCommandPolicy.Action.OPEN_TV_NAMED -> openNamedEntry(command.query, false)
+            VoiceCommandPolicy.Action.OPEN_RADIO_NAMED -> openNamedEntry(command.query, true)
+            VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM -> {
+                val search = command.query.ifBlank { "film" }
+                startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
+                    putExtra(YoutubePlayerActivity.EXTRA_VIDEO_URL, search)
+                })
+                status.text = "YouTube'da film aranıyor: $search"
+            }
+        }
+    }
+
+    private fun openFirstEntry(radio: Boolean) {
+        val entries = allEntries.filter { AndroidAutoCategory.isRadioEntry(it) == radio }
+        val entry = entries.firstOrNull {
+            radio || (XtreamContentType.classify(it) != XtreamContentType.MOVIES &&
+                XtreamContentType.classify(it) != XtreamContentType.SERIES)
+        } ?: entries.firstOrNull()
+        if (entry == null) {
+            status.text = if (radio) "Radyo listesi boş. Önce bir yayın listesi yükle." else "TV listesi boş. Önce bir yayın listesi yükle."
+            return
+        }
+        radioOnly = radio
+        favoritesOnly = false
+        selectedCategory = null
+        selectedContentType = XtreamContentType.ALL
+        searchInput.setText("")
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putBoolean(KEY_RADIO_ONLY, radioOnly)
+            .putBoolean(KEY_FAVORITE_IDS_ONLY, false)
+            .remove(KEY_SELECTED_CATEGORY)
+            .putString(KEY_XTREAM_CONTENT_TYPE, XtreamContentType.ALL.name)
+            .apply()
+        radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
+        favoritesButton.text = "★ FAVORİLERİ GÖSTER"
+        updateContentTypeButtonLabel()
+        renderEntries("")
+        selectedEntry = entry
+        playEntry(entry)
+        updateSelectedRowHighlight()
+    }
+
+    private fun openNamedEntry(rawName: String, radio: Boolean) {
+        val normalized = normalizeVoiceLookup(rawName)
+        val isShortChannelNumber = normalized.length == 1
+        val targetName = if (isShortChannelNumber) "kanal $normalized" else normalized
+        val candidates = allEntries.filter { AndroidAutoCategory.isRadioEntry(it) == radio }
+        val entry = candidates.firstOrNull { normalizeVoiceLookup(it.name) == normalized }
+            ?: candidates.firstOrNull {
+                val name = normalizeVoiceLookup(it.name)
+                targetName.length >= 3 && name.contains(targetName)
+            }
+        if (entry == null) {
+            status.text = if (radio) "Radyo bulunamadı: $rawName" else "TV kanalı bulunamadı: $rawName"
+            return
+        }
+        radioOnly = radio
+        favoritesOnly = false
+        selectedCategory = null
+        selectedContentType = XtreamContentType.ALL
+        searchInput.setText("")
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putBoolean(KEY_RADIO_ONLY, radioOnly)
+            .putBoolean(KEY_FAVORITE_IDS_ONLY, false)
+            .remove(KEY_SELECTED_CATEGORY)
+            .putString(KEY_XTREAM_CONTENT_TYPE, XtreamContentType.ALL.name)
+            .apply()
+        radioButton.text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
+        favoritesButton.text = "★ FAVORİLERİ GÖSTER"
+        updateContentTypeButtonLabel()
+        renderEntries("")
+        selectedEntry = entry
+        playEntry(entry)
+        updateSelectedRowHighlight()
+    }
+
+    private fun normalizeVoiceLookup(value: String): String =
+        java.text.Normalizer.normalize(value.lowercase(java.util.Locale("tr", "TR")), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace('ı', 'i')
+            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     @Deprecated("Uses the platform activity-result callback for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VOICE_COMMAND) {
+            if (resultCode == RESULT_OK) {
+                val spoken = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                if (!spoken.isNullOrBlank()) {
+                    status.text = "Algılanan komut: $spoken"
+                    executeVoiceCommand(spoken)
+                } else {
+                    status.text = "Sesli komut algılanamadı."
+                }
+            }
+            return
+        }
         if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
         if (requestCode == REQUEST_EXPORT_FAVORITES) {
@@ -2995,6 +3155,7 @@ class MainActivity : Activity() {
         private const val REQUEST_POST_NOTIFICATIONS = 4106
         private const val REQUEST_SPEED_LOCATION = 4107
         private const val REQUEST_SPEED_NOTIFICATIONS = 4108
+        private const val REQUEST_VOICE_COMMAND = 4109
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
