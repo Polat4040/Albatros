@@ -97,6 +97,7 @@ class MainActivity : Activity() {
     private lateinit var speedLimitButton: Button
     private lateinit var speedLimitSettingsButton: Button
     private lateinit var voiceAssistantButton: Button
+    private lateinit var steeringWheelButton: Button
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
     private var weatherSpeechController: DrivingSpeechController? = null
@@ -598,7 +599,7 @@ class MainActivity : Activity() {
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
         controls.addView(voiceCommandButton)
-        val steeringWheelButton = Button(this).apply {
+        steeringWheelButton = Button(this).apply {
             setTextColor(white)
             setBackgroundColor(Color.rgb(85, 75, 35))
             fun refreshLabel() {
@@ -619,6 +620,17 @@ class MainActivity : Activity() {
                         "Kısa basış oynat/duraklat olarak kalır. Her araç bu sinyali iletmez."
                     )
                     .setPositiveButton(if (enabled) "KAPAT" else "AÇ") { _, _ ->
+                        if (!enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            requestPermissions(
+                                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                                REQUEST_STEERING_NOTIFICATIONS
+                            )
+                            status.text = "Direksiyon tuşu için bildirim izni bekleniyor…"
+                            return@setPositiveButton
+                        }
                         preferences.edit().putBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, !enabled).apply()
                         refreshLabel()
                         status.text = if (enabled) {
@@ -634,7 +646,7 @@ class MainActivity : Activity() {
                             status.text = "Bluetooth ayarları açılamadı."
                         }
                     }
-                    .setNegativeButton("KAPAT", null)
+                    .setNegativeButton("VAZGEÇ", null)
                     .show()
             }
         }
@@ -1200,6 +1212,16 @@ class MainActivity : Activity() {
             }
             if (granted) requestCurrentLocationWeather()
             else status.text = "Hava durumu için konum izni gerekli."
+        } else if (requestCode == REQUEST_STEERING_NOTIFICATIONS) {
+            val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, true).apply()
+                if (::steeringWheelButton.isInitialized) steeringWheelButton.text = "🚗 DİREKSİYON TUŞU: AÇIK"
+                status.text = "Bildirim izni verildi; direksiyon tuşu kısayolu açıldı. Aracı park halinde test et."
+            } else {
+                status.text = "Bildirim izni verilmedi; direksiyon tuşu kısayolu kapalı kaldı."
+            }
         } else if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             status.text = if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 "Bildirim izni verildi; medya kontrolleri bildirim alanında gösterilebilir."
@@ -3299,6 +3321,7 @@ class MainActivity : Activity() {
         private const val REQUEST_SPEED_NOTIFICATIONS = 4108
         private const val REQUEST_VOICE_COMMAND = 4109
         private const val REQUEST_WEATHER_LOCATION = 4110
+        private const val REQUEST_STEERING_NOTIFICATIONS = 4111
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
