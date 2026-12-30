@@ -5,15 +5,20 @@ package com.polat.albatros40.media
  * The same implementation is used by visible-list and full TV/radio exports.
  */
 object M3uSerializer {
-    fun serialize(entries: List<M3uEntry>): String = buildString {
-        appendLine("#EXTM3U")
+    fun serialize(entries: List<M3uEntry>, epgUrls: List<String> = emptyList()): String = buildString {
+        append("#EXTM3U")
+        val safeEpgUrls = epgUrls.map(String::trim).filter(::isSafeEpgUrl).distinct()
+        if (safeEpgUrls.isNotEmpty()) {
+            append(" url-tvg=\"")
+            append(escapeAttribute(safeEpgUrls.joinToString(",")))
+            append('"')
+        }
+        appendLine()
         entries.forEach { entry ->
             val attributes = LinkedHashMap(entry.attributes)
             if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
             val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
-                val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-                    .replace("\r", " ").replace("\n", " ")
-                "$key=\"$escaped\""
+                "$key=\"${escapeAttribute(value)}\""
             }
             val duration = entry.durationSeconds?.toString() ?: "-1"
             val title = entry.name.replace("\r", " ").replace("\n", " ")
@@ -21,6 +26,22 @@ object M3uSerializer {
             if (serializedAttributes.isNotBlank()) append(" $serializedAttributes")
             appendLine(",$title")
             appendLine(entry.url)
+        }
+    }
+
+    private fun escapeAttribute(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"")
+            .replace("\r", " ").replace("\n", " ")
+
+    private fun isSafeEpgUrl(value: String): Boolean {
+        if (value.isBlank() || value.any(Char::isWhitespace)) return false
+        return try {
+            val uri = java.net.URI(value)
+            uri.scheme?.lowercase() in setOf("http", "https") &&
+                !uri.host.isNullOrBlank() &&
+                (uri.port == -1 || uri.port in 1..65535)
+        } catch (_: Exception) {
+            false
         }
     }
 }
