@@ -82,6 +82,7 @@ class MainActivity : Activity() {
     private val hiddenGroupNames = mutableSetOf<String>()
     private var favoritesOnly = false
     private var radioOnly = false
+    private var musicOnly = false
     private var hideDuplicateStreams = false
     private var selectedCategory: String? = null
     private var selectedContentType = XtreamContentType.ALL
@@ -333,6 +334,8 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(28, 91, 83))
             setOnClickListener {
                 radioOnly = !radioOnly
+                musicOnly = false
+                mediaSectionTitle.text = if (radioOnly) "RADYO İSTASYONLARI" else "CANLI TV"
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
                 text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
@@ -890,6 +893,20 @@ class MainActivity : Activity() {
         contentScreen.addView(audioVisualizer, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(76)
         ))
+        val musicModeButton = Button(this).apply {
+            text = "🎵 MÜZİK PARÇALARINI GÖSTER"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(36, 82, 62))
+            visibility = View.GONE
+            setOnClickListener {
+                musicOnly = !musicOnly
+                text = if (musicOnly) "📻 RADYO İSTASYONLARINI GÖSTER" else "🎵 MÜZİK PARÇALARINI GÖSTER"
+                mediaSectionTitle.text = if (musicOnly) "MÜZİK PARÇALARI" else "RADYO İSTASYONLARI"
+                searchInput.hint = if (musicOnly) "Müzik parçası veya sanatçı ara" else "Radyo istasyonu veya kategori ara"
+                renderEntries(searchInput.text.toString())
+            }
+        }
+        contentScreen.addView(musicModeButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
@@ -965,6 +982,9 @@ class MainActivity : Activity() {
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             radioOnly = radio
+            musicOnly = false
+            musicModeButton.visibility = if (radio) View.VISIBLE else View.GONE
+            musicModeButton.text = "🎵 MÜZİK PARÇALARINI GÖSTER"
             mediaSectionTitle.text = if (radio) "RADYO İSTASYONLARI" else "CANLI TV"
             updateMediaModeVisuals()
             searchInput.hint = if (radio) "Radyo istasyonu veya kategori ara" else "Kanal, kategori veya TVG kimliği ara"
@@ -3188,7 +3208,7 @@ class MainActivity : Activity() {
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { isFavorite(it) } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
-        val radioFiltered = if (radioOnly) uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry) else uniqueFiltered
+        val radioFiltered = when { musicOnly -> uniqueFiltered.filter(::isMusicEntry); radioOnly -> uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry); else -> uniqueFiltered }
         val contentFiltered = if (selectedContentType == XtreamContentType.ALL) radioFiltered else radioFiltered.filter { XtreamContentType.classify(it) == selectedContentType }
         val visibleEntries = contentFiltered.filter { entry ->
             M3uEntryIdentity.forEntry(entry) !in hiddenChannelIds &&
@@ -3205,8 +3225,8 @@ class MainActivity : Activity() {
 
         val rows = mutableListOf<ChannelListRow>()
         val categoryCount = entries.map(AndroidAutoCatalogue::groupName).distinct().size
-        val listTitle = if (radioOnly) "RADYO İSTASYONLARI" else "TV KANALLARI"
-        val itemTitle = if (radioOnly) "İSTASYON" else "KANAL"
+        val listTitle = when { musicOnly -> "MÜZİK PARÇALARI"; radioOnly -> "RADYO İSTASYONLARI"; else -> "TV KANALLARI" }
+        val itemTitle = when { musicOnly -> "PARÇA"; radioOnly -> "İSTASYON"; else -> "KANAL"
         rows += ChannelListRow(
             ChannelRowType.TYPE_SUMMARY,
             "$listTitle  •  ${entries.size} $itemTitle  •  ${categoryCount} KATEGORİ"
@@ -3496,6 +3516,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun isMusicEntry(entry: M3uEntry): Boolean {
+        val label = "${entry.group.orEmpty()} ${entry.name}"
+        if (Regex("\\b(?:radio|radyo|fm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(label)) return false
+        return entry.attributes.any { (key, value) ->
+            key.trim().lowercase(java.util.Locale.ROOT) in setOf("type", "tvg-type", "channel-type", "channel_type", "media-type", "media_type", "content-type", "content_type") &&
+                (value.trim().equals("audio", true) || value.trim().startsWith("audio/", true))
+        }
+    }
     private fun updateMediaModeVisuals() {
         audioVisualizer?.apply {
             visibility = if (radioOnly) View.VISIBLE else View.GONE
