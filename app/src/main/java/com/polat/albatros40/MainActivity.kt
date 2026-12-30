@@ -974,21 +974,29 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!speedLimitEnabled) return
 
         val notificationPermissionMissing =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         if (notificationPermissionMissing) {
+            val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            if (preferences.getBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, false)) {
+                preferences.edit().putBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, false).apply()
+                if (::steeringWheelButton.isInitialized) {
+                    steeringWheelButton.text = "🚗 DİREKSİYON TUŞU: KAPALI"
+                }
+                status.text = "Bildirim izni kaldırıldığı için direksiyon tuşu kısayolu kapatıldı."
+            }
+            if (!speedLimitEnabled) return
             speedLimitEnabled = false
-            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
+            preferences.edit().putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
             stopSpeedMonitoring()
             updateSpeedLimitButtonLabel()
             status.text = "Bildirim izni kaldırıldığı için hız uyarısı kapatıldı. İzni yeniden verip özelliği açabilirsin."
             return
         }
+        if (!speedLimitEnabled) return
         startSpeedMonitoring()
     }
 
