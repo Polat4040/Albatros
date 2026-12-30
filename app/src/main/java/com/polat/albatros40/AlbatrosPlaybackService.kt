@@ -166,7 +166,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             intent: Intent
         ): Boolean {
             return if (handleSteeringMediaButton(intent)) true
-            else super.onMediaButtonEvent(session, controllerInfo, intent)
+            else super<MediaLibrarySession.Callback>.onMediaButtonEvent(session, controllerInfo, intent)
         }
 
         override fun onGetLibraryRoot(
