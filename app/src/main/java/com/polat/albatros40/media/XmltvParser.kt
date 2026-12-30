@@ -2,6 +2,7 @@ package com.polat.albatros40.media
 
 import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -78,8 +79,12 @@ object XmltvParser {
                     isLenient = false
                     timeZone = TimeZone.getTimeZone("UTC")
                 }
-                val parsed = parser.parse(normalized)
-                if (parsed != null) return parsed.time
+                val position = ParsePosition(0)
+                val parsed = parser.parse(normalized, position)
+                // Reject trailing junk and partially parsed timestamps.
+                if (parsed != null && position.errorIndex < 0 && position.index == normalized.length) {
+                    return parsed.time
+                }
             } catch (_: Exception) {
                 // Try the next supported XMLTV timestamp form.
             }
