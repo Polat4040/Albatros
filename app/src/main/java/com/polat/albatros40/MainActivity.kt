@@ -1449,6 +1449,15 @@ class MainActivity : Activity() {
 
     private fun showEntries(entries: List<M3uEntry>) {
         allEntries = entries
+        val previousCategory = selectedCategory
+        selectedCategory = CategoryFilterSelection.reconcile(selectedCategory, entries)
+        if (selectedCategory != previousCategory) {
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+                if (selectedCategory == null) remove(KEY_SELECTED_CATEGORY)
+                else putString(KEY_SELECTED_CATEGORY, selectedCategory)
+            }.apply()
+            updateCategoryButtonLabel()
+        }
         if (!AndroidAutoPlaylistStore.save(this, entries)) {
             Toast.makeText(
                 this,
