@@ -27,10 +27,14 @@ class YoutubePlayerActivity : Activity() {
     private lateinit var captionsButton: Button
     private lateinit var speedButton: Button
     private lateinit var timerButton: Button
+    private lateinit var qualityButton: Button
     private lateinit var status: TextView
     private var repeatEnabled = false
     private var captionsEnabled = false
     private var speedIndex = 0
+    private var qualityMode = "auto"
+    private val qualityModes = arrayOf("auto", "hd1080", "hd720", "large", "medium", "small")
+    private val qualityLabels = arrayOf("Otomatik", "1080p", "720p", "480p", "360p", "240p")
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 1.75f, 2f)
     private val handler = Handler(Looper.getMainLooper())
     private var timerDeadline = 0L
@@ -57,6 +61,8 @@ class YoutubePlayerActivity : Activity() {
         repeatEnabled = preferences.getBoolean("repeat_enabled", false)
         captionsEnabled = preferences.getBoolean("captions_enabled", false)
         speedIndex = preferences.getInt("speed_index", 0).coerceIn(0, speeds.lastIndex)
+        qualityMode = preferences.getString("quality_mode", "auto")
+            ?.takeIf { it in qualityModes } ?: "auto"
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(12, 12, 12, 12)
@@ -184,11 +190,16 @@ class YoutubePlayerActivity : Activity() {
                 web.evaluateJavascript(js, null)
             }
         }
+        qualityButton = Button(this).apply {
+            text = "KALİTE: ${qualityLabels[qualityModes.indexOf(qualityMode)]}"
+            setOnClickListener { showQualityOptions() }
+        }
         timerButton = Button(this).apply {
             text = "UYKU ZAMANLAYICI"
             setOnClickListener { showTimerOptions() }
         }
         extras.addView(captionsButton, LinearLayout.LayoutParams(0, -2, 1f))
+        extras.addView(qualityButton, LinearLayout.LayoutParams(0, -2, 1f))
         extras.addView(timerButton, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(heading)
         root.addView(searchRow)
@@ -225,12 +236,13 @@ class YoutubePlayerActivity : Activity() {
             <script>
             var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';
             document.head.appendChild(tag);
-            var player;window.albatrosRepeat=$repeatEnabled;window.albatrosCaptions=$captionsEnabled;window.albatrosSpeed=${speeds[speedIndex]};
+            var player;window.albatrosRepeat=$repeatEnabled;window.albatrosCaptions=$captionsEnabled;window.albatrosSpeed=${speeds[speedIndex]};window.albatrosQuality='$qualityMode';
             function onYouTubeIframeAPIReady(){
               player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$id',
                 playerVars:{playsinline:1,controls:1,rel:0,enablejsapi:1},
                 events:{onReady:function(){
                   player.setPlaybackRate(window.albatrosSpeed);
+                  if(window.albatrosQuality!=='auto'){player.setPlaybackQuality(window.albatrosQuality);}
                   if(window.albatrosCaptions){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}
                 },
                   onStateChange:function(e){if(e.data===0&&window.albatrosRepeat){player.seekTo(0,true);player.playVideo();}}}});
@@ -239,6 +251,22 @@ class YoutubePlayerActivity : Activity() {
         """.trimIndent()
         web.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null)
         address.setText("https://www.youtube.com/watch?v=$id")
+    }
+
+    private fun showQualityOptions() {
+        val selected = qualityModes.indexOf(qualityMode).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle("Video kalitesi")
+            .setSingleChoiceItems(qualityLabels, selected) { dialog, which ->
+                qualityMode = qualityModes[which]
+                getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                    .edit().putString("quality_mode", qualityMode).apply()
+                qualityButton.text = "KALİTE: ${qualityLabels[which]}"
+                web.evaluateJavascript(
+                    if (qualityMode == "auto") "if(window.player){player.setPlaybackQuality('default');}"
+                    else "if(window.player){player.setPlaybackQuality('$qualityMode');}", null
+                )
+                dialog.dismiss()
+            }.setNegativeButton("Kapat", null).show()
     }
 
     private fun showTimerOptions() {
