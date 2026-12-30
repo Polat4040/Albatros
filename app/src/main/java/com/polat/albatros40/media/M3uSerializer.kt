@@ -1,5 +1,7 @@
 package com.polat.albatros40.media
 
+import java.util.Locale
+
 /**
  * Serializes parsed playlist entries without dropping provider metadata.
  * The same implementation is used by visible-list and full TV/radio exports.
@@ -44,7 +46,7 @@ object M3uSerializer {
         if (value.isBlank() || value.any(Char::isWhitespace)) return false
         return try {
             val uri = java.net.URI(value)
-            uri.scheme?.lowercase() in setOf("http", "https") &&
+            uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
                 !uri.host.isNullOrBlank() &&
                 (uri.port == -1 || uri.port in 1..65535)
         } catch (_: Exception) {
