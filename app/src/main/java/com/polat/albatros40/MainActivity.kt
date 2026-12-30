@@ -188,6 +188,18 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java)) }
         }
 
+        val youtubeButton = Button(this).apply {
+            text = "YOUTUBE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(170, 35, 35))
+            setOnClickListener {
+                startActivity(
+                    Intent(this@MainActivity, WebBrowserActivity::class.java)
+                        .putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
+                )
+            }
+        }
+
         val refreshButton = Button(this).apply {
             text = "SON LİSTEYİ YENİLE"
             setTextColor(white)
@@ -481,6 +493,7 @@ class MainActivity : Activity() {
         controls.addView(importButton)
         controls.addView(urlButton)
         controls.addView(webBrowserButton)
+        controls.addView(youtubeButton)
         controls.addView(refreshButton)
         controls.addView(favoritesButton)
         val manageFavoritesButton = Button(this).apply {
