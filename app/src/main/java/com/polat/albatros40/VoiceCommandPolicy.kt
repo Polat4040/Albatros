@@ -23,7 +23,7 @@ internal object VoiceCommandPolicy {
         if (normalized.isEmpty()) return null
         fun exact(vararg values: String) = normalized in values
 
-        if (exact("hava durumu", "hava nasil", "hava durumu nasil", "hava kac derece", "bugun hava nasil", "bugun yagmur yagacak mi")) return Command(Action.WEATHER)
+        if (exact("hava durumu", "hava nasil", "hava durumu nasil", "hava kac derece", "sicaklik kac", "bugun hava nasil", "hava bugun nasil", "disarida hava nasil", "yagmur yagacak mi", "bugun yagmur yagacak mi")) return Command(Action.WEATHER)
         if (exact("anasayfaya don", "anasayfa don", "ana sayfaya don", "ana sayfa don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
         if (exact("oynat", "baslat", "devam et", "cal")) return Command(Action.PLAY)
         if (exact("duraklat", "beklet", "pause")) return Command(Action.PAUSE)
