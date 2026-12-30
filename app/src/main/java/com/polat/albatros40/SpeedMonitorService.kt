@@ -21,6 +21,8 @@ import android.widget.Toast
 class SpeedMonitorService : Service() {
     private var locationManager: LocationManager? = null
     private var warningShown = false
+    private var speechController: DrivingSpeechController? = null
+    private var lastAssistantPromptElapsedMs: Long? = null
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -49,8 +51,10 @@ class SpeedMonitorService : Service() {
             if (SpeedLimitTrigger.shouldWarn(speedKmh, warningShown, limitKmh)) {
                 warningShown = true
                 showSpeedAlert(speedKmh)
+                speakAssistant(DrivingEvent.SPEED_LIMIT_REACHED, speedKmh, limitKmh)
             } else if (SpeedLimitTrigger.shouldReset(speedKmh, limitKmh)) {
                 warningShown = false
+                speakAssistant(DrivingEvent.SPEED_LIMIT_CLEARED)
                 notificationManager().notify(
                     FOREGROUND_NOTIFICATION_ID,
                     buildNotification("GPS hız takibi açık")
@@ -66,6 +70,7 @@ class SpeedMonitorService : Service() {
         }
 
         override fun onProviderDisabled(provider: String) {
+            speakAssistant(DrivingEvent.GPS_UNAVAILABLE)
             notificationManager().notify(
                 FOREGROUND_NOTIFICATION_ID,
                 buildNotification("GPS kapalı; hız bilgisi alınamıyor")
@@ -79,6 +84,7 @@ class SpeedMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        speechController = DrivingSpeechController(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -166,6 +172,25 @@ class SpeedMonitorService : Service() {
         notificationManager().cancel(ALERT_NOTIFICATION_ID)
     }
 
+    private fun speakAssistant(
+        event: DrivingEvent,
+        speedKmh: Float? = null,
+        limitKmh: Int = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
+    ) {
+        val now = SystemClock.elapsedRealtime()
+        if (!DrivingAssistantPolicy.shouldSpeak(now, lastAssistantPromptElapsedMs)) return
+        val message = when (DrivingAssistantPolicy.promptFor(event)) {
+            DrivingPrompt.SPEED_LIMIT_WARNING ->
+                "Dikkat. Hızınız yaklaşık \${speedKmh?.toInt() ?: limitKmh} kilometre saat. Hız sınırına ulaştınız."
+            DrivingPrompt.SPEED_LIMIT_CLEARED ->
+                "Hızınız yeniden ayarlanan eşik altına düştü."
+            DrivingPrompt.GPS_UNAVAILABLE ->
+                "GPS sinyali alınamıyor. Hız uyarıları geçici olarak kullanılamayabilir."
+        }
+        speechController?.speak(message)
+        lastAssistantPromptElapsedMs = now
+    }
+
     private fun showSpeedAlert(speedKmh: Float) {
         val alert = notificationBuilder(ALERT_CHANNEL_ID)
             .setContentTitle("Albatros40 — Hız uyarısı")
@@ -234,6 +259,8 @@ class SpeedMonitorService : Service() {
 
     override fun onDestroy() {
         stopMonitoring()
+        speechController?.shutdown()
+        speechController = null
         super.onDestroy()
     }
 
