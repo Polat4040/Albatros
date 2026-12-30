@@ -672,10 +672,25 @@ class MainActivity : Activity() {
         }
         controls.addView(exportVisibleButton)
         val copyVisibleButton = Button(this).apply {
-            text = "GÖRÜNEN TV / RADYO LİSTESİNİ KOPYALA"
+            text = "TV / RADYO M3U KOPYALAMA"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
-            setOnClickListener { copyVisiblePlaylist() }
+            setOnClickListener {
+                val menu = android.widget.PopupMenu(this@MainActivity, this)
+                menu.menu.add("Görünen listeyi kopyala").setOnMenuItemClickListener {
+                    copyVisiblePlaylist()
+                    true
+                }
+                menu.menu.add("Tüm TV kanallarını kopyala").setOnMenuItemClickListener {
+                    copyPlaylistEntries(allEntries.filterNot(AndroidAutoCategory::isRadioEntry), "Tüm TV kanalları")
+                    true
+                }
+                menu.menu.add("Tüm radyo istasyonlarını kopyala").setOnMenuItemClickListener {
+                    copyPlaylistEntries(allEntries.filter(AndroidAutoCategory::isRadioEntry), "Tüm radyo istasyonları")
+                    true
+                }
+                menu.show()
+            }
         }
         controls.addView(copyVisibleButton)
         val playlistInfoButton = Button(this).apply {
