@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private var pendingEntry: M3uEntry? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
+    private var epgProgrammes: List<XmltvProgramme> = emptyList()
     private var displayedEntries: List<M3uEntry> = emptyList()
     private var activePlaybackQueue: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
@@ -630,6 +631,13 @@ class MainActivity : Activity() {
             setOnClickListener { showPlaylistInfo() }
         }
         controls.addView(playlistInfoButton)
+        val epgButton = Button(this).apply {
+            text = "TV PROGRAM REHBERİNİ YÜKLE"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { loadEpgGuide() }
+        }
+        controls.addView(epgButton)
         val resetFiltersButton = Button(this).apply {
             text = "FİLTRELERİ SIFIRLA"
             setTextColor(white)
@@ -1980,6 +1988,79 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun loadEpgGuide() {
+        val urls = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getStringSet(KEY_EPG_URLS, emptySet()).orEmpty().toList()
+        if (urls.isEmpty()) {
+            status.text = "Bu M3U listesinde EPG adresi bulunamadı (url-tvg / x-tvg-url)."
+            Toast.makeText(this, "Önce EPG adresi içeren bir IPTV listesi yükle.", Toast.LENGTH_LONG).show()
+            return
+        }
+        status.text = "EPG program rehberi indiriliyor…"
+        Thread {
+            var parsed: List<XmltvProgramme> = emptyList()
+            var failure: String? = null
+            for (endpoint in urls.take(3)) {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10000
+                        readTimeout = 15000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "Albatros40/1.0")
+                    }
+                    if (connection.responseCode !in 200..299) continue
+                    val bytes = connection.inputStream.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 8 * 1024 * 1024) throw IllegalArgumentException("EPG dosyası 8 MB sınırını aşıyor.")
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    parsed = XmltvParser.parse(bytes.toString(Charsets.UTF_8))
+                    if (parsed.isNotEmpty()) break
+                } catch (error: Exception) {
+                    failure = error.message ?: "EPG indirilemedi."
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+            mainHandler.post {
+                if (parsed.isNotEmpty()) {
+                    epgProgrammes = parsed
+                    renderEntries(searchInput.text.toString())
+                    status.text = "EPG yüklendi: ${parsed.size} program kaydı."
+                    Toast.makeText(this, "Program rehberi yüklendi.", Toast.LENGTH_SHORT).show()
+                } else {
+                    status.text = failure ?: "EPG dosyasında okunabilir program bulunamadı."
+                    Toast.makeText(this, "EPG yüklenemedi.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun programmeSummary(entry: M3uEntry): String? {
+        val id = entry.tvgId?.trim()?.takeIf(String::isNotEmpty) ?: return null
+        val now = System.currentTimeMillis()
+        val channelProgrammes = epgProgrammes.filter { it.channelId.equals(id, ignoreCase = true) }
+        val current = channelProgrammes.firstOrNull { now >= it.startTimeMillis && now < it.endTimeMillis }
+        val next = channelProgrammes.firstOrNull { it.startTimeMillis >= now }
+        val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        return when {
+            current != null -> buildString {
+                append("ŞİMDİ ${clock.format(java.util.Date(current.startTimeMillis))} • ${current.title}")
+                if (next != null) append("  |  SONRA ${clock.format(java.util.Date(next.startTimeMillis))} • ${next.title}")
+            }
+            next != null -> "SONRA ${clock.format(java.util.Date(next.startTimeMillis))} • ${next.title}"
+            else -> null
+        }
+    }
     private fun showPlaylistInfo() {
         if (allEntries.isEmpty()) {
             AlertDialog.Builder(this)
@@ -2372,6 +2453,16 @@ class MainActivity : Activity() {
                         maxLines = 2
                     }
                     textColumn.addView(label)
+                    val programmeText = programmeSummary(entry)
+                    if (programmeText != null) {
+                        val programme = TextView(this@MainActivity).apply {
+                            text = programmeText
+                            textSize = 10f
+                            setTextColor(turquoise)
+                            maxLines = 2
+                        }
+                        textColumn.addView(programme)
+                    }
                     val secondaryText = entry.tvgId?.takeIf { it.isNotBlank() } ?: entry.group?.takeIf { it.isNotBlank() }
                     if (!compactView && secondaryText != null) {
                         val detail = TextView(this@MainActivity).apply {
