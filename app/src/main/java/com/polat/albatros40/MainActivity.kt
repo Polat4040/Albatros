@@ -196,6 +196,13 @@ class MainActivity : Activity() {
             setOnClickListener { showUrlImportDialog() }
         }
 
+        val xtreamButton = Button(this).apply {
+            text = "XTREAM CODES İLE GİRİŞ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { showXtreamImportDialog() }
+        }
+
         val webBrowserButton = Button(this).apply {
             text = "WEB TARAYICI"
             setTextColor(white)
@@ -556,6 +563,7 @@ class MainActivity : Activity() {
         controls.addView(subtitle)
         controls.addView(importButton)
         controls.addView(urlButton)
+        controls.addView(xtreamButton)
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
         controls.addView(youtubePlayerModeButton)
@@ -1570,7 +1578,43 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun downloadPlaylist(address: String) {
+    private fun showXtreamImportDialog() {
+        val serverInput = EditText(this).apply {
+            hint = "https://sunucu.example:8080"
+            setSingleLine(true)
+            setTextColor(Color.BLACK)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val usernameInput = EditText(this).apply { hint = "Kullanıcı adı"; setSingleLine(true); setTextColor(Color.BLACK) }
+        val passwordInput = EditText(this).apply {
+            hint = "Şifre"; setSingleLine(true); setTextColor(Color.BLACK)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(serverInput); addView(usernameInput); addView(passwordInput)
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("Xtream Codes hesabı")
+            .setMessage("Servis adresi, kullanıcı adı ve şifreni gir. Bilgiler M3U bağlantısı oluşturmak için kullanılır.")
+            .setView(container).setNegativeButton("İPTAL", null).setPositiveButton("KANALLARI YÜKLE", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val address = XtreamPlaylistUrl.build(serverInput.text.toString(), usernameInput.text.toString(), passwordInput.text.toString())
+                if (address == null) {
+                    serverInput.error = "Geçerli HTTP/HTTPS sunucu adresi gir."
+                    if (usernameInput.text.isNullOrBlank()) usernameInput.error = "Kullanıcı adı gerekli."
+                    if (passwordInput.text.isNullOrBlank()) passwordInput.error = "Şifre gerekli."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                downloadPlaylist(address, rememberForRefresh = false)
+            }
+        }
+        dialog.show()
+    }
+    private fun downloadPlaylist(address: String, rememberForRefresh: Boolean = true) {
         val loadGeneration = ++playlistLoadGeneration
         status.text = "İnternet listesi indiriliyor…"
         Thread {
@@ -1638,8 +1682,11 @@ class MainActivity : Activity() {
                     savePlaylistEpgMetadata(bytes!!.toString(Charsets.UTF_8))
                     showEntries(entries)
                     if (entries.isNotEmpty()) {
-                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putString(KEY_LAST_PLAYLIST_URL, address).remove(KEY_LAST_PLAYLIST).apply()
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().apply {
+                            if (rememberForRefresh) putString(KEY_LAST_PLAYLIST_URL, address)
+                            else remove(KEY_LAST_PLAYLIST_URL)
+                            remove(KEY_LAST_PLAYLIST)
+                        }.apply()
                     }
                     status.text = "${entries.size} kanal internetten yüklendi. Oynatmak için bir kanala dokun."
                 }
