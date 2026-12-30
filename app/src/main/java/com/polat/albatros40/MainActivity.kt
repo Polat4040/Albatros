@@ -1513,7 +1513,7 @@ class MainActivity : Activity() {
         }
         searchInput.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         searchInput.parent?.let { (it as? LinearLayout)?.getChildAt(1)?.visibility = View.GONE }
-        renderEntries("")
+        renderEntries(searchInput.text.toString())
         if (selectedEntry != null) {
             status.text = if (!currentUrl.isNullOrBlank()) {
                 "Liste yenilendi; oynatılan kanal korundu: ${selectedEntry?.name}."
