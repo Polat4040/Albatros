@@ -279,8 +279,8 @@ class YoutubePlayerActivity : Activity() {
     }
 
     private fun showTimerOptions() {
-        val labels = arrayOf("15 dakika", "30 dakika", "45 dakika", "60 dakika", "Zamanlayıcıyı kapat")
-        val values = intArrayOf(15, 30, 45, 60, 0)
+        val labels = arrayOf("15 dakika", "30 dakika", "45 dakika", "60 dakika", "90 dakika", "120 dakika", "Zamanlayıcıyı kapat")
+        val values = intArrayOf(15, 30, 45, 60, 90, 120, 0)
         AlertDialog.Builder(this).setTitle("Uyku zamanlayıcısı")
             .setItems(labels) { _, which ->
                 handler.removeCallbacks(timerTick)
