@@ -1,0 +1,82 @@
+package com.polat.albatros40
+
+import java.text.Normalizer
+import java.util.Locale
+
+/** Parses short Turkish media-navigation phrases; it never guesses a channel name. */
+internal object VoiceCommandPolicy {
+    enum class Action {
+        HOME, PLAY, PAUSE, STOP, NEXT, PREVIOUS,
+        OPEN_FIRST_TV, OPEN_FIRST_RADIO, OPEN_TV_NAMED, OPEN_RADIO_NAMED,
+        OPEN_YOUTUBE_FILM
+    }
+
+    data class Command(val action: Action, val query: String = "")
+
+    fun parse(phrase: String): Command? {
+        val original = phrase.trim()
+        if (original.isEmpty()) return null
+        val normalized = normalize(original)
+            .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (normalized.isEmpty()) return null
+        fun exact(vararg values: String) = normalized in values
+
+        if (exact("anasayfaya don", "ana sayfaya don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
+        if (exact("oynat", "baslat", "devam et", "cal")) return Command(Action.PLAY)
+        if (exact("duraklat", "beklet", "pause")) return Command(Action.PAUSE)
+        if (exact("durdur", "oynatmayi durdur", "kapat")) return Command(Action.STOP)
+        if (exact("sonraki", "sonraki kanal", "ileri")) return Command(Action.NEXT)
+        if (exact("onceki", "onceki kanal", "geri")) return Command(Action.PREVIOUS)
+
+        if (normalized.matches(Regex("(tv|televizyon) (ac|baslat)"))) return Command(Action.OPEN_FIRST_TV)
+        if (normalized.matches(Regex("radyo (ac|baslat)"))) return Command(Action.OPEN_FIRST_RADIO)
+
+        if (normalized.startsWith("youtube ")) {
+            val afterYoutube = original.substringAfter(' ').trim()
+            val normalizedAfter = normalize(afterYoutube)
+            if (normalizedAfter == "film ac" || normalizedAfter == "film" || normalizedAfter == "film oynat") {
+                return Command(Action.OPEN_YOUTUBE_FILM, "")
+            }
+            if (normalizedAfter.startsWith("film ")) {
+                var query = afterYoutube.substringAfter(' ').trim()
+                if (normalize(query).startsWith("ac ")) query = query.substringAfter(' ').trim()
+                query = query.replace(Regex("(?i)\\s+(aç|baslat)$"), "").trim()
+                return Command(Action.OPEN_YOUTUBE_FILM, query)
+            }
+            if (normalizedAfter.startsWith("ac ") || normalizedAfter.startsWith("ara ")) {
+                return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube.substringAfter(' ').trim())
+            }
+        }
+
+        val radioPrefix = Regex("^radyo (.+?) (ac|baslat|cal)$").matchEntire(normalized)
+        if (radioPrefix != null) {
+            val query = original.substringAfter(' ').substringBeforeLast(' ').trim()
+            return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
+        }
+
+        val tvAfterPrefix = Regex("^(tv|televizyon) (ac|baslat) (.+)$").matchEntire(normalized)
+        if (tvAfterPrefix != null) {
+            val query = original.substringAfter(' ').substringAfter(' ').substringAfter(' ').trim()
+            return cleanChannelQuery(query)?.let { Command(Action.OPEN_TV_NAMED, it) }
+        }
+        val tvNamed = Regex("^(.+?) (ac|baslat)$").matchEntire(normalized)
+        if (tvNamed != null && !normalized.startsWith("radyo ") && !normalized.startsWith("youtube ")) {
+            val query = original.substringBeforeLast(' ').trim()
+            return cleanChannelQuery(query)?.let { Command(Action.OPEN_TV_NAMED, it) }
+        }
+        return null
+    }
+
+    private fun cleanChannelQuery(raw: String): String? {
+        var query = raw.trim().replace(Regex("(?i)^(kanal)\\s+"), "")
+        query = query.replace(Regex("(?i)(['’]?(yi|yı|yu|yü|i|ı|u|ü))$"), "").trim()
+        return query.takeIf { it.isNotBlank() }
+    }
+
+    private fun normalize(value: String): String =
+        Normalizer.normalize(value.lowercase(Locale("tr", "TR")), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace('ı', 'i')
+}
