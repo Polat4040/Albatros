@@ -1038,7 +1038,7 @@ class MainActivity : Activity() {
                 homeTile("🌐\nİNTERNET", Color.rgb(50, 62, 91)) {
                     startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java))
                 },
-                homeTile("🎙️\nMOLA", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
+                homeTile("🎙️\nSESLİ ASİSTAN", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
             )
         )
         tileRows.forEach { row ->
