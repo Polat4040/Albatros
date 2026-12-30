@@ -90,17 +90,17 @@ class WebBrowserActivity : Activity() {
                 }
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     address.setText(url)
-                    progress.visibility = View.VISIBLE
+                    this@WebBrowserActivity.progress.visibility = View.VISIBLE
                 }
                 override fun onPageFinished(view: WebView, url: String) {
                     address.setText(url)
-                    progress.visibility = View.GONE
+                    this@WebBrowserActivity.progress.visibility = View.GONE
                 }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    this@WebBrowserActivity.progress.progress = newProgress
+                    this@WebBrowserActivity.progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
             }
         }
