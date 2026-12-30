@@ -1226,6 +1226,7 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
             }
         fun openMediaHub(radio: Boolean = false) {
+            movePlayerViewToMain()
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             controlsScroll.visibility = View.VISIBLE
