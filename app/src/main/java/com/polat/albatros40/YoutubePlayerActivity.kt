@@ -53,6 +53,10 @@ class YoutubePlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val preferences = getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+        repeatEnabled = preferences.getBoolean("repeat_enabled", false)
+        captionsEnabled = preferences.getBoolean("captions_enabled", false)
+        speedIndex = preferences.getInt("speed_index", 0).coerceIn(0, speeds.lastIndex)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(12, 12, 12, 12)
@@ -123,18 +127,20 @@ class YoutubePlayerActivity : Activity() {
             }
         }
         speedButton = Button(this).apply {
-            text = "HIZ: 1.0x"
+            text = "HIZ: ${speeds[speedIndex]}x"
             setOnClickListener {
                 speedIndex = (speedIndex + 1) % speeds.size
+                preferences.edit().putInt("speed_index", speedIndex).apply()
                 val speed = speeds[speedIndex]
                 text = "HIZ: ${speed}x"
                 web.evaluateJavascript("window.albatrosSpeed=$speed;if(window.player){player.setPlaybackRate(window.albatrosSpeed);}", null)
             }
         }
         repeatButton = Button(this).apply {
-            text = "TEKRAR: KAPALI"
+            text = if (repeatEnabled) "TEKRAR: AÇIK" else "TEKRAR: KAPALI"
             setOnClickListener {
                 repeatEnabled = !repeatEnabled
+                preferences.edit().putBoolean("repeat_enabled", repeatEnabled).apply()
                 text = if (repeatEnabled) "TEKRAR: AÇIK" else "TEKRAR: KAPALI"
                 web.evaluateJavascript("window.albatrosRepeat=$repeatEnabled;", null)
             }
@@ -165,9 +171,10 @@ class YoutubePlayerActivity : Activity() {
             gravity = Gravity.CENTER
         }
         captionsButton = Button(this).apply {
-            text = "ALTYAZI: KAPALI"
+            text = if (captionsEnabled) "ALTYAZI: TÜRKÇE" else "ALTYAZI: KAPALI"
             setOnClickListener {
                 captionsEnabled = !captionsEnabled
+                preferences.edit().putBoolean("captions_enabled", captionsEnabled).apply()
                 text = if (captionsEnabled) "ALTYAZI: TÜRKÇE" else "ALTYAZI: KAPALI"
                 val js = if (captionsEnabled) {
                     "if(window.player){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}"
