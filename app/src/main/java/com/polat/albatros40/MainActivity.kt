@@ -903,6 +903,7 @@ class MainActivity : Activity() {
                 text = if (musicOnly) "📻 RADYO İSTASYONLARINI GÖSTER" else "🎵 MÜZİK PARÇALARINI GÖSTER"
                 mediaSectionTitle.text = if (musicOnly) "MÜZİK PARÇALARI" else "RADYO İSTASYONLARI"
                 searchInput.hint = if (musicOnly) "Müzik parçası veya sanatçı ara" else "Radyo istasyonu veya kategori ara"
+                updateMediaModeVisuals()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -3528,7 +3529,7 @@ class MainActivity : Activity() {
     private fun updateMediaModeVisuals() {
         audioVisualizer?.apply {
             visibility = if (radioOnly) View.VISIBLE else View.GONE
-            setAccent(if (radioOnly) Color.rgb(31, 190, 184) else Color.rgb(255, 190, 75))
+            setAccent(if (musicOnly) Color.rgb(255, 190, 75) else Color.rgb(31, 190, 184))
             setPlaying(mediaController?.isPlaying == true && radioOnly)
         }
     }
