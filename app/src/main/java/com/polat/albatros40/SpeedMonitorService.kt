@@ -178,6 +178,9 @@ class SpeedMonitorService : Service() {
         speedKmh: Float? = null,
         limitKmh: Int = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     ) {
+        if (!getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getBoolean(KEY_VOICE_ASSISTANT_ENABLED, true)
+        ) return
         val now = SystemClock.elapsedRealtime()
         if (!DrivingAssistantPolicy.shouldSpeak(event, now, lastAssistantEvent, lastAssistantPromptElapsedMs)) return
         val message = when (DrivingAssistantPolicy.promptFor(event)) {
@@ -275,6 +278,7 @@ class SpeedMonitorService : Service() {
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
+        private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val ONGOING_CHANNEL_ID = "albatros_speed_monitor"
         private const val ALERT_CHANNEL_ID = "albatros_speed_alerts"
         private const val FOREGROUND_NOTIFICATION_ID = 4108
