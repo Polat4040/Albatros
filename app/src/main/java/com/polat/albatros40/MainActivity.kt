@@ -2199,6 +2199,33 @@ class MainActivity : Activity() {
         Toast.makeText(this, "${entries.size} $mode kanalı, grup ve kanal bilgileri korunarak M3U olarak panoya kopyalandı.", Toast.LENGTH_LONG).show()
     }
 
+    private fun copyPlaylistEntries(entries: List<M3uEntry>, playlistName: String) {
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "Bu kategoride kopyalanacak kanal yok.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val content = buildString {
+            appendLine("#EXTM3U")
+            entries.forEach { entry ->
+                val attributes = entry.attributes.toMutableMap()
+                if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
+                val serialized = attributes.entries.joinToString(" ") { (key, value) ->
+                    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+                        .replace("\r", " ").replace("\n", " ")
+                    "$key=\"$escaped\""
+                }
+                val title = entry.name.replace("\r", " ").replace("\n", " ")
+                append("#EXTINF:${entry.durationSeconds ?: -1}")
+                if (serialized.isNotBlank()) append(" $serialized")
+                appendLine(",$title")
+                appendLine(entry.url)
+            }
+        }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 - $playlistName", content))
+        Toast.makeText(this, "${entries.size} kanal '$playlistName' kategorisinden M3U olarak kopyalandı.", Toast.LENGTH_LONG).show()
+    }
+
     private fun showSelectedChannelInfo() {
         val entry = selectedEntry
         if (entry == null) {
@@ -2767,11 +2794,23 @@ class MainActivity : Activity() {
                         val isCollapsed = groupName in collapsedGroups
                         contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
                         setOnLongClickListener {
-                            hiddenGroupNames.add(groupName)
-                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                                .putStringSet(KEY_HIDDEN_GROUP_NAMES, hiddenGroupNames.toSet()).apply()
-                            renderEntries(searchInput.text.toString())
-                            Toast.makeText(this@MainActivity, "$groupName kategorisi gizlendi", Toast.LENGTH_SHORT).show()
+                            val menu = android.widget.PopupMenu(this@MainActivity, this)
+                            menu.menu.add("Bu kategoriyi M3U olarak kopyala").setOnMenuItemClickListener {
+                                val groupEntries = displayedEntries.filter {
+                                    AndroidAutoCatalogue.groupName(it) == groupName
+                                }
+                                copyPlaylistEntries(groupEntries, groupName)
+                                true
+                            }
+                            menu.menu.add("Bu kategoriyi gizle").setOnMenuItemClickListener {
+                                hiddenGroupNames.add(groupName)
+                                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                    .putStringSet(KEY_HIDDEN_GROUP_NAMES, hiddenGroupNames.toSet()).apply()
+                                renderEntries(searchInput.text.toString())
+                                Toast.makeText(this@MainActivity, "$groupName kategorisi gizlendi", Toast.LENGTH_SHORT).show()
+                                true
+                            }
+                            menu.show()
                             true
                         }
                         setOnClickListener {
