@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import com.polat.albatros40.media.M3uEntry
+import java.util.Locale
 
 /** Shared playlist classification used by the phone and Android Auto catalogue. */
 internal object AndroidAutoCategory {
@@ -15,7 +16,7 @@ internal object AndroidAutoCategory {
         if (radioToken.containsMatchIn(label) || fmToken.containsMatchIn(label)) return true
 
         return entry.attributes.any { (rawKey, rawValue) ->
-            val key = rawKey.lowercase()
+            val key = rawKey.trim().lowercase(Locale.ROOT)
             val value = rawValue.trim()
             when {
                 key in radioFlagKeys -> value.equals("true", true) || value == "1" || value.equals("yes", true)
