@@ -147,7 +147,7 @@ class MolaHomeActivity : Activity() {
 
     private fun openPlayer(radioMode: Boolean = false) {
         startActivity(Intent(this, MainActivity::class.java).apply {
-            if (radioMode) putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, true)
+            putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radioMode)
         })
     }
 
