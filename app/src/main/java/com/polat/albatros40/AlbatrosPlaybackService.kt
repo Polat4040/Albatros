@@ -1,5 +1,10 @@
 package com.polat.albatros40
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.view.KeyEvent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -63,7 +68,107 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
     }
 
+    private var steeringKeyDown = false
+    private var steeringLongPressTriggered = false
+    private val steeringLongPressRunnable = Runnable {
+        if (steeringKeyDown && isSteeringWheelShortcutEnabled()) {
+            steeringLongPressTriggered = true
+            postSteeringAssistantNotification()
+        }
+    }
+
+    private fun isSteeringWheelShortcutEnabled(): Boolean =
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .getBoolean(KEY_STEERING_WHEEL_SHORTCUT_ENABLED, false)
+
+    @Suppress("DEPRECATION")
+    private fun handleSteeringMediaButton(intent: Intent): Boolean {
+        if (!isSteeringWheelShortcutEnabled()) return false
+        val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
+        if (event.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (event.repeatCount == 0 && !steeringKeyDown) {
+                    steeringKeyDown = true
+                    steeringLongPressTriggered = false
+                    serviceHandler.removeCallbacks(steeringLongPressRunnable)
+                    serviceHandler.postDelayed(steeringLongPressRunnable, STEERING_LONG_PRESS_MS)
+                }
+                return true
+            }
+            KeyEvent.ACTION_UP -> {
+                if (!steeringKeyDown) return true
+                serviceHandler.removeCallbacks(steeringLongPressRunnable)
+                steeringKeyDown = false
+                if (!steeringLongPressTriggered) {
+                    val activePlayer = player ?: return true
+                    if (activePlayer.isPlaying || activePlayer.playWhenReady) activePlayer.pause()
+                    else activePlayer.play()
+                }
+                steeringLongPressTriggered = false
+                return true
+            }
+            else -> return true
+        }
+    }
+
+    private fun postSteeringAssistantNotification() {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val channelId = STEERING_NOTIFICATION_CHANNEL
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    channelId,
+                    "Albatros direksiyon tuşu",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply { description = "Direksiyon tuşuyla sesli komut ekranını güvenli şekilde açma" }
+            )
+        }
+        val openAssistant = Intent(this, MainActivity::class.java).apply {
+            action = ACTION_OPEN_STEERING_VOICE_ASSISTANT
+            putExtra(MainActivity.EXTRA_STEERING_VOICE_ASSISTANT, true)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            STEERING_NOTIFICATION_ID,
+            openAssistant,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        manager.notify(
+            STEERING_NOTIFICATION_ID,
+            builder.setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle("Albatros sesli asistan")
+                .setContentText("Park ettiğinden emin ol. Sesli komutu açmak için dokun.")
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .build()
+        )
+    }
+
     private val libraryCallback = object : MediaLibrarySession.Callback {
+        @OptIn(UnstableApi::class)
+        override fun onMediaButtonEvent(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            intent: Intent
+        ): Boolean {
+            return if (handleSteeringMediaButton(intent)) true
+            else super.onMediaButtonEvent(session, controllerInfo, intent)
+        }
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -297,6 +402,9 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         cancelAutomaticRetry(resetAttempts = true)
+        serviceHandler.removeCallbacks(steeringLongPressRunnable)
+        steeringKeyDown = false
+        steeringLongPressTriggered = false
         pendingRecentEntry = null
         knownGroupNames.clear()
         serviceHandler.removeCallbacks(sleepTimerRunnable)
