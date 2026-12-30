@@ -444,6 +444,10 @@ class MainActivity : Activity() {
             useController = true
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             setBackgroundColor(Color.BLACK)
+            setShutterBackgroundColor(Color.BLACK)
+            keepContentOnPlayerReset = true
+            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+            visibility = View.GONE
         }
 
         channelRowsAdapter = ChannelRowsAdapter()
@@ -657,10 +661,6 @@ class MainActivity : Activity() {
         controls.addView(status)
         controls.addView(volumeLabel)
         controls.addView(volumeControl)
-        controls.addView(playerView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            (210 * resources.displayMetrics.density).toInt()
-        ))
         controls.addView(searchBar)
 
         val controlsScroll = ScrollView(this).apply {
@@ -673,6 +673,12 @@ class MainActivity : Activity() {
         }
         root.addView(controlsScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.15f
+        ))
+        // Keep the video surface outside the controls ScrollView so it remains
+        // visible when a channel starts, instead of being buried below the menu.
+        root.addView(playerView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (200 * resources.displayMetrics.density).toInt()
         ))
         root.addView(channelList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -1384,6 +1390,7 @@ class MainActivity : Activity() {
     }
 
     private fun playEntry(entry: M3uEntry) {
+        if (::playerView.isInitialized) playerView.visibility = View.VISIBLE
         val player = mediaController
         if (player == null) {
             pendingEntry = entry
