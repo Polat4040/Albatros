@@ -68,6 +68,7 @@ class WebBrowserActivity : Activity() {
         actions.addView(action("GERİ") { if (browser.canGoBack()) browser.goBack() })
         actions.addView(action("İLERİ") { if (browser.canGoForward()) browser.goForward() })
         actions.addView(action("YENİLE") { browser.reload() })
+        actions.addView(action("YOUTUBE") { browser.loadUrl("https://www.youtube.com") })
         actions.addView(action("ANA SAYFA") { browser.loadUrl("https://www.google.com") })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -109,7 +110,10 @@ class WebBrowserActivity : Activity() {
         root.addView(progress, LinearLayout.LayoutParams(-1, 4))
         root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
-        browser.loadUrl("https://www.google.com")
+        val startUrl = intent.getStringExtra(EXTRA_START_URL)
+            ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            ?: "https://www.google.com"
+        browser.loadUrl(startUrl)
     }
 
     private fun loadAddress(raw: String) {
@@ -143,5 +147,9 @@ class WebBrowserActivity : Activity() {
             browser.destroy()
         }
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_START_URL = "com.polat.albatros40.extra.START_URL"
     }
 }
