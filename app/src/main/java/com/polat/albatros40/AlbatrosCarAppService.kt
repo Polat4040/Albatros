@@ -158,8 +158,14 @@ private class AlbatrosCarChannelScreen(
         val future = MediaController.Builder(carContext, token).buildAsync()
         future.addListener(
             {
+                val controller = try {
+                    future.get()
+                } catch (_: Exception) {
+                    // The existing MediaLibraryService remains available through the standard
+                    // Android Auto media browser if a host cannot establish this controller.
+                    return@addListener
+                }
                 try {
-                    val controller = future.get()
                     val metadata = MediaMetadata.Builder()
                         .setTitle(entry.name)
                         .setArtist(entry.group)
@@ -173,10 +179,12 @@ private class AlbatrosCarChannelScreen(
                     )
                     controller.prepare()
                     controller.play()
-                    controller.release()
                 } catch (_: Exception) {
-                    // The existing MediaLibraryService remains available through the standard
-                    // Android Auto media browser if a host cannot establish this controller.
+                    // Keep the car browser responsive if a stream cannot be handed to the player.
+                } finally {
+                    // Always detach the temporary controller, including on command failures.
+                    // Releasing the controller does not release the service-owned player.
+                    controller.release()
                 }
             },
             MoreExecutors.directExecutor()
