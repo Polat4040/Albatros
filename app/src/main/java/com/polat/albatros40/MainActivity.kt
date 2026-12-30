@@ -164,6 +164,8 @@ class MainActivity : Activity() {
     private var miniPlayerTitle: TextView? = null
     private var miniPlayerSubtitle: TextView? = null
     private var miniPlayerPlayButton: Button? = null
+    private var miniPlayerContainer: LinearLayout? = null
+    private var playerCardContainer: LinearLayout? = null
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -949,6 +951,7 @@ class MainActivity : Activity() {
         playerCard.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(204)
         ))
+        playerCardContainer = playerCard
         contentScreen.addView(playerCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
@@ -1053,6 +1056,9 @@ class MainActivity : Activity() {
             isClickable = true
             isFocusable = true
         }
+        miniPlayerContainer = miniCard
+        miniCard.addView(playerView, LinearLayout.LayoutParams(dp(112), dp(64)))
+        playerView.useController = false
         val miniInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val miniTitle = TextView(this).apply {
             text = "Şimdi oynatılıyor"
@@ -1095,6 +1101,7 @@ class MainActivity : Activity() {
             addView(homeDashboard)
         }
         miniCard.setOnClickListener {
+            movePlayerViewToMain()
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             refreshHomeMiniPlayer()
@@ -1104,6 +1111,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(20, 116, 128))
             setOnClickListener {
+                movePlayerViewToMini()
                 contentScreen.visibility = View.GONE
                 homeScroll.visibility = View.VISIBLE
             }
@@ -1311,11 +1319,13 @@ class MainActivity : Activity() {
         }
         homeDashboard.addView(footer)
         homeNavigationAction = {
+            movePlayerViewToMini()
             contentScreen.visibility = View.GONE
             homeScroll.visibility = View.VISIBLE
         }
         // Voice commands must reveal the TV/radio screen before starting playback.
         mediaNavigationAction = {
+            movePlayerViewToMain()
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
             controlsScroll.visibility = View.VISIBLE
@@ -2104,6 +2114,24 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun movePlayerViewToMini() {
+        val target = miniPlayerContainer ?: return
+        (playerView.parent as? android.view.ViewGroup)?.removeView(playerView)
+        target.addView(playerView, 0, LinearLayout.LayoutParams(dp(112), dp(64)))
+        playerView.useController = false
+        playerView.visibility = if (radioOnly) View.GONE else View.VISIBLE
+    }
+
+    private fun movePlayerViewToMain() {
+        val target = playerCardContainer ?: return
+        (playerView.parent as? android.view.ViewGroup)?.removeView(playerView)
+        target.addView(playerView, 0, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(204)
+        ))
+        playerView.useController = true
+        playerView.visibility = View.VISIBLE
+    }
+
     private fun refreshHomeMiniPlayer() {
         val controller = mediaController
         val item = controller?.currentMediaItem
@@ -2118,6 +2146,8 @@ class MainActivity : Activity() {
         miniPlayerTitle?.text = name
         miniPlayerSubtitle?.text = if (controller.isPlaying) "● Şimdi çalıyor · Devam etmek için dokun" else "Ⅱ Duraklatıldı · Devam etmek için dokun"
         miniPlayerPlayButton?.text = if (controller.isPlaying) "Ⅱ" else "▶"
+        playerView.useController = false
+        playerView.visibility = if (radioOnly) View.GONE else View.VISIBLE
         card.visibility = View.VISIBLE
     }
 
