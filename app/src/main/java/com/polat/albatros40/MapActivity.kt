@@ -51,7 +51,9 @@ class MapActivity : Activity() {
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var tts: TextToSpeech? = null
     private var routeInstructions: List<String> = emptyList()
+    private var routeManeuverPoints: List<LatLng?> = emptyList()
     private var instructionIndex = 0
+    private var lastGuidanceAnnouncementAt = 0L
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -60,6 +62,7 @@ class MapActivity : Activity() {
         override fun onLocationChanged(location: Location) {
             latestLocation = location
             showLocation(location, moveCamera = locationMarker == null)
+            updateAutomaticGuidance(location)
         }
 
         override fun onProviderEnabled(provider: String) {
@@ -289,6 +292,7 @@ class MapActivity : Activity() {
                 points += LatLng(pair.getDouble(1), pair.getDouble(0))
             }
             val steps = ArrayList<String>()
+            val maneuverPoints = ArrayList<LatLng?>()
             val legs = route.optJSONArray("legs") ?: JSONArray()
             for (legIndex in 0 until legs.length()) {
                 val legSteps = legs.getJSONObject(legIndex).optJSONArray("steps") ?: JSONArray()
@@ -296,18 +300,25 @@ class MapActivity : Activity() {
                     val step = legSteps.getJSONObject(stepIndex)
                     val maneuver = step.optJSONObject("maneuver")
                     val type = maneuver?.optString("type").orEmpty()
+                    if (type == "depart") continue
                     val modifier = maneuver?.optString("modifier").orEmpty()
                     val road = step.optString("name").takeIf { it.isNotBlank() } ?: "isimsiz yol"
                     val phrase = when {
-                        type == "depart" -> "Yola çık"
                         type == "arrive" -> "Varış noktasına ulaştın"
                         type == "turn" && modifier.isNotBlank() -> "$modifier dön"
                         type == "roundabout" -> "Dönel kavşaktan devam et"
                         type == "merge" -> "Yola katıl"
                         type == "fork" -> "Yol ayrımında $modifier yönünü seç"
+                        type == "on ramp" -> "Rampadan katıl"
+                        type == "off ramp" -> "Rampadan çık"
                         else -> "Devam et"
                     }
+                    val coordinate = maneuver?.optJSONArray("location")
+                    val point = if (coordinate != null && coordinate.length() >= 2) {
+                        LatLng(coordinate.getDouble(1), coordinate.getDouble(0))
+                    } else null
                     steps += "$phrase, $road"
+                    maneuverPoints += point
                 }
             }
             val distanceKm = route.optDouble("distance") / 1000.0
@@ -317,7 +328,9 @@ class MapActivity : Activity() {
                 PolylineOptions().addAll(points).color(Color.rgb(31, 190, 184)).width(5f)
             )
             routeInstructions = steps
+            routeManeuverPoints = maneuverPoints
             instructionIndex = 0
+            lastGuidanceAnnouncementAt = 0L
             map?.animateCamera(
                 org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
                     LatLng(origin.latitude, origin.longitude), 12.0
@@ -329,6 +342,26 @@ class MapActivity : Activity() {
             speakNextInstruction()
         } catch (_: Exception) {
             status.text = "Seçilen rota haritada gösterilemedi."
+        }
+    }
+
+    private fun updateAutomaticGuidance(location: Location) {
+        if (instructionIndex >= routeInstructions.size) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastGuidanceAnnouncementAt < 4_000L) return
+        val maneuverPoint = routeManeuverPoints.getOrNull(instructionIndex) ?: return
+        val target = Location("route-maneuver").apply {
+            latitude = maneuverPoint.latitude
+            longitude = maneuverPoint.longitude
+        }
+        val distance = location.distanceTo(target)
+        val instruction = routeInstructions[instructionIndex]
+        val threshold = if (instruction.startsWith("Varış noktasına")) 120f else 450f
+        if (distance <= threshold) {
+            instructionIndex += 1
+            lastGuidanceAnnouncementAt = now
+            status.text = "Yaklaşan yönlendirme • ${distance.toInt()} m: $instruction"
+            tts?.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "auto-route-step-$instructionIndex")
         }
     }
 
