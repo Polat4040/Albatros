@@ -49,6 +49,27 @@ class M3uSerializerTest {
     }
 
     @Test
+    fun preservesSafeEpgHeaderUrlsAndDropsUnsafeOnes() {
+        val serialized = M3uSerializer.serialize(
+            emptyList(),
+            listOf(
+                "https://guide.example.test/epg.xml",
+                "javascript:alert(1)",
+                "https://backup.example.test/guide.xml",
+                "https://guide.example.test/epg.xml"
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "https://guide.example.test/epg.xml",
+                "https://backup.example.test/guide.xml"
+            ),
+            M3uPlaylistMetadataParser.parse(serialized).epgUrls
+        )
+    }
+
+    @Test
     fun serializesEmptyPlaylistHeader() {
         assertEquals("#EXTM3U\n", M3uSerializer.serialize(emptyList()))
     }
