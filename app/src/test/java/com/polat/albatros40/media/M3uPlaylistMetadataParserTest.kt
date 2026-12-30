@@ -43,6 +43,14 @@ class M3uPlaylistMetadataParserTest {
     }
 
     @Test
+    fun rejectsEpgUrlsContainingEmbeddedCredentials() {
+        val metadata = M3uPlaylistMetadataParser.parse(
+            """#EXTM3U url-tvg="https://user:password@guide.example.test/epg.xml,https://guide.example.test/epg.xml""""
+        )
+        assertEquals(listOf("https://guide.example.test/epg.xml"), metadata.epgUrls)
+    }
+
+    @Test
     fun returnsEmptyMetadataWhenHeaderIsMissing() {
         assertEquals(
             M3uPlaylistMetadata(emptyList(), emptyMap()),
