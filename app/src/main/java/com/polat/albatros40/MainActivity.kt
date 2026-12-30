@@ -2895,6 +2895,10 @@ class MainActivity : Activity() {
                             renderEntries(searchInput.text.toString())
                             true
                         }
+                        popup.menu.add("Bu kanalı M3U olarak kopyala").setOnMenuItemClickListener {
+                            copyPlaylistEntries(listOf(entry), entry.name)
+                            true
+                        }
                         popup.menu.add("Bu kanalı gizle").setOnMenuItemClickListener {
                             hiddenChannelIds.add(identity)
                             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putStringSet(KEY_HIDDEN_CHANNEL_IDS, hiddenChannelIds.toSet()).apply()
