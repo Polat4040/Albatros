@@ -1557,6 +1557,59 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showMovieDetails(entry: M3uEntry) {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val posterUrl = entry.logoUrl?.takeIf {
+            it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+        }
+        if (posterUrl != null) {
+            val poster = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(210)
+                ).apply { bottomMargin = dp(14) }
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "${entry.name} film afişi"
+            }
+            content.addView(poster)
+            Glide.with(this)
+                .load(posterUrl)
+                .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                .centerCrop()
+                .into(poster)
+        }
+        val title = TextView(this).apply {
+            text = entry.name
+            textSize = 20f
+            setTextColor(Color.BLACK)
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        content.addView(title)
+        val category = TextView(this).apply {
+            text = "Kategori: ${entry.group?.removePrefix("Filmler | ")?.takeIf(String::isNotBlank) ?: "Belirtilmemiş"}"
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+        }
+        content.addView(category)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("FİLM DETAYI")
+            .setView(content)
+            .setPositiveButton("▶ OYNAT", null)
+            .setNegativeButton("KAPAT", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.dismiss()
+                selectedEntry = entry
+                playEntry(entry)
+                updateSelectedRowHighlight()
+            }
+        }
+        dialog.show()
+    }
+
     override fun onStop() {
         // Playback is owned by MediaSessionService and intentionally continues in background.
         super.onStop()
@@ -2777,12 +2830,14 @@ class MainActivity : Activity() {
                         true
                     }
                     row.setOnClickListener {
-                        if (entry.attributes["xtream-type"] == "series") {
-                            showSeriesSeasons(entry)
-                        } else {
-                            selectedEntry = entry
-                            playEntry(entry)
-                            updateSelectedRowHighlight()
+                        when (XtreamContentType.classify(entry)) {
+                            XtreamContentType.SERIES -> showSeriesSeasons(entry)
+                            XtreamContentType.MOVIES -> showMovieDetails(entry)
+                            else -> {
+                                selectedEntry = entry
+                                playEntry(entry)
+                                updateSelectedRowHighlight()
+                            }
                         }
                     }
                     holder.container.addView(row)
