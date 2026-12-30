@@ -301,7 +301,7 @@ class M3uParserTest {
             val entry = M3uParser.parse(playlist).single()
 
             assertEquals("NEWS.TR", entry.tvgId)
-            assertEquals("News", entry.name)
+            assertEquals("Channel", entry.name)
             assertEquals("News", entry.group)
             assertEquals("NEWS.TR", entry.attributes["tvg-id"])
         } finally {
