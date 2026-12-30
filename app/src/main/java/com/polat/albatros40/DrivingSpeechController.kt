@@ -19,7 +19,7 @@ internal class DrivingSpeechController(context: Context) : TextToSpeech.OnInitLi
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change <= AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+        if (change != AudioManager.AUDIOFOCUS_GAIN) {
             engine?.stop()
             abandonFocus()
         }
