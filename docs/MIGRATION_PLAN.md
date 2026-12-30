@@ -51,3 +51,10 @@ The GitHub Actions workflow builds the current Albatros40 source and uploads a Z
 ## Honest status
 
 The Mola Plus feature inventory is complete at the APK-metadata/release-note level. Albatros40 now has a separately implemented playlist/playback foundation, but feature-by-feature Mola Plus migration and parity are not complete. The blocker remains the absence of accessible Mola Plus source or a complete decompilation/build toolchain, plus device-level verification—not the GitHub Actions build pipeline.
+
+
+## Follow-up upload inspection (2026-12-30)
+
+The newly uploaded `sikistirilmis mola.zip` was opened and all five entries inspected. The APK is byte-for-byte the same release already inventoried (SHA-256 `f819ba9f0641e87aa7447b701f1f9b398399b49d7e71b1f4e7158f56ed1fff57`): package `dev.akis.player`, version 1.5 / versionCode 18, minSdk 30, targetSdk 35. The three accompanying source-looking archives contain only the Mola+ promotional website (README, Pages workflow, HTML, logo, screenshot), not an Android Gradle/Kotlin/Java project. The included `mola-update.json` identifies a different package/version/artifact and does not match the APK; it is not used as APK metadata. Detailed evidence is recorded in [MOLA_PLUS_FEATURE_INVENTORY.md](MOLA_PLUS_FEATURE_INVENTORY.md).
+
+This resolves the ambiguity about the uploaded archive contents, but does not remove the Android source/toolchain blocker. No app code was changed and no new APK was built from this upload.
