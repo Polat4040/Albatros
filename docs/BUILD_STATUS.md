@@ -2,20 +2,30 @@
 
 ## Latest verified build — 2026-12-30
 - Repository: Polat4040/Albatros
+- Workflow run: #417
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52712913097
+- Commit: 91f2b53390483c60d4ae6cd43055c813a38d0364 (documentation-only source audit)
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- App version: see APK manifest; this documentation-only run did not change app version.
+- Artifact: `Albatros40-debug-apk` (installable debug APK ZIP)
+- Artifact ID: 18225052680
+- Artifact archive size: 6,671,772 bytes
+- Artifact archive SHA-256: `afd4f1b9bf1b46e6eb1cf312cd1e1fe4ff3357c0ac7092fe8d29fa25daf835ed`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52712913097
+
+## Previous verified build — 2026-12-30
 - Workflow run: #413
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52653748196
-- Commit: 56700709fedb7e91489120d4655a6ab872145c4c
+- Source commit: 56700709fedb7e91489120d4655a6ab872145c4c
 - Result: unit tests, debug APK build, APK structure/checksum verification, and artifact upload all succeeded.
-- Workflow job: `build` — success.
-- App version: see the APK manifest for the version associated with this run.
-- Artifact: `Albatros40-debug-apk` (installable debug APK ZIP)
 - Artifact ID: 18200771338
 - Artifact archive size: 6,671,777 bytes
 - Artifact archive SHA-256: `90bd23c8753ba8d3b7f309f057b915b2d371bfb594bf25d99fefc716de577611`
 - Artifact expires: 2027-01-29
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52653748196
 
-### Changes included in the latest verified build
+### Changes included in source commit 5670070
 - Channel list virtualization with RecyclerView.
 - Safe cleanup of recycled channel-logo image requests.
 - Shared channel-row type constants and correctly scoped RecyclerView holder.
@@ -101,8 +111,8 @@ CI verifies compilation, configured unit tests, APK structure/checksum, and arti
 The supplied archives contain compiled APKs and assets, not an original Gradle/Kotlin/Java Android Studio source project. A safe feature migration needs the original source project or a suitable APK decompilation and Android build toolchain. A successful starter-project CI build must not be described as proof of Mola Plus parity.
 
 ## Additional source audit — 2026-12-30
-- Reviewed the current Android Auto catalogue helpers and their unit tests: group normalization, stale group rejection, favourites, recent-history identity matching, search ranking, and overflow-safe pagination all have explicit coverage.
+- Reviewed the current Android Auto catalogue helpers and their unit tests: group normalization, stale group rejection, favourites, recent-history identity matching, search ranking, and overflow-safe pagination have explicit coverage.
 - Reviewed shared-playlist URL extraction and redirect validation: only HTTP(S) URLs with a valid host/port and no embedded credentials are accepted; HTTPS-to-HTTP redirects are rejected; unmatched closing punctuation is removed without stripping balanced URL parentheses.
 - Checked the repository for TODO/FIXME markers; no matches were returned by GitHub code search.
 - Reviewed the CI workflow: pushes to main automatically run unit tests, assemble the debug APK, verify APK structure, generate a SHA-256 checksum, and upload the APK artifact.
-- This was a read-only source audit. No application behavior or version number was changed. A fresh workflow run is expected from this documentation commit; its result must be checked separately.
+- The source audit itself was read-only; no application behavior or version number was changed.
