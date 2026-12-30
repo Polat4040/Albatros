@@ -53,6 +53,7 @@ object M3uPlaylistMetadataParser {
             val uri = URI(value)
             uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
                 !uri.host.isNullOrBlank() &&
+                uri.userInfo == null &&
                 (uri.port == -1 || uri.port in 1..65535)
         } catch (_: Exception) {
             false
