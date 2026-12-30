@@ -2190,24 +2190,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Kopyalanacak görünür TV veya radyo kanalı yok.", Toast.LENGTH_SHORT).show()
             return
         }
-        val content = buildString {
-            appendLine("#EXTM3U")
-            entries.forEach { entry ->
-                val attributes = entry.attributes.toMutableMap()
-                if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
-                val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
-                    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-                        .replace("\r", " ").replace("\n", " ")
-                    "$key=\"$escaped\""
-                }
-                val duration = entry.durationSeconds?.toString() ?: "-1"
-                val title = entry.name.replace("\r", " ").replace("\n", " ")
-                append("#EXTINF:$duration")
-                if (serializedAttributes.isNotBlank()) append(" $serializedAttributes")
-                appendLine(",$title")
-                appendLine(entry.url)
-            }
-        }
+        val content = M3uSerializer.serialize(entries)
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 TV / Radyo M3U", content))
         val mode = if (radioOnly) "radyo" else "TV / filtrelenmiş"
@@ -2219,23 +2202,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Bu kategoride kopyalanacak kanal yok.", Toast.LENGTH_SHORT).show()
             return
         }
-        val content = buildString {
-            appendLine("#EXTM3U")
-            entries.forEach { entry ->
-                val attributes = entry.attributes.toMutableMap()
-                if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
-                val serialized = attributes.entries.joinToString(" ") { (key, value) ->
-                    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-                        .replace("\r", " ").replace("\n", " ")
-                    "$key=\"$escaped\""
-                }
-                val title = entry.name.replace("\r", " ").replace("\n", " ")
-                append("#EXTINF:${entry.durationSeconds ?: -1}")
-                if (serialized.isNotBlank()) append(" $serialized")
-                appendLine(",$title")
-                appendLine(entry.url)
-            }
-        }
+        val content = M3uSerializer.serialize(entries)
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 - $playlistName", content))
         Toast.makeText(this, "${entries.size} kanal '$playlistName' kategorisinden M3U olarak kopyalandı.", Toast.LENGTH_LONG).show()
