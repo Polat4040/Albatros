@@ -55,6 +55,18 @@ internal object VoiceCommandPolicy {
             if (normalizedAfter.startsWith("ac ") || normalizedAfter.startsWith("ara ")) {
                 return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube.substringAfter(' ').trim())
             }
+            // Accept natural commands such as "YouTube Güldür Güldür aç".
+            if (normalizedAfter.endsWith(" ac") || normalizedAfter.endsWith(" ara")) {
+                val query = when {
+                    normalizedAfter.endsWith(" ac") -> afterYoutube.dropLast(3).trim()
+                    else -> afterYoutube.dropLast(4).trim()
+                }
+                return query.takeIf { it.isNotBlank() }?.let {
+                    Command(Action.OPEN_YOUTUBE_FILM, it)
+                } ?: Command(Action.OPEN_YOUTUBE_FILM, "")
+            }
+            // A title spoken directly after YouTube is also treated as a search.
+            return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube)
         }
 
         val namedRadioSuffix = Regex("^(.+?) (radyo|radyosu|radyosunu) (ac|baslat|cal|dinle)$").matchEntire(normalized)
