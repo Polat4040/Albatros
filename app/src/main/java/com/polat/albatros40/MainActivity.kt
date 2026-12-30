@@ -151,6 +151,7 @@ class MainActivity : Activity() {
     private var seriesLoadGeneration = 0
     @Volatile private var activeXtreamClient: XtreamApiClient? = null
     private var preserveSearchOnNextPlaylistLoad = false
+    private var homeNavigationAction: (() -> Unit)? = null
 
     private val navy = Color.rgb(10, 31, 55)
     private val turquoise = Color.rgb(31, 190, 184)
@@ -1212,6 +1213,10 @@ class MainActivity : Activity() {
             setPadding(0, dp(16), 0, dp(4))
         }
         homeDashboard.addView(footer)
+        homeNavigationAction = {
+            contentScreen.visibility = View.GONE
+            homeScroll.visibility = View.VISIBLE
+        }
         root.addView(homeScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
@@ -2447,8 +2452,8 @@ class MainActivity : Activity() {
         }
         when (command.action) {
             VoiceCommandPolicy.Action.HOME -> {
-                Toast.makeText(this, "Albatros ana ekranına dönmek için geri tuşunu kullan.", Toast.LENGTH_SHORT).show()
-                status.text = "Ana ekran komutu alındı."
+                homeNavigationAction?.invoke()
+                status.text = "Albatros ana ekranı."
             }
             VoiceCommandPolicy.Action.PLAY -> {
                 val controller = mediaController
