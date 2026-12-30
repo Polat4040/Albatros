@@ -498,7 +498,8 @@ class MapActivity : Activity() {
             status.text = "Rota hazır • %.1f km • yaklaşık %.0f dk • %d yönlendirme".format(
                 distanceKm, durationMin, steps.size
             )
-            speakNextInstruction()
+            // Let GPS guidance announce the first maneuver when it is actually approaching.
+            // Advancing here would skip that maneuver before automatic guidance can reach it.
         } catch (_: Exception) {
             status.text = "Seçilen rota haritada gösterilemedi."
         }
