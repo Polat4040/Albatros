@@ -314,7 +314,7 @@ class M3uParserTest {
         val previousLocale = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"))
-            val playlist = "#EXTM3U\\n#EXTINF:-1,Local file\\nFILE:///storage/emulated/0/live.ts"
+            val playlist = "#EXTM3U\n#EXTINF:-1,Local file\nFILE:///storage/emulated/0/live.ts"
             assertEquals(
                 listOf("FILE:///storage/emulated/0/live.ts"),
                 M3uParser.parse(playlist).map { it.url }
