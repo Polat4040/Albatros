@@ -882,9 +882,6 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(8))
         }
-        contentScreen.addView(mediaSectionTitle, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
         // Media hub: clean player-first layout; advanced playlist tools stay tucked away.
         contentScreen.setPadding(dp(14), dp(10), dp(14), dp(8))
         val mediaTopBar = LinearLayout(this).apply {
@@ -1000,6 +997,8 @@ class MainActivity : Activity() {
         contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+        controls.removeView(channelNavigation)
+        controls.removeView(status)
         contentScreen.addView(channelNavigation, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
