@@ -24,25 +24,84 @@ class DrivingAssistantPolicyTest {
 
     @Test
     fun allowsFirstPromptAndPromptAfterCooldown() {
-        assertTrue(DrivingAssistantPolicy.shouldSpeak(0L, null))
-        assertTrue(DrivingAssistantPolicy.shouldSpeak(30_000L, 0L))
+        assertTrue(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 0L, null, null
+            )
+        )
+        assertTrue(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 30_000L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 0L
+            )
+        )
     }
 
     @Test
-    fun suppressesPromptInsideCooldown() {
-        assertFalse(DrivingAssistantPolicy.shouldSpeak(29_999L, 0L))
+    fun suppressesRepeatedPromptInsideCooldown() {
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 29_999L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 0L
+            )
+        )
     }
 
     @Test
-    fun rejectsInvalidOrNonMonotonicTimes() {
-        assertFalse(DrivingAssistantPolicy.shouldSpeak(-1L, null))
-        assertFalse(DrivingAssistantPolicy.shouldSpeak(1L, -1L))
-        assertFalse(DrivingAssistantPolicy.shouldSpeak(10L, 11L))
-        assertFalse(DrivingAssistantPolicy.shouldSpeak(10L, 0L, -1L))
+    fun differentSafetyEventIsNotBlockedByPreviousEventCooldown() {
+        assertTrue(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 1_000L,
+                DrivingEvent.GPS_UNAVAILABLE, 900L
+            )
+        )
+        assertTrue(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.GPS_UNAVAILABLE, 1_000L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 900L
+            )
+        )
     }
 
     @Test
-    fun zeroCooldownAllowsImmediateNextPrompt() {
-        assertTrue(DrivingAssistantPolicy.shouldSpeak(10L, 10L, 0L))
+    fun rejectsInvalidOrInconsistentTimes() {
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, -1L, null, null
+            )
+        )
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 1L,
+                DrivingEvent.SPEED_LIMIT_REACHED, -1L
+            )
+        )
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 10L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 11L
+            )
+        )
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 10L, null, 0L
+            )
+        )
+        assertFalse(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 10L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 0L, -1L
+            )
+        )
+    }
+
+    @Test
+    fun zeroCooldownAllowsImmediateRepeat() {
+        assertTrue(
+            DrivingAssistantPolicy.shouldSpeak(
+                DrivingEvent.SPEED_LIMIT_REACHED, 10L,
+                DrivingEvent.SPEED_LIMIT_REACHED, 10L, 0L
+            )
+        )
     }
 }
