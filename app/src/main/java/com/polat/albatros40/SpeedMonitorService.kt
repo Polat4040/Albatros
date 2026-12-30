@@ -169,7 +169,7 @@ class SpeedMonitorService : Service() {
     private fun showSpeedAlert(speedKmh: Float) {
         val alert = notificationBuilder(ALERT_CHANNEL_ID)
             .setContentTitle("Albatros40 — Hız uyarısı")
-            .setContentText("Hızınız yaklaşık ${speedKmh.toInt()} km/sa. ${getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)} km/sa eşiğine ulaşıldı.")
+            .setContentText("Hızınız yaklaşık ${speedKmh.toInt()} km/sa. ${SpeedLimitTrigger.normalizeLimitKmh(getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH))} km/sa eşiğine ulaşıldı.")
             .setStyle(
                 Notification.BigTextStyle().bigText(
                     "GPS ölçümü gecikebilir veya hatalı olabilir. Yol işaretlerine ve trafik kurallarına uyun."
@@ -205,7 +205,7 @@ class SpeedMonitorService : Service() {
                 "Hız takibi",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "100 km/sa hız uyarısı açıkken GPS takibinin sürdüğünü gösterir."
+                description = "Ayarlanan hız uyarısı eşiği açıkken GPS takibinin sürdüğünü gösterir."
             }
         )
         manager.createNotificationChannel(
@@ -214,7 +214,7 @@ class SpeedMonitorService : Service() {
                 "Hız sınırı uyarıları",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "100 km/sa hız eşiğine ulaşıldığında uyarı verir."
+                description = "Ayarlanan hız eşiğine ulaşıldığında uyarı verir."
                 enableVibration(true)
             }
         )
