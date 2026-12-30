@@ -33,6 +33,7 @@ import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uEntryIdentity
 import com.polat.albatros40.media.FavoriteChannelIdentity
 import com.polat.albatros40.media.M3uParser
+import com.polat.albatros40.media.M3uPlaylistMetadataParser
 import com.polat.albatros40.media.PlaybackQueue
 import com.polat.albatros40.media.PlaylistRefreshSelection
 import com.bumptech.glide.Glide
@@ -1567,6 +1568,7 @@ class MainActivity : Activity() {
                 }
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    savePlaylistEpgMetadata(bytes!!.toString(Charsets.UTF_8))
                     showEntries(entries)
                     if (entries.isNotEmpty()) {
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -1682,6 +1684,7 @@ class MainActivity : Activity() {
                             remove(KEY_LAST_PLAYLIST_URL)
                         }.apply()
                     }
+                    savePlaylistEpgMetadata(content)
                     showEntries(entries)
                     status.text = if (entries.isEmpty()) {
                         "Bu dosyada okunabilir M3U kanal kaydı bulunamadı."
@@ -1698,6 +1701,13 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun savePlaylistEpgMetadata(content: String) {
+        val epgUrls = M3uPlaylistMetadataParser.parse(content).epgUrls
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putStringSet(KEY_EPG_URLS, epgUrls.toSet())
+            .apply()
     }
 
     private fun showEntries(entries: List<M3uEntry>) {
@@ -2451,6 +2461,7 @@ class MainActivity : Activity() {
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
+        private const val KEY_EPG_URLS = "playlist_epg_urls"
         private const val KEY_LAST_CHANNEL_URL = "last_channel_url"
         private const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
         private const val KEY_FAVORITE_IDS = "favorite_channel_ids"
