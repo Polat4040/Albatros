@@ -64,7 +64,7 @@ class M3uSerializerTest {
             attributes = linkedMapOf(
                 "tvg-id" to "music.tr",
                 "tvg-logo" to "https://example.test/logo.png",
-                "provider-note" to "a\\"b\\\\c"
+                "provider-note" to "a\"b\\c"
             )
         )
 
@@ -76,7 +76,7 @@ class M3uSerializerTest {
         assertEquals(original.group, parsed.single().group)
         assertEquals(original.tvgId, parsed.single().tvgId)
         assertEquals(original.logoUrl, parsed.single().logoUrl)
-        assertEquals("a\\"b\\\\c", parsed.single().attributes["provider-note"])
+        assertEquals("a\"b\\c", parsed.single().attributes["provider-note"])
     }
 
 }
