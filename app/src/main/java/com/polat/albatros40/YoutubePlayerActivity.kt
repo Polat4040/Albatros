@@ -3,6 +3,7 @@ package com.polat.albatros40
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -71,16 +72,26 @@ class YoutubePlayerActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
             setBackgroundColor(Color.rgb(10, 31, 55))
-            // Keep content clear of Android system bars on edge-to-edge devices.
-            setOnApplyWindowInsetsListener { view, insets ->
-                view.setPadding(
-                    dp(12) + insets.systemWindowInsetLeft,
-                    dp(12) + insets.systemWindowInsetTop,
-                    dp(12) + insets.systemWindowInsetRight,
-                    dp(12) + insets.systemWindowInsetBottom
+        }
+        // Keep the title, player and bottom controls clear of system bars,
+        // including Android 15 devices that enforce edge-to-edge layout.
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
                 )
-                insets
+                view.setPadding(
+                    baseLeft + bars.left,
+                    baseTop + bars.top,
+                    baseRight + bars.right,
+                    baseBottom + bars.bottom
+                )
             }
+            insets
         }
         val heading = TextView(this).apply {
             text = "MOLA • YOUTUBE OYNATICI"
