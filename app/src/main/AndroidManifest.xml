@@ -15,7 +15,6 @@
         </intent>
     </queries>
     <application
-        android:label="Albatros40"
         android:allowBackup="true"
         android:label="Albatros40"
         android:supportsRtl="true"

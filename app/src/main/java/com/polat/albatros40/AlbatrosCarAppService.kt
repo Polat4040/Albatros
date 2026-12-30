@@ -104,7 +104,7 @@ private class AlbatrosCarChannelScreen(
                 Row.Builder()
                     .setTitle(entry.name)
                     .apply {
-                        entry.group?.takeIf { it.isNotBlank() }?.let(::addText)
+                        entry.group?.takeIf { it.isNotBlank() }?.let { addText(it) }
                     }
                     .setOnClickListener { play(entry) }
                     .build()
