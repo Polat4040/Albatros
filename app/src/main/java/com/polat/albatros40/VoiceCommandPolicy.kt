@@ -6,7 +6,7 @@ import java.util.Locale
 /** Parses short Turkish media-navigation phrases; it never guesses a channel name. */
 internal object VoiceCommandPolicy {
     enum class Action {
-        HOME, PLAY, PAUSE, STOP, NEXT, PREVIOUS,
+        HOME, PLAY, PAUSE, STOP, NEXT, PREVIOUS, WEATHER,
         OPEN_FIRST_TV, OPEN_FIRST_RADIO, OPEN_TV_NAMED, OPEN_RADIO_NAMED,
         OPEN_YOUTUBE_FILM
     }
@@ -23,6 +23,7 @@ internal object VoiceCommandPolicy {
         if (normalized.isEmpty()) return null
         fun exact(vararg values: String) = normalized in values
 
+        if (exact("hava durumu", "hava nasil", "hava durumu nasil", "hava kac derece", "bugun hava nasil", "bugun yagmur yagacak mi")) return Command(Action.WEATHER)
         if (exact("anasayfaya don", "anasayfa don", "ana sayfaya don", "ana sayfa don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
         if (exact("oynat", "baslat", "devam et", "cal")) return Command(Action.PLAY)
         if (exact("duraklat", "beklet", "pause")) return Command(Action.PAUSE)
