@@ -1,6 +1,20 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+## Latest verified build — 2026-12-30
+- Repository: Polat4040/Albatros
+- Workflow run: #421
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52716685446
+- Commit: 13785f21f2e924e1f2101dfc3d07fd9312157360 (build-status documentation update)
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18226269160
+- Artifact archive size: 6,671,975 bytes
+- Artifact archive SHA-256: `4ca01ca59c1c486949db630a5d59e980fc944baadc272b21c6642e7d4d914c74`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52716685446
+
 - Repository: Polat4040/Albatros
 - Workflow run: #420
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52716346368
