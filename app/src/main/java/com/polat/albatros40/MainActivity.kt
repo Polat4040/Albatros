@@ -87,14 +87,17 @@ class MainActivity : Activity() {
             }
             if (remainingMs <= 0L) {
                 sleepTimerDeadlineMs = 0L
-                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                 sleepTimerButton.text = "UYKU ZAMANLAYICI"
                 val controller = mediaController
                 if (controller != null) {
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                     notifyRetryBudgetReset()
                     controller.stop()
                     status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                 } else {
+                    // Keep the persisted deadline: the playback service must still be able to
+                    // stop playback if this Activity is destroyed before its controller connects.
                     sleepTimerExpiredPending = true
                     status.text = "Uyku zamanlayıcısı doldu; oynatıcı hazır olduğunda durdurulacak."
                 }
@@ -923,6 +926,8 @@ class MainActivity : Activity() {
                 mediaController = controller
                 if (sleepTimerExpiredPending) {
                     sleepTimerExpiredPending = false
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .remove(KEY_SLEEP_TIMER_DEADLINE).apply()
                     notifyRetryBudgetReset()
                     controller.stop()
                     status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
