@@ -64,6 +64,10 @@ class MapActivity : Activity() {
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            if (!isUsableLocation(location, maxAgeMs = 15_000L, maxAccuracyMeters = 50f)) {
+                status.text = "Konum sinyali zayıf veya güncel değil; yönlendirme beklemede."
+                return
+            }
             latestLocation = location
             showLocation(location, moveCamera = locationMarker == null)
             updateAutomaticGuidance(location)
@@ -196,7 +200,9 @@ class MapActivity : Activity() {
     private fun openRoute() {
         val destination = destinationPoint
         val origin = latestLocation
-        if (selectedTravelMode == 0 && destination != null && origin != null) {
+        if (selectedTravelMode == 0 && destination != null && origin != null &&
+            isUsableLocation(origin, maxAgeMs = 15_000L, maxAccuracyMeters = 50f)
+        ) {
             calculateDrivingRoute(origin, destination)
             return
         }
@@ -374,6 +380,7 @@ class MapActivity : Activity() {
 
     private fun updateAutomaticGuidance(location: Location) {
         if (instructionIndex >= routeInstructions.size) return
+        if (!isUsableLocation(location, maxAgeMs = 15_000L, maxAccuracyMeters = 50f)) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastGuidanceAnnouncementAt < 4_000L) return
         val maneuverPoint = routeManeuverPoints.getOrNull(instructionIndex) ?: return
@@ -428,7 +435,9 @@ class MapActivity : Activity() {
             }
             providers.forEach { provider ->
                 manager.getLastKnownLocation(provider)?.let { cached ->
-                    if (latestLocation == null || cached.time > (latestLocation?.time ?: 0L)) {
+                    if (isUsableLocation(cached, maxAgeMs = 120_000L, maxAccuracyMeters = 100f) &&
+                        (latestLocation == null || cached.elapsedRealtimeNanos > (latestLocation?.elapsedRealtimeNanos ?: 0L))
+                    ) {
                         latestLocation = cached
                     }
                 }
@@ -443,6 +452,18 @@ class MapActivity : Activity() {
         } catch (_: SecurityException) {
             status.text = "Konum izni verilmedi."
         }
+    }
+
+    private fun isUsableLocation(
+        location: Location,
+        maxAgeMs: Long,
+        maxAccuracyMeters: Float
+    ): Boolean {
+        if (!location.hasAccuracy() || location.accuracy > maxAccuracyMeters) return false
+        if (!location.latitude.isFinite() || !location.longitude.isFinite()) return false
+        if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return false
+        val ageNanos = android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
+        return ageNanos in 0..(maxAgeMs * 1_000_000L)
     }
 
     private fun showLocation(location: Location, moveCamera: Boolean) {
