@@ -92,6 +92,8 @@ class MapActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedTravelMode = getSharedPreferences("map_settings", MODE_PRIVATE)
+            .getInt("travel_mode", 0).coerceIn(0, travelModes.lastIndex)
         MapLibre.getInstance(this)
 
         val root = LinearLayout(this).apply {
@@ -149,6 +151,9 @@ class MapActivity : Activity() {
             text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
             setOnClickListener {
                 selectedTravelMode = (selectedTravelMode + 1) % travelModes.size
+                getSharedPreferences("map_settings", MODE_PRIVATE).edit()
+                    .putInt("travel_mode", selectedTravelMode)
+                    .apply()
                 routeRequestGeneration++ // Invalidate route results created for the previous travel mode.
                 text = "ROTA TÜRÜ: ${travelModeLabels[selectedTravelMode]}"
             }
