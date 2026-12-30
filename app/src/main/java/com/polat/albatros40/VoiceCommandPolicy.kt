@@ -31,8 +31,8 @@ internal object VoiceCommandPolicy {
         if (exact("sonraki", "sonraki kanal", "ileri")) return Command(Action.NEXT)
         if (exact("onceki", "onceki kanal", "geri")) return Command(Action.PREVIOUS)
 
-        if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat)"))) return Command(Action.OPEN_FIRST_TV)
-        if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal)"))) return Command(Action.OPEN_FIRST_RADIO)
+        if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
+        if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal|dinle)"))) return Command(Action.OPEN_FIRST_RADIO)
 
         if (normalized.startsWith("youtube ")) {
             val afterYoutube = original.substringAfter(' ').trim()
@@ -51,30 +51,30 @@ internal object VoiceCommandPolicy {
             }
         }
 
-        val namedRadioSuffix = Regex("^(.+?) (radyo|radyosu|radyosunu) (ac|baslat|cal)$").matchEntire(normalized)
+        val namedRadioSuffix = Regex("^(.+?) (radyo|radyosu|radyosunu) (ac|baslat|cal|dinle)$").matchEntire(normalized)
         if (namedRadioSuffix != null) {
             val query = original.substringBeforeLast(' ').substringBeforeLast(' ').trim()
             return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        val radioAfterPrefix = Regex("^radyo (ac|baslat|cal) (.+)$").matchEntire(normalized)
+        val radioAfterPrefix = Regex("^radyo (ac|baslat|cal|dinle) (.+)$").matchEntire(normalized)
         if (radioAfterPrefix != null) {
             val query = original.split(Regex("\\s+"), limit = 3).getOrNull(2)?.trim().orEmpty()
             return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        val radioPrefix = Regex("^radyo (.+?) (ac|baslat|cal)$").matchEntire(normalized)
+        val radioPrefix = Regex("^radyo (.+?) (ac|baslat|cal|dinle)$").matchEntire(normalized)
         if (radioPrefix != null) {
             val query = original.substringAfter(' ').substringBeforeLast(' ').trim()
             return query.takeIf { it.isNotBlank() && normalize(it) !in setOf("kanal", "tv", "televizyon") }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        val tvAfterPrefix = Regex("^(tv|televizyon) (ac|baslat) (.+)$").matchEntire(normalized)
+        val tvAfterPrefix = Regex("^(tv|televizyon) (ac|baslat|izle|seyret) (.+)$").matchEntire(normalized)
         if (tvAfterPrefix != null) {
             val query = original.substringAfter(' ').substringAfter(' ').substringAfter(' ').trim()
             return cleanChannelQuery(query)?.let { Command(Action.OPEN_TV_NAMED, it) }
         }
-        val tvNamed = Regex("^(.+?) (ac|baslat)$").matchEntire(normalized)
+        val tvNamed = Regex("^(.+?) (ac|baslat|izle|seyret|dinle)$").matchEntire(normalized)
         if (tvNamed != null && !normalized.startsWith("radyo ") && !normalized.startsWith("youtube ")) {
             val query = original.substringBeforeLast(' ').trim()
             return cleanChannelQuery(query)?.let { Command(Action.OPEN_TV_NAMED, it) }
