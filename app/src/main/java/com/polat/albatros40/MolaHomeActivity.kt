@@ -72,9 +72,9 @@ class MolaHomeActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(14), 0, 0)
         }
-        radioActions.addView(circleButton("◀") { openPlayer() })
-        radioActions.addView(circleButton("▶") { openPlayer() }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(14); rightMargin = dp(14) })
-        radioActions.addView(circleButton("▶|") { openPlayer() })
+        radioActions.addView(circleButton("◀") { openPlayer(radioMode = true) })
+        radioActions.addView(circleButton("▶") { openPlayer(radioMode = true) }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(14); rightMargin = dp(14) })
+        radioActions.addView(circleButton("▶|") { openPlayer(radioMode = true) })
         radioCard.addView(radioActions)
         content.addView(radioCard, LinearLayout.LayoutParams(-1, dp(226)).apply { topMargin = dp(14) })
 
@@ -131,7 +131,7 @@ class MolaHomeActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
-                        1, 2, 3, 4, 5 -> openPlayer()
+                        1, 2, 4 -> openPlayer()\n                        3, 5 -> openPlayer(radioMode = true)
                         6 -> openPlayer()
                         7 -> openPlayer()
                     }
