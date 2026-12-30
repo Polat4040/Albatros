@@ -555,7 +555,9 @@ class MainActivity : Activity() {
         val basePaddingRight = root.paddingRight
         val basePaddingBottom = root.paddingBottom
         root.setOnApplyWindowInsetsListener { view, windowInsets ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Android 15+ enforces edge-to-edge for apps targeting API 35 or newer.
+            // Older versions already fit the content around system bars by default.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 val bars = windowInsets.getInsets(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
                 )
@@ -564,14 +566,6 @@ class MainActivity : Activity() {
                     basePaddingTop + bars.top,
                     basePaddingRight + bars.right,
                     basePaddingBottom + bars.bottom
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    basePaddingLeft + windowInsets.systemWindowInsetLeft,
-                    basePaddingTop + windowInsets.systemWindowInsetTop,
-                    basePaddingRight + windowInsets.systemWindowInsetRight,
-                    basePaddingBottom + windowInsets.systemWindowInsetBottom
                 )
             }
             windowInsets
