@@ -1,18 +1,19 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
-- Workflow run: #431
-- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52719963612
-- Source commit: 82cb3688e5e9ef15d610d92b368ac5b371787da2
+- Workflow run: #441
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52720861094
+- Source commit: 8e2ac3d0bfbc7f9201ea780925731171d1b95678
 - Result: SUCCESS.
 - Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
 - Artifact: `Albatros40-debug-apk`
-- Artifact ID: 18227123226
-- Artifact archive size: 6,674,004 bytes
-- Artifact SHA-256: `8924584c1be62b372bf236175a35d92904d79771d64aa7cbfc0a0a75a51614cd`
+- Artifact ID: 18228467317
+- Artifact archive size: 6,678,981 bytes
+- Artifact SHA-256: `4f82c40128c4374516703f022ee02a673f9a08f1ff0c113117f4542c0e44cb64`
 - Artifact expires: 2027-01-29
-- Download: https://github.com/Polat4040/Albatros/actions/runs/52719963612
-- Changes: radio classification now recognizes explicit M3U metadata flags, type fields, and descriptive genre/category fields; regression tests cover positive and false-positive cases. The shared classifier feeds the phone radio filter and Android Auto radio catalogue.
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52720861094
+- Changes: added a pure driving-assistant event/cooldown policy with unit tests; added a Turkish Android TextToSpeech adapter with navigation-guidance audio attributes and transient audio-focus handling; connected speed-threshold, cleared-threshold, and GPS-provider-disabled events to spoken prompts; declared TTS service visibility in the manifest.
+- Verification boundary: CI confirms unit tests, compilation, APK structure/checksum, and artifact upload. Turkish voice availability, audio-focus interaction, and foreground/background behavior still require physical-device testing.
 
 
 ## Latest verified build — 2026-12-30
