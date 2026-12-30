@@ -43,10 +43,13 @@ class SpeedMonitorService : Service() {
             ) return
 
             val speedKmh = location.speed * 3.6f
-            if (SpeedLimitTrigger.shouldWarn(speedKmh, warningShown)) {
+            val limitKmh = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)
+                .let(SpeedLimitTrigger::normalizeLimitKmh)
+            if (SpeedLimitTrigger.shouldWarn(speedKmh, warningShown, limitKmh)) {
                 warningShown = true
                 showSpeedAlert(speedKmh)
-            } else if (SpeedLimitTrigger.shouldReset(speedKmh)) {
+            } else if (SpeedLimitTrigger.shouldReset(speedKmh, limitKmh)) {
                 warningShown = false
                 notificationManager().notify(
                     FOREGROUND_NOTIFICATION_ID,
@@ -166,7 +169,7 @@ class SpeedMonitorService : Service() {
     private fun showSpeedAlert(speedKmh: Float) {
         val alert = notificationBuilder(ALERT_CHANNEL_ID)
             .setContentTitle("Albatros40 — Hız uyarısı")
-            .setContentText("Hızınız yaklaşık ${speedKmh.toInt()} km/sa. 100 km/sa eşiğine ulaşıldı.")
+            .setContentText("Hızınız yaklaşık ${speedKmh.toInt()} km/sa. ${getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)} km/sa eşiğine ulaşıldı.")
             .setStyle(
                 Notification.BigTextStyle().bigText(
                     "GPS ölçümü gecikebilir veya hatalı olabilir. Yol işaretlerine ve trafik kurallarına uyun."
@@ -242,6 +245,7 @@ class SpeedMonitorService : Service() {
 
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
+        private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val ONGOING_CHANNEL_ID = "albatros_speed_monitor"
         private const val ALERT_CHANNEL_ID = "albatros_speed_alerts"
         private const val FOREGROUND_NOTIFICATION_ID = 4108
