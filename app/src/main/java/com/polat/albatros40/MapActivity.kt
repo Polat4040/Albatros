@@ -58,6 +58,7 @@ class MapActivity : Activity() {
     private var routeManeuverPoints: List<LatLng?> = emptyList()
     private var instructionIndex = 0
     private var lastGuidanceAnnouncementAt = 0L
+    private var addressSearchGeneration = 0
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -224,6 +225,7 @@ class MapActivity : Activity() {
 
 
     private fun searchAddress() {
+        val requestGeneration = ++addressSearchGeneration
         val query = destinationInput.text.toString().trim()
         if (query.isBlank() || query.length > 200) {
             status.text = "Aramak için geçerli bir adres gir."
@@ -239,8 +241,29 @@ class MapActivity : Activity() {
                     setRequestProperty("User-Agent", "Albatros40/1.0 (Android map search)")
                     setRequestProperty("Accept-Language", "tr")
                 }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
+                val body = try {
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                        throw IllegalStateException("Address service returned HTTP " + connection.responseCode)
+                    }
+                    if (connection.contentLengthLong > 2L * 1024L * 1024L) {
+                        throw IllegalStateException("Address response too large")
+                    }
+                    connection.inputStream.bufferedReader().use { reader ->
+                        val result = StringBuilder()
+                        val buffer = CharArray(4096)
+                        while (true) {
+                            val count = reader.read(buffer)
+                            if (count < 0) break
+                            if (result.length + count > 2 * 1024 * 1024) {
+                                throw IllegalStateException("Address response too large")
+                            }
+                            result.append(buffer, 0, count)
+                        }
+                        result.toString()
+                    }
+                } finally {
+                    connection.disconnect()
+                }
                 val results = JSONArray(body)
                 val labels = ArrayList<String>()
                 val coordinates = ArrayList<LatLng>()
@@ -248,10 +271,14 @@ class MapActivity : Activity() {
                     val item = results.getJSONObject(i)
                     val lat = item.optString("lat").toDoubleOrNull() ?: continue
                     val lon = item.optString("lon").toDoubleOrNull() ?: continue
-                    labels += item.optString("display_name", query)
+                    if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) continue
+                    val label = item.optString("display_name", query).take(300)
+                    if (label.isBlank()) continue
+                    labels += label
                     coordinates += LatLng(lat, lon)
                 }
                 runOnUiThread {
+                    if (isFinishing || isDestroyed || requestGeneration != addressSearchGeneration) return@runOnUiThread
                     if (labels.isEmpty()) {
                         status.text = "Adres bulunamadı. Başka bir ifade dene."
                     } else {
@@ -270,7 +297,11 @@ class MapActivity : Activity() {
                     }
                 }
             } catch (_: Exception) {
-                runOnUiThread { status.text = "Adres araması başarısız. İnternet bağlantını kontrol et." }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && requestGeneration == addressSearchGeneration) {
+                        status.text = "Adres araması başarısız. İnternet bağlantını kontrol et."
+                    }
+                }
             }
         }
     }
