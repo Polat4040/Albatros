@@ -1894,10 +1894,10 @@ class MainActivity : Activity() {
             appendLine("Toplam kanal: ${allEntries.size}")
             appendLine("Kategori: $categoryCount")
             appendLine("Favori: ${allEntries.count { isFavorite(it) }}")
-            appendLine("Radyo etiketi eşleşmesi: $radioCount")
+            appendLine("Radyo eşleşmesi: $radioCount")
             appendLine("Benzersiz yayın adresi: $uniqueStreams")
             if (duplicateCount > 0) appendLine("Tekrarlanan adres kaydı: $duplicateCount")
-            append("Bilgi: Radyo sayısı ad/kategori metnine göre tahmin edilir.")
+            append("Bilgi: Ad, kategori ve M3U radyo/ses metadata etiketlerine göre sınıflandırılır.")
         }
         AlertDialog.Builder(this)
             .setTitle("Yüklenen liste")
