@@ -16,11 +16,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayInputStream
 import java.net.URLEncoder
-import java.util.Locale
 
 /** Lightweight in-app browser; only web URLs are loaded in the embedded WebView. */
 class WebBrowserActivity : Activity() {
@@ -76,7 +74,7 @@ class WebBrowserActivity : Activity() {
         actions.addView(action("ANA SAYFA") { browser.loadUrl("https://www.google.com") })
         adBlockButton = action("REKLAM ENGELLEME: AÇIK") {
             adBlockingEnabled = !adBlockingEnabled
-            text = if (adBlockingEnabled) "REKLAM ENGELLEME: AÇIK" else "REKLAM ENGELLEME: KAPALI"
+            adBlockButton.text = if (adBlockingEnabled) "REKLAM ENGELLEME: AÇIK" else "REKLAM ENGELLEME: KAPALI"
             browser.reload()
         }
         actions.addView(adBlockButton)
@@ -98,11 +96,7 @@ class WebBrowserActivity : Activity() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     if (adBlockingEnabled && !request.isForMainFrame &&
                         BrowserAdBlockPolicy.shouldBlockHost(request.url.host)) {
-                        return WebResourceResponse(
-                            "text/plain",
-                            "utf-8",
-                            ByteArrayInputStream(ByteArray(0))
-                        )
+                        return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
