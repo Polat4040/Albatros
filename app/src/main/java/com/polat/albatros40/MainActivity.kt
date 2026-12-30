@@ -19,7 +19,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
-import android.widget.ScrollView
+import android.widget.FrameLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import android.widget.SeekBar
 import android.media.AudioManager
 import android.widget.TextView
@@ -46,7 +48,8 @@ import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
-    private lateinit var channelList: LinearLayout
+    private lateinit var channelList: RecyclerView
+    private lateinit var channelRowsAdapter: ChannelRowsAdapter
     private lateinit var searchInput: EditText
     private lateinit var playerView: PlayerView
     private var mediaController: MediaController? = null
@@ -383,8 +386,12 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
         }
 
-        channelList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        channelRowsAdapter = ChannelRowsAdapter()
+        channelList = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = channelRowsAdapter
+            setHasFixedSize(false)
+            itemAnimator = null
         }
 
         val searchBar = LinearLayout(this).apply {
@@ -425,10 +432,7 @@ class MainActivity : Activity() {
         searchBar.addView(searchInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         searchBar.addView(clearSearchButton)
 
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(channelList)
-        }
+        val scroll = channelList
 
         root.addView(title)
         root.addView(subtitle)
@@ -491,12 +495,9 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener {
                 val selected = selectedEntry
-                val selectedRow = if (selected == null) null else
-                    (0 until channelList.childCount)
-                        .map { channelList.getChildAt(it) }
-                        .firstOrNull { it.tag == selected }
-                if (selectedRow != null) {
-                    scroll.smoothScrollTo(0, selectedRow.top)
+                val selectedPosition = selected?.let(channelRowsAdapter::positionOf) ?: RecyclerView.NO_POSITION
+                if (selectedPosition != RecyclerView.NO_POSITION) {
+                    scroll.smoothScrollToPosition(selectedPosition)
                     status.text = "Seçili kanal listede gösteriliyor."
                 } else {
                     status.text = if (selected == null) {
@@ -1894,15 +1895,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateSelectedRowHighlight() {
-        for (i in 0 until channelList.childCount) {
-            val child = channelList.getChildAt(i)
-            if (child.tag is M3uEntry) {
-                val isSelected = child.tag == selectedEntry
-                child.setBackgroundColor(
-                    if (isSelected) Color.rgb(20, 75, 91) else Color.TRANSPARENT
-                )
-            }
-        }
+        if (::channelRowsAdapter.isInitialized) channelRowsAdapter.notifyDataSetChanged()
     }
 
     private fun updateGroupsButtonLabel() {
@@ -1912,19 +1905,6 @@ class MainActivity : Activity() {
     }
 
     private fun renderEntries(query: String) {
-        // Cancel logo requests and release their View targets before discarding channel rows.
-        // Repeated searches/filters otherwise leave obsolete image targets tracked by Glide
-        // until the Activity lifecycle ends.
-        for (rowIndex in 0 until channelList.childCount) {
-            val row = channelList.getChildAt(rowIndex)
-            if (row is LinearLayout) {
-                for (childIndex in 0 until row.childCount) {
-                    val child = row.getChildAt(childIndex)
-                    if (child is ImageView) Glide.with(this).clear(child)
-                }
-            }
-        }
-        channelList.removeAllViews()
         val normalizedQuery = query.trim()
         val searchedEntries = if (normalizedQuery.isEmpty()) allEntries else allEntries.filter {
             it.name.contains(normalizedQuery, ignoreCase = true) ||
@@ -1933,39 +1913,30 @@ class MainActivity : Activity() {
         }
         val favoriteFiltered = if (favoritesOnly) searchedEntries.filter { isFavorite(it) } else searchedEntries
         val uniqueFiltered = if (hideDuplicateStreams) favoriteFiltered.distinctBy { it.url } else favoriteFiltered
-        val radioFiltered = if (radioOnly) {
-            uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry)
-        } else uniqueFiltered
+        val radioFiltered = if (radioOnly) uniqueFiltered.filter(AndroidAutoCategory::isRadioEntry) else uniqueFiltered
         val categoryFiltered = selectedCategory?.let { category ->
             radioFiltered.filter { (it.group?.takeIf(String::isNotBlank) ?: "Diğer").equals(category, ignoreCase = true) }
         } ?: radioFiltered
-        val entries = if (alphabeticalSort) categoryFiltered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }) else categoryFiltered
+        val entries = if (alphabeticalSort) {
+            categoryFiltered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        } else categoryFiltered
         displayedEntries = entries
         updateGroupsButtonLabel()
+
+        val rows = mutableListOf<ChannelListRow>()
         val categoryCount = entries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size
-        val summary = TextView(this).apply {
-            text = "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ"
-            textSize = 12f
-            setTextColor(muted)
-            setPadding(dp(6), dp(10), dp(6), dp(8))
-            contentDescription = "Gösterilen kanal sayısı: ${entries.size}, kategori sayısı: ${categoryCount}"
-        }
-        channelList.addView(summary)
+        rows += ChannelListRow(ChannelRowsAdapter.TYPE_SUMMARY, "GÖSTERİLEN: ${entries.size} KANAL  •  ${categoryCount} KATEGORİ")
         if (entries.isEmpty()) {
             if (allEntries.isNotEmpty()) {
-                val empty = TextView(this).apply {
-                    text = when {
-                        selectedCategory != null -> "Seçili kategoride eşleşen kanal bulunamadı."
-                        radioOnly -> "Bu listede radyo adı veya kategorisiyle eşleşen kanal bulunamadı."
-                        favoritesOnly -> "Henüz favori kanal eklenmemiş."
-                        else -> "Aramayla eşleşen kanal bulunamadı."
-                    }
-                    textSize = 14f
-                    setTextColor(muted)
-                    setPadding(dp(8), dp(16), dp(8), dp(16))
+                val emptyText = when {
+                    selectedCategory != null -> "Seçili kategoride eşleşen kanal bulunamadı."
+                    radioOnly -> "Bu listede radyo adı veya kategorisiyle eşleşen kanal bulunamadı."
+                    favoritesOnly -> "Henüz favori kanal eklenmemiş."
+                    else -> "Aramayla eşleşen kanal bulunamadı."
                 }
-                channelList.addView(empty)
+                rows += ChannelListRow(ChannelRowsAdapter.TYPE_EMPTY, emptyText)
             }
+            channelRowsAdapter.submitRows(rows)
             return
         }
 
@@ -1973,104 +1944,196 @@ class MainActivity : Activity() {
         val orderedGroups = if (alphabeticalSort) grouped.toSortedMap(String.CASE_INSENSITIVE_ORDER) else grouped
         orderedGroups.forEach { (groupName, groupEntries) ->
             val isCollapsed = groupName in collapsedGroups
-            val heading = TextView(this).apply {
-                text = "${if (isCollapsed) "▸" else "▾"}  $groupName  •  ${groupEntries.size}"
-                textSize = 17f
-                setTextColor(turquoise)
-                setPadding(dp(4), dp(16), dp(4), dp(8))
-                isClickable = true
-                isFocusable = true
-                contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
-                setOnClickListener {
-                    if (!collapsedGroups.add(groupName)) collapsedGroups.remove(groupName)
-                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                        .putStringSet(KEY_COLLAPSED_GROUPS, collapsedGroups.toSet()).apply()
-                    updateGroupsButtonLabel()
-                    renderEntries(searchInput.text.toString())
-                }
-            }
-            channelList.addView(heading)
+            rows += ChannelListRow(
+                ChannelRowsAdapter.TYPE_GROUP,
+                "${if (isCollapsed) "▸" else "▾"}  $groupName  •  ${groupEntries.size}",
+                groupName = groupName
+            )
             if (isCollapsed) return@forEach
-
             groupEntries.forEachIndexed { index, entry ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(10), dp(if (compactView) 3 else 8), dp(8), dp(if (compactView) 3 else 8))
-                    if (entry == selectedEntry) setBackgroundColor(Color.rgb(20, 75, 91))
-                    isClickable = true
-                    isFocusable = true
-                    contentDescription = "Kanalı seç: ${entry.name}"
-                    tag = entry
-                }
-                val logoSize = ((if (compactView) 34 else 48) * resources.displayMetrics.density).toInt()
-                val logo = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(logoSize, logoSize)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.rgb(22, 48, 68))
-                    val logoUrl = entry.logoUrl?.takeIf {
-                        it.startsWith("https://", ignoreCase = true) ||
-                            it.startsWith("http://", ignoreCase = true)
-                    }
-                    if (logoUrl != null) {
-                        Glide.with(this@MainActivity)
-                            .load(logoUrl)
-                            .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-                            .centerInside()
-                            .into(this)
-                    }
-                }
-                row.addView(logo)
-                val textColumn = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(8), dp(if (compactView) 1 else 5), dp(4), dp(if (compactView) 1 else 5))
-                }
-                val label = TextView(this).apply {
-                    text = "${if (isFavorite(entry)) "★" else "☆"}  ${index + 1}. ${entry.name}"
-                    textSize = if (compactView) 13f else 15f
-                    setTextColor(white)
-                    maxLines = 2
-                }
-                textColumn.addView(label)
-                val secondaryText = entry.tvgId?.takeIf { it.isNotBlank() }
-                    ?: entry.group?.takeIf { it.isNotBlank() }
-                if (!compactView && secondaryText != null) {
-                    val detail = TextView(this).apply {
-                        text = secondaryText
-                        textSize = 11f
-                        setTextColor(muted)
-                        maxLines = 1
-                    }
-                    textColumn.addView(detail)
-                }
-                row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.setOnLongClickListener {
-                    if (favoriteIds.add(M3uEntryIdentity.forEntry(entry))) {
-                        Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
-                    } else {
-                        favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
-                        Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
-                    }
-                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                        .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
-                    AndroidAutoPlaylistStore.notifyFavoritesUpdated(this@MainActivity)
-                    renderEntries(searchInput.text.toString())
-                    true
-                }
-                row.setOnClickListener {
-                    selectedEntry = entry
-                    playEntry(entry)
-                    updateSelectedRowHighlight()
-                }
-                channelList.addView(row)
-                val divider = View(this).apply {
-                    setBackgroundColor(Color.rgb(38, 63, 83))
-                }
-                channelList.addView(divider, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
-                ))
+                rows += ChannelListRow(ChannelRowsAdapter.TYPE_CHANNEL, entry = entry, index = index + 1)
+                rows += ChannelListRow(ChannelRowsAdapter.TYPE_DIVIDER)
             }
+        }
+        channelRowsAdapter.submitRows(rows)
+    }
+
+    private data class ChannelListRow(
+        val type: Int,
+        val title: String = "",
+        val entry: M3uEntry? = null,
+        val index: Int = 0,
+        val groupName: String? = null
+    )
+
+    private inner class ChannelRowsAdapter : RecyclerView.Adapter<ChannelRowsAdapter.RowHolder>() {
+        private val rows = mutableListOf<ChannelListRow>()
+
+        fun submitRows(newRows: List<ChannelListRow>) {
+            rows.clear()
+            rows.addAll(newRows)
+            notifyDataSetChanged()
+        }
+
+        fun positionOf(entry: M3uEntry): Int =
+            rows.indexOfFirst { it.type == TYPE_CHANNEL && it.entry == entry }
+
+        override fun getItemViewType(position: Int): Int = rows[position].type
+
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): RowHolder {
+            return RowHolder(FrameLayout(this@MainActivity))
+        }
+
+        override fun getItemCount(): Int = rows.size
+
+        override fun onBindViewHolder(holder: RowHolder, position: Int) {
+            val item = rows[position]
+            holder.container.removeAllViews()
+            when (item.type) {
+                TYPE_SUMMARY -> {
+                    val summary = TextView(this@MainActivity).apply {
+                        text = item.title
+                        textSize = 12f
+                        setTextColor(muted)
+                        setPadding(dp(6), dp(10), dp(6), dp(8))
+                        contentDescription = "Gösterilen kanal sayısı: ${displayedEntries.size}, kategori sayısı: ${displayedEntries.map { it.group?.takeIf(String::isNotBlank) ?: "Diğer" }.distinct().size}"
+                    }
+                    holder.container.addView(summary)
+                }
+                TYPE_EMPTY -> {
+                    val empty = TextView(this@MainActivity).apply {
+                        text = item.title
+                        textSize = 14f
+                        setTextColor(muted)
+                        setPadding(dp(8), dp(16), dp(8), dp(16))
+                    }
+                    holder.container.addView(empty)
+                }
+                TYPE_GROUP -> {
+                    val heading = TextView(this@MainActivity).apply {
+                        text = item.title
+                        textSize = 17f
+                        setTextColor(turquoise)
+                        setPadding(dp(4), dp(16), dp(4), dp(8))
+                        isClickable = true
+                        isFocusable = true
+                        val groupName = item.groupName.orEmpty()
+                        val isCollapsed = groupName in collapsedGroups
+                        contentDescription = if (isCollapsed) "Kategoriyi genişlet: $groupName" else "Kategoriyi daralt: $groupName"
+                        setOnClickListener {
+                            if (!collapsedGroups.add(groupName)) collapsedGroups.remove(groupName)
+                            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                                .putStringSet(KEY_COLLAPSED_GROUPS, collapsedGroups.toSet()).apply()
+                            updateGroupsButtonLabel()
+                            renderEntries(searchInput.text.toString())
+                        }
+                    }
+                    holder.container.addView(heading)
+                }
+                TYPE_CHANNEL -> {
+                    val entry = item.entry ?: return
+                    val row = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(10), dp(if (compactView) 3 else 8), dp(8), dp(if (compactView) 3 else 8))
+                        if (entry == selectedEntry) setBackgroundColor(Color.rgb(20, 75, 91))
+                        isClickable = true
+                        isFocusable = true
+                        contentDescription = "Kanalı seç: ${entry.name}"
+                    }
+                    val logoSize = ((if (compactView) 34 else 48) * resources.displayMetrics.density).toInt()
+                    val logo = ImageView(this@MainActivity).apply {
+                        layoutParams = LinearLayout.LayoutParams(logoSize, logoSize)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setBackgroundColor(Color.rgb(22, 48, 68))
+                        val logoUrl = entry.logoUrl?.takeIf {
+                            it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+                        }
+                        if (logoUrl != null) {
+                            Glide.with(this@MainActivity)
+                                .load(logoUrl)
+                                .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                                .centerInside()
+                                .into(this)
+                        }
+                    }
+                    row.addView(logo)
+                    val textColumn = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(8), dp(if (compactView) 1 else 5), dp(4), dp(if (compactView) 1 else 5))
+                    }
+                    val label = TextView(this@MainActivity).apply {
+                        text = "${if (isFavorite(entry)) "★" else "☆"}  ${item.index}. ${entry.name}"
+                        textSize = if (compactView) 13f else 15f
+                        setTextColor(white)
+                        maxLines = 2
+                    }
+                    textColumn.addView(label)
+                    val secondaryText = entry.tvgId?.takeIf { it.isNotBlank() } ?: entry.group?.takeIf { it.isNotBlank() }
+                    if (!compactView && secondaryText != null) {
+                        val detail = TextView(this@MainActivity).apply {
+                            text = secondaryText
+                            textSize = 11f
+                            setTextColor(muted)
+                            maxLines = 1
+                        }
+                        textColumn.addView(detail)
+                    }
+                    row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    row.setOnLongClickListener {
+                        if (favoriteIds.add(M3uEntryIdentity.forEntry(entry))) {
+                            Toast.makeText(this@MainActivity, "Favorilere eklendi", Toast.LENGTH_SHORT).show()
+                        } else {
+                            favoriteIds.remove(M3uEntryIdentity.forEntry(entry))
+                            Toast.makeText(this@MainActivity, "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
+                        }
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet()).apply()
+                        AndroidAutoPlaylistStore.notifyFavoritesUpdated(this@MainActivity)
+                        renderEntries(searchInput.text.toString())
+                        true
+                    }
+                    row.setOnClickListener {
+                        selectedEntry = entry
+                        playEntry(entry)
+                        updateSelectedRowHighlight()
+                    }
+                    holder.container.addView(row)
+                }
+                TYPE_DIVIDER -> {
+                    val divider = View(this@MainActivity).apply {
+                        setBackgroundColor(Color.rgb(38, 63, 83))
+                    }
+                    holder.container.addView(divider, FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, dp(1)
+                    ))
+                }
+            }
+        }
+
+        override fun onViewRecycled(holder: RowHolder) {
+            for (index in 0 until holder.container.childCount) {
+                val child = holder.container.getChildAt(index)
+                if (child is LinearLayout) {
+                    for (childIndex in 0 until child.childCount) {
+                        val nested = child.getChildAt(childIndex)
+                        if (nested is ImageView) Glide.with(this@MainActivity).clear(nested)
+                    }
+                }
+            }
+            holder.container.removeAllViews()
+            super.onViewRecycled(holder)
+        }
+
+        inner class RowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
+
+        companion object {
+            const val TYPE_SUMMARY = 0
+            const val TYPE_EMPTY = 1
+            const val TYPE_GROUP = 2
+            const val TYPE_CHANNEL = 3
+            const val TYPE_DIVIDER = 4
         }
     }
 
