@@ -3,6 +3,7 @@ package com.polat.albatros40.media
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class M3uParserTest {
     @Test
@@ -284,6 +285,28 @@ class M3uParserTest {
             listOf("file:///storage/emulated/0/live.ts"),
             M3uParser.parse(playlist).map { it.url }
         )
+    }
+
+    @Test
+    fun parsesUppercaseMetadataKeysUnderTurkishDefaultLocale() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val playlist = """
+                #EXTM3U
+                #EXTINF:-1 TVG-ID="NEWS.TR" TVG-NAME="News" GROUP-TITLE="News",Channel
+                https://example.test/news
+            """.trimIndent()
+
+            val entry = M3uParser.parse(playlist).single()
+
+            assertEquals("NEWS.TR", entry.tvgId)
+            assertEquals("News", entry.name)
+            assertEquals("News", entry.group)
+            assertEquals("NEWS.TR", entry.attributes["tvg-id"])
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 
     @Test
