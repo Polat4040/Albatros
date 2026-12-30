@@ -58,6 +58,8 @@ class MainActivity : Activity() {
     private lateinit var channelRowsAdapter: ChannelRowsAdapter
     private lateinit var searchInput: EditText
     private lateinit var playerView: PlayerView
+    private lateinit var videoScaleControls: View
+    private var videoResizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var playerListener: Player.Listener? = null
@@ -148,6 +150,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         youtubeMolaPlayerEnabled = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getBoolean(KEY_YOUTUBE_MOLA_PLAYER_ENABLED, true)
+        videoResizeMode = normalizeVideoResizeMode(
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).getInt(KEY_VIDEO_RESIZE_MODE, AspectRatioFrameLayout.RESIZE_MODE_FIT)
+        )
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -471,11 +476,32 @@ class MainActivity : Activity() {
 
         playerView = PlayerView(this).apply {
             useController = true
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            resizeMode = videoResizeMode
             setBackgroundColor(Color.BLACK)
             setShutterBackgroundColor(Color.BLACK)
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             visibility = View.GONE
+        }
+
+        videoScaleControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.rgb(10, 31, 55))
+            visibility = View.GONE
+        }
+        fun scaleButton(label: String, mode: Int): Button = Button(this).apply {
+            text = label
+            textSize = 11f
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener { setVideoResizeMode(mode, label) }
+        }
+        (videoScaleControls as LinearLayout).apply {
+            addView(scaleButton("SIĞDIR", AspectRatioFrameLayout.RESIZE_MODE_FIT),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(scaleButton("YAKINLAŞTIR", AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(scaleButton("DOLDUR", AspectRatioFrameLayout.RESIZE_MODE_FILL),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
 
         channelRowsAdapter = ChannelRowsAdapter()
@@ -722,6 +748,9 @@ class MainActivity : Activity() {
         root.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (200 * resources.displayMetrics.density).toInt()
+        ))
+        root.addView(videoScaleControls, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         root.addView(channelList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -1444,8 +1473,25 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun normalizeVideoResizeMode(mode: Int): Int = when (mode) {
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+        else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    }
+
+    private fun setVideoResizeMode(mode: Int, label: String) {
+        videoResizeMode = normalizeVideoResizeMode(mode)
+        if (::playerView.isInitialized) playerView.resizeMode = videoResizeMode
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+            .putInt(KEY_VIDEO_RESIZE_MODE, videoResizeMode).apply()
+        if (::status.isInitialized) status.text = "TV görüntüsü: $label"
+    }
+
     private fun playEntry(entry: M3uEntry) {
-        if (::playerView.isInitialized) playerView.visibility = View.VISIBLE
+        if (::playerView.isInitialized) {
+            playerView.visibility = View.VISIBLE
+            videoScaleControls.visibility = View.VISIBLE
+        }
         val player = mediaController
         if (player == null) {
             pendingEntry = entry
@@ -2610,6 +2656,7 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
+        private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
         const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
