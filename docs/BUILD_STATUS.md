@@ -1,6 +1,20 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+- Workflow run: #453
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52723053277
+- Source commit: 8f94d292fc90b81f653cf312c577b5d6444825df
+- Result: SUCCESS — unit tests, debug APK build, APK structure/checksum verification, and artifact upload all completed.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18228732102
+- Artifact archive size: 6,681,646 bytes
+- Artifact SHA-256: `dd4d2495cde3a98b25d8142c828a076a3ed2e6241df958208c04559986303496`
+- Artifact expires: 2027-01-29
+- Download: https://api.github.com/repos/Polat4040/Albatros/actions/artifacts/18228732102/zip
+- Changes: guarded driving-speech audio-focus release against delayed callbacks from older `QUEUE_FLUSH` utterances by tracking unique active utterance IDs.
+- Verification boundary: CI verifies unit tests, compilation, APK structure/checksum, and artifact upload. Turkish voice availability, audio-focus interaction, and foreground/background behavior still require physical-device testing.
+
+## Latest verified build — 2026-12-30
 - Workflow run: #451
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52722554032
 - Source commit: 31975ee9c72af5242bfb2a09275c728fb81c85ee
