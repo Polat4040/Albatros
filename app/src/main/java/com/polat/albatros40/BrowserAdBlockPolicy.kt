@@ -12,7 +12,6 @@ internal object BrowserAdBlockPolicy {
         "google-analytics.com",
         "googletagmanager.com",
         "connect.facebook.net",
-        "facebook.com/tr",
         "scorecardresearch.com",
         "hotjar.com",
         "segment.io",
