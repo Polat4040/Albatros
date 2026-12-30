@@ -89,12 +89,14 @@ class AutomaticRetryPolicyTest {
         assertEquals(2_000L, policy.nextDelay("https://example.test/live", true, false))
     }
     @Test
-    fun rejectsNegativeRetryDelaysAtConstruction() {
-        try {
-            AutomaticRetryPolicy(longArrayOf(2_000L, -1L))
-            throw AssertionError("Expected negative retry delay to be rejected")
-        } catch (_: IllegalArgumentException) {
-            // Expected: invalid schedules must not silently become immediate retries.
+    fun rejectsNonPositiveRetryDelaysAtConstruction() {
+        listOf(-1L, 0L).forEach { invalidDelay ->
+            try {
+                AutomaticRetryPolicy(longArrayOf(2_000L, invalidDelay))
+                throw AssertionError("Expected non-positive retry delay to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Expected: invalid schedules must not silently become immediate retries.
+            }
         }
     }
 

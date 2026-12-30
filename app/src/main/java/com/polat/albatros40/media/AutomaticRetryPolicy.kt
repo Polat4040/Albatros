@@ -9,7 +9,7 @@ internal class AutomaticRetryPolicy(
     delaysMs: LongArray
 ) {
     private val retryDelaysMs = delaysMs.copyOf().also { delays ->
-        require(delays.all { it >= 0L }) { "Retry delays must not be negative." }
+        require(delays.all { it > 0L }) { "Retry delays must be positive." }
     }
 
     var attempts: Int = 0
