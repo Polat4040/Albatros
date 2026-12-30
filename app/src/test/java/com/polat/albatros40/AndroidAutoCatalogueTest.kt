@@ -32,6 +32,17 @@ class AndroidAutoCatalogueTest {
     }
 
     @Test
+    fun removedGroupsAreRejectedAsStaleBrowserItems() {
+        val entries = listOf(
+            entry("One", "https://example.com/1", "News"),
+            entry("Two", "https://example.com/2", "Sports")
+        )
+
+        assertEquals(true, AndroidAutoCatalogue.isKnownGroup(entries, "News"))
+        assertEquals(false, AndroidAutoCatalogue.isKnownGroup(entries, "Removed"))
+    }
+
+    @Test
     fun favoritesFolderContainsOnlyEntriesWithSavedStableIds() {
         val first = entry("One", "https://example.com/shared", "News")
         val second = entry("Two", "https://example.com/shared", "News")

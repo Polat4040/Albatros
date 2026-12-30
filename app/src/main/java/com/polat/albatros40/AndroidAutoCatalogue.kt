@@ -17,6 +17,9 @@ internal object AndroidAutoCatalogue {
     fun groupNames(entries: List<M3uEntry>): List<String> =
         entries.map(::groupName).distinct()
 
+    fun isKnownGroup(entries: List<M3uEntry>, group: String): Boolean =
+        group in groupNames(entries)
+
     /** Include old groups so browsers also invalidate folders removed by a playlist refresh. */
     fun groupsToNotify(previous: Collection<String>, current: Collection<String>): List<String> =
         (previous + current).distinct()

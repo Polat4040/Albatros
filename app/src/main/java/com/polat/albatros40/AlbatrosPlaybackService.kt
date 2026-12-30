@@ -85,6 +85,12 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val entries = AndroidAutoMediaId.distinctEntries(AndroidAutoPlaylistStore.load(this@AlbatrosPlaybackService))
+            if (parentId.startsWith(GROUP_PREFIX)) {
+                val group = decodeGroupId(parentId)
+                if (group == null || !AndroidAutoCatalogue.isKnownGroup(entries, group)) {
+                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                }
+            }
             val children = when (parentId) {
                 ROOT_ID -> {
                     val groups = AndroidAutoCatalogue.groupNames(entries)
@@ -194,7 +200,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
                 mediaId == RADIO_ID -> folderItem(RADIO_ID, "Radyo")
                 mediaId.startsWith(GROUP_PREFIX) -> {
                     val group = decodeGroupId(mediaId)
-                    if (group == null || group !in AndroidAutoCatalogue.groupNames(entries)) {
+                    if (group == null || !AndroidAutoCatalogue.isKnownGroup(entries, group)) {
                         null
                     } else {
                         folderItem(mediaId, group)
