@@ -238,6 +238,7 @@ class MapActivity : Activity() {
                 val connection = (URL("https://nominatim.openstreetmap.org/search?q=$encoded&format=jsonv2&limit=5").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000
                     readTimeout = 10_000
+                    instanceFollowRedirects = false
                     setRequestProperty("User-Agent", "Albatros40/1.0 (Android map search)")
                     setRequestProperty("Accept-Language", "tr")
                 }
