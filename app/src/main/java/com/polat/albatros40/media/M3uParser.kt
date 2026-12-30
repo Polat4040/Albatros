@@ -76,7 +76,7 @@ object M3uParser {
         } catch (_: Exception) {
             return false
         }
-        return when (uri.scheme?.lowercase()) {
+        return when (uri.scheme?.lowercase(Locale.ROOT)) {
             "http", "https", "rtsp", "rtmp", "udp", "rtp" ->
                 !uri.host.isNullOrBlank() && (uri.port == -1 || uri.port in 1..65535)
             "file" -> uri.port == -1 && !uri.path.isNullOrBlank()
