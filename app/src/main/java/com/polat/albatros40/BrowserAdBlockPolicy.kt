@@ -17,7 +17,19 @@ internal object BrowserAdBlockPolicy {
         "segment.io",
         "api.segment.io",
         "ads-twitter.com",
-        "analytics.twitter.com"
+        "analytics.twitter.com",
+        "adnxs.com",
+        "adsrvr.org",
+        "taboola.com",
+        "outbrain.com",
+        "quantserve.com",
+        "clarity.ms",
+        "bat.bing.com",
+        "amazon-adsystem.com",
+        "criteo.com",
+        "rubiconproject.com",
+        "pubmatic.com",
+        "openx.net"
     )
 
     fun shouldBlockHost(rawHost: String?): Boolean {
