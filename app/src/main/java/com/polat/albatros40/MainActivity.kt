@@ -2178,14 +2178,25 @@ class MainActivity : Activity() {
         val content = buildString {
             appendLine("#EXTM3U")
             entries.forEach { entry ->
-                appendLine("#EXTINF:-1,${entry.name}")
+                val attributes = entry.attributes.toMutableMap()
+                if (!entry.group.isNullOrBlank()) attributes["group-title"] = entry.group
+                val serializedAttributes = attributes.entries.joinToString(" ") { (key, value) ->
+                    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+                        .replace("\r", " ").replace("\n", " ")
+                    "$key=\"$escaped\""
+                }
+                val duration = entry.durationSeconds?.toString() ?: "-1"
+                val title = entry.name.replace("\r", " ").replace("\n", " ")
+                append("#EXTINF:$duration")
+                if (serializedAttributes.isNotBlank()) append(" $serializedAttributes")
+                appendLine(",$title")
                 appendLine(entry.url)
             }
         }
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Albatros40 TV / Radyo M3U", content))
         val mode = if (radioOnly) "radyo" else "TV / filtrelenmiş"
-        Toast.makeText(this, "${entries.size} $mode kanalı M3U olarak panoya kopyalandı.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "${entries.size} $mode kanalı, grup ve kanal bilgileri korunarak M3U olarak panoya kopyalandı.", Toast.LENGTH_LONG).show()
     }
 
     private fun showSelectedChannelInfo() {
