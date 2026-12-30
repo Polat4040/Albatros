@@ -1471,13 +1471,14 @@ class MainActivity : Activity() {
             val migration = FavoriteChannelIdentity.migrateLegacyUrlsKeepingUnmatched(
                 entries, favoriteIds, legacyFavoriteUrls
             )
+            val previousFavoriteIds = favoriteIds.toSet()
             favoriteIds.addAll(migration.favoriteIds)
             preferences.edit().apply {
                 putStringSet(KEY_FAVORITE_IDS, favoriteIds.toSet())
                 if (migration.remainingLegacyUrls.isEmpty()) remove(KEY_LEGACY_FAVORITES)
                 else putStringSet(KEY_LEGACY_FAVORITES, migration.remainingLegacyUrls)
             }.apply()
-            if (migration.favoriteIds != favoriteIds || migration.remainingLegacyUrls != legacyFavoriteUrls) {
+            if (favoriteIds != previousFavoriteIds || migration.remainingLegacyUrls != legacyFavoriteUrls) {
                 AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
             }
         }
