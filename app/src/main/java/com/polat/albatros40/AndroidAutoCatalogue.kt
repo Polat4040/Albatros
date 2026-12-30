@@ -1,6 +1,8 @@
 package com.polat.albatros40
 
 import com.polat.albatros40.media.M3uEntry
+import java.text.Normalizer
+import java.util.Locale
 
 internal data class RecentChannel(
     val url: String,
@@ -53,27 +55,34 @@ internal object AndroidAutoCatalogue {
         return selected.values.toList()
     }
 
-    /** Searches channel metadata for Android Auto's media-library search surface. */
+    /** Turkish-aware, diacritic-insensitive search for Android Auto's media-library surface. */
     fun searchEntries(entries: List<M3uEntry>, query: String): List<M3uEntry> {
-        val normalized = query.trim()
+        val normalized = normalizeSearchText(query)
         if (normalized.isEmpty()) return emptyList()
         return entries.mapNotNull { entry ->
-            val group = groupName(entry)
+            val name = normalizeSearchText(entry.name)
+            val group = normalizeSearchText(groupName(entry))
+            val tvgId = normalizeSearchText(entry.tvgId.orEmpty())
             val rank = when {
-                entry.name.equals(normalized, ignoreCase = true) -> 0
-                entry.tvgId?.equals(normalized, ignoreCase = true) == true -> 1
-                group.equals(normalized, ignoreCase = true) -> 2
-                entry.name.startsWith(normalized, ignoreCase = true) -> 3
-                entry.name.contains(normalized, ignoreCase = true) -> 4
-                group.startsWith(normalized, ignoreCase = true) -> 5
-                group.contains(normalized, ignoreCase = true) -> 6
-                entry.tvgId?.startsWith(normalized, ignoreCase = true) == true -> 7
-                entry.tvgId?.contains(normalized, ignoreCase = true) == true -> 8
+                name == normalized -> 0
+                tvgId == normalized -> 1
+                group == normalized -> 2
+                name.startsWith(normalized) -> 3
+                name.contains(normalized) -> 4
+                group.startsWith(normalized) -> 5
+                group.contains(normalized) -> 6
+                tvgId.startsWith(normalized) -> 7
+                tvgId.contains(normalized) -> 8
                 else -> return@mapNotNull null
             }
             rank to entry
         }.sortedBy { it.first }.map { it.second }
     }
+
+    private fun normalizeSearchText(value: String): String =
+        Normalizer.normalize(value.trim().lowercase(Locale("tr", "TR")), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace('ı', 'i')
 
     /** Applies MediaLibrary pagination without overflowing or converting an invalid offset to Int. */
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
