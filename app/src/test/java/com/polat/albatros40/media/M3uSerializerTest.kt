@@ -29,6 +29,24 @@ class M3uSerializerTest {
     }
 
     @Test
+    fun replacesCaseVariantGroupTitleAttributeWithCurrentGroup() {
+        val entry = M3uEntry(
+            name = "Channel",
+            url = "https://example.test/live",
+            durationSeconds = null,
+            group = "Current group",
+            tvgId = null,
+            logoUrl = null,
+            attributes = linkedMapOf("GROUP-TITLE" to "Stale group", "group-Title" to "Other stale group")
+        )
+
+        assertEquals(
+            "#EXTM3U\\n#EXTINF:-1 group-title=\\"Current group\\",Channel\\nhttps://example.test/live\\n",
+            M3uSerializer.serialize(listOf(entry))
+        )
+    }
+
+    @Test
     fun usesUnknownDurationAndSanitizesMultilineTitlesAndAttributes() {
         val entry = M3uEntry(
             name = "Radyo\r\nCanlı",
