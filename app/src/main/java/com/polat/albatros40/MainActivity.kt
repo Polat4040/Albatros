@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.ComponentName
@@ -470,6 +471,38 @@ class MainActivity : Activity() {
             setOnClickListener { showRecentChannels() }
         }
         controls.addView(recentButton)
+        val destinationInput = EditText(this).apply {
+            hint = "Varış noktası veya adres gir"
+            setHintTextColor(muted)
+            setTextColor(white)
+            textSize = 15f
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        val openRouteButton = Button(this).apply {
+            text = "ROTAYI HARİTADA AÇ"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(20, 116, 128))
+            setOnClickListener {
+                val routeUrl = NavigationDestination.mapsDirectionsUrl(destinationInput.text.toString())
+                if (routeUrl == null) {
+                    status.text = "Geçerli bir varış noktası gir (en fazla 200 karakter)."
+                    Toast.makeText(this@MainActivity, "Varış noktası boş veya geçersiz.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(routeUrl)))
+                    status.text = "Rota harita uygulamasında açılıyor."
+                } catch (_: ActivityNotFoundException) {
+                    status.text = "Bu cihazda rotayı açabilecek bir harita veya tarayıcı bulunamadı."
+                    Toast.makeText(this@MainActivity, "Harita uygulaması bulunamadı.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        controls.addView(destinationInput)
+        controls.addView(openRouteButton)
         val exportFavoritesButton = Button(this).apply {
             text = "FAVORİLERİ DIŞA AKTAR"
             setTextColor(white)
