@@ -272,6 +272,17 @@ class AndroidAutoCatalogueTest {
         )
     }
 
+    @Test
+    fun searchMatchesTurkishCharactersWithoutDiacriticsOrCaseSensitivity() {
+        val istanbul = entry("İstanbul Haber", "https://example.com/istanbul", "Haber")
+        val cagri = entry("Çağrı TV", "https://example.com/cagri", "Televizyon")
+        val muzik = entry("Müzik Dünyası", "https://example.com/music", "Radyo")
+
+        assertEquals(listOf(istanbul), AndroidAutoCatalogue.searchEntries(listOf(istanbul), "ISTANBUL"))
+        assertEquals(listOf(cagri), AndroidAutoCatalogue.searchEntries(listOf(cagri), "cagri"))
+        assertEquals(listOf(muzik), AndroidAutoCatalogue.searchEntries(listOf(muzik), "MUZIK"))
+    }
+
     private fun entry(name: String, url: String, group: String?) = M3uEntry(
         name = name,
         url = url,
