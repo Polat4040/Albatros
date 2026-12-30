@@ -18,6 +18,10 @@ class VoiceCommandPolicyTest {
         assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava nasıl?")?.action)
         assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Bugün hava nasıl")?.action)
         assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava kaç derece")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Sıcaklık kaç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Dışarıda hava nasıl")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Yağmur yağacak mı")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava bugün nasıl")?.action)
     }
 
     @Test fun recognizesFirstTvAndRadio() {
