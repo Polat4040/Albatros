@@ -1986,6 +1986,9 @@ class MainActivity : Activity() {
         fun submitRows(newRows: List<ChannelListRow>) {
             rows.clear()
             rows.addAll(newRows)
+            // A full list rebind reflects selectedEntry; keep the incremental
+            // selection baseline in sync for the next channel change.
+            highlightedEntry = selectedEntry
             notifyDataSetChanged()
         }
 
