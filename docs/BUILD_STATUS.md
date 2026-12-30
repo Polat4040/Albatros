@@ -1,6 +1,20 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+- Workflow run: #451
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52722554032
+- Source commit: 31975ee9c72af5242bfb2a09275c728fb81c85ee
+- Result: SUCCESS — unit tests, debug APK build, APK structure/checksum verification, and artifact upload all completed.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18228639410
+- Artifact archive size: 6,681,357 bytes
+- Artifact SHA-256: `f8501e2de7746c3b10c0b2b20753b4115da4f9174631cc7cf2dd5ee7ca2901bf`
+- Artifact expires: 2027-01-29
+- Download: https://api.github.com/repos/Polat4040/Albatros/actions/artifacts/18228639410/zip
+- Changes: strengthened navigation destination tests for the 200-character boundary and query/fragment delimiter encoding; the full navigation test suite passed.
+- Verification boundary: CI verifies unit tests, compilation, APK structure/checksum, and artifact upload. Google Maps launch and route handling still require physical-device testing.
+
+## Latest verified build — 2026-12-30
 - Workflow run: #446
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52721288138
 - Source commit: 6c38bf7688d253a5a26075c9a940e50d6887b511
