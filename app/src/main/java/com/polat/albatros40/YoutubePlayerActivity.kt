@@ -142,6 +142,24 @@ class YoutubePlayerActivity : Activity() {
         controls.addView(play, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(speedButton, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(repeatButton, LinearLayout.LayoutParams(0, -2, 1f))
+        val seekControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val seekBack = Button(this).apply {
+            text = "−10 SN"
+            setOnClickListener {
+                web.evaluateJavascript("if(window.player){player.seekTo(Math.max(0,player.getCurrentTime()-10),true);}", null)
+            }
+        }
+        val seekForward = Button(this).apply {
+            text = "+10 SN"
+            setOnClickListener {
+                web.evaluateJavascript("if(window.player){var d=player.getDuration();player.seekTo(Math.min(d,player.getCurrentTime()+10),true);}", null)
+            }
+        }
+        seekControls.addView(seekBack, LinearLayout.LayoutParams(0, -2, 1f))
+        seekControls.addView(seekForward, LinearLayout.LayoutParams(0, -2, 1f))
         val extras = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -170,6 +188,7 @@ class YoutubePlayerActivity : Activity() {
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(controls)
+        root.addView(seekControls)
         root.addView(extras)
         setContentView(root)
         openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: "https://www.youtube.com")
