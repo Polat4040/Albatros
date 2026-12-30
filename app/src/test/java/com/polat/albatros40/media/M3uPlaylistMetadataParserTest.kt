@@ -35,7 +35,7 @@ class M3uPlaylistMetadataParserTest {
     @Test
     fun ignoresUnsafeAndMalformedEpgUrls() {
         val metadata = M3uPlaylistMetadataParser.parse(
-            """#EXTM3U url-tvg="javascript:alert(1),https://,https://good.example.test/epg.xml:65536""""
+            """#EXTM3U url-tvg="javascript:alert(1),https://,https://good.example.test:65536/epg.xml""""
         )
 
         assertTrue(metadata.epgUrls.isEmpty())
