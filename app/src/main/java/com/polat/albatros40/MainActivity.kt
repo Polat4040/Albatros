@@ -1761,7 +1761,9 @@ class MainActivity : Activity() {
                     .setPositiveButton("TEMİZLE") { _, _ ->
                         favoriteIds.clear()
                         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                            .putStringSet(KEY_FAVORITE_IDS, emptySet()).apply()
+                            .putStringSet(KEY_FAVORITE_IDS, emptySet())
+                            .remove(KEY_LEGACY_FAVORITES)
+                            .apply()
                         AndroidAutoPlaylistStore.notifyFavoritesUpdated(this)
                         renderEntries(searchInput.text.toString())
                         Toast.makeText(this, "Favoriler temizlendi.", Toast.LENGTH_SHORT).show()
