@@ -13,6 +13,13 @@ class VoiceCommandPolicyTest {
         assertEquals(VoiceCommandPolicy.Action.PREVIOUS, VoiceCommandPolicy.parse("Önceki kanal")?.action)
     }
 
+    @Test fun recognizesWebAndNavigationCommands() {
+        assertEquals(VoiceCommandPolicy.Action.OPEN_WEB, VoiceCommandPolicy.parse("İnternet aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_WEB, VoiceCommandPolicy.parse("Tarayıcıyı aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_NAVIGATION, VoiceCommandPolicy.parse("Navigasyonu aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_NAVIGATION, VoiceCommandPolicy.parse("Haritayı aç")?.action)
+    }
+
     @Test fun recognizesGpsWeatherQuestions() {
         assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava durumu")?.action)
         assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava nasıl?")?.action)
