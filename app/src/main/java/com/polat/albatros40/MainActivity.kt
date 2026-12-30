@@ -960,20 +960,6 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleSteeringAssistantIntent(intent)
-    }
-
-    private fun handleSteeringAssistantIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_STEERING_VOICE_ASSISTANT, false) != true) return
-        intent.removeExtra(EXTRA_STEERING_VOICE_ASSISTANT)
-        mainHandler.post {
-            if (!isFinishing && !isDestroyed) confirmParkedAndStartVoiceCommand()
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         if (!speedLimitEnabled) return
@@ -997,6 +983,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleSteeringAssistantIntent(intent)
         handleIncomingIntent(intent)
     }
 
@@ -3293,6 +3280,14 @@ class MainActivity : Activity() {
     }
 
     private class ChannelRowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
+
+    private fun handleSteeringAssistantIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_STEERING_VOICE_ASSISTANT, false) != true) return
+        intent.removeExtra(EXTRA_STEERING_VOICE_ASSISTANT)
+        mainHandler.post {
+            if (!isFinishing && !isDestroyed) confirmParkedAndStartVoiceCommand()
+        }
+    }
 
     companion object {
         private const val REQUEST_PLAYLIST = 4102
