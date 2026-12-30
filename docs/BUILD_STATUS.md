@@ -308,3 +308,15 @@ The supplied archives contain compiled APKs and assets, not an original Gradle/K
 - No location permission is requested by this handoff and no background location tracking is added; route calculation is delegated to the map app/browser after the user taps the action.
 - Added unit tests for blank input, trimming/encoding, Unicode, control characters, and length limits.
 - CI verification is pending.
+
+## Build #449 — navigation handoff verified
+- Workflow: https://github.com/Polat4040/Albatros/actions/runs/52722155956
+- Source commit: 0c7f0745912bb919fba456d51c586b9d446a2e0a
+- Result: SUCCESS — unit tests, debug APK build, APK structure/checksum verification, and artifact upload all completed.
+- Artifact ID: 18229231753
+- Artifact name: Albatros40-debug-apk
+- Artifact size: 6,681,353 bytes
+- Artifact digest: sha256:321fe13b0197c796ac4297fae638cf4973414d27990a99808229958d3a56fbf8
+- Artifact expires: 2027-01-29
+- Navigation handoff: destination validation and Google Maps driving-directions URL generation; no background location collection.
+- Device-level testing of launching an installed maps app remains outstanding.
