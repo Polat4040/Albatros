@@ -1,6 +1,21 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+- Workflow run: #431
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52719963612
+- Source commit: 82cb3688e5e9ef15d610d92b368ac5b371787da2
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18227123226
+- Artifact archive size: 6,674,004 bytes
+- Artifact SHA-256: `8924584c1be62b372bf236175a35d92904d79771d64aa7cbfc0a0a75a51614cd`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52719963612
+- Changes: radio classification now recognizes explicit M3U metadata flags, type fields, and descriptive genre/category fields; regression tests cover positive and false-positive cases. The shared classifier feeds the phone radio filter and Android Auto radio catalogue.
+
+
+## Latest verified build — 2026-12-30
 - Workflow run: #422
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52717193233
 - Commit: 5107088de4cd32a56a2724f8fb82ce295d763824 (build-status documentation update)
