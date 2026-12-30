@@ -23,7 +23,7 @@ internal object VoiceCommandPolicy {
         if (normalized.isEmpty()) return null
         fun exact(vararg values: String) = normalized in values
 
-        if (exact("anasayfaya don", "ana sayfaya don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
+        if (exact("anasayfaya don", "anasayfa don", "ana sayfaya don", "ana sayfa don", "ana ekrana don", "ana sayfa")) return Command(Action.HOME)
         if (exact("oynat", "baslat", "devam et", "cal")) return Command(Action.PLAY)
         if (exact("duraklat", "beklet", "pause")) return Command(Action.PAUSE)
         if (exact("durdur", "oynatmayi durdur", "kapat")) return Command(Action.STOP)
