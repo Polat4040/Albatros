@@ -105,10 +105,13 @@ class MainActivity : Activity() {
     private lateinit var speedLimitButton: Button
     private lateinit var speedLimitSettingsButton: Button
     private lateinit var voiceAssistantButton: Button
-    private lateinit var steeringWheelButton: Button
+    private lateinit var voiceCommandButton: Button
+    private lateinit var steeringWheelButton
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
     private var speechRecognizer: SpeechRecognizer? = null
+    private var voicePromptTts: android.speech.tts.TextToSpeech? = null
+    private var voicePromptTtsReady = false
     private var weatherSpeechController: DrivingSpeechController? = null
     private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
@@ -260,7 +263,7 @@ class MainActivity : Activity() {
             }
         }
 
-        val voiceCommandButton = Button(this).apply {
+        voiceCommandButton = Button(this).apply {
             text = "🎙 TÜRKÇE SESLİ KOMUT"
             setTextColor(white)
             setBackgroundColor(Color.rgb(28, 91, 83))
@@ -1347,6 +1350,9 @@ class MainActivity : Activity() {
         speechRecognizer?.cancel()
         speechRecognizer?.destroy()
         speechRecognizer = null
+        voicePromptTts?.stop()
+        voicePromptTts?.shutdown()
+        voicePromptTts = null
         if (::playerView.isInitialized) playerView.player = null
         audioVisualizer?.setPlaying(false)
         audioVisualizer = null
@@ -2522,6 +2528,7 @@ class MainActivity : Activity() {
             val recognizer = speechRecognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { created ->
                 created.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {
+                        voiceCommandButton.text = "🎙 DİNLİYORUM…"
                         status.text = "Dinliyorum… Türkçe komutunu söyle."
                     }
                     override fun onBeginningOfSpeech() {
@@ -2533,6 +2540,7 @@ class MainActivity : Activity() {
                         status.text = "Komut işleniyor…"
                     }
                     override fun onError(error: Int) {
+                        voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         status.text = when (error) {
                             SpeechRecognizer.ERROR_AUDIO -> "Mikrofon sesi alınamadı. Tekrar dene."
                             SpeechRecognizer.ERROR_CLIENT -> "Ses tanıma durdu. Tekrar deneyebilirsin."
@@ -2548,6 +2556,7 @@ class MainActivity : Activity() {
                         val spoken = results
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()
+                        voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         if (spoken.isNullOrBlank()) {
                             status.text = "Sesli komut algılanamadı. Tekrar dene."
                         } else {
@@ -2566,10 +2575,51 @@ class MainActivity : Activity() {
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             }
-            status.text = "Sesli asistan hazırlanıyor…"
-            recognizer.startListening(intent)
+            announceListeningAndStart(recognizer, intent)
         } catch (error: Exception) {
             status.text = "Sesli asistan başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+        }
+    }
+
+    private fun announceListeningAndStart(
+        recognizer: SpeechRecognizer,
+        intent: Intent
+    ) {
+        voiceCommandButton.text = "🎙 DİNLİYORUM…"
+        status.text = "Dinliyorum…"
+        fun beginRecognition() {
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    runCatching { recognizer.startListening(intent) }.onFailure {
+                        voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
+                        status.text = "Sesli asistan başlatılamadı: ${it.localizedMessage ?: "bilinmeyen hata"}"
+                    }
+                }
+            }, 900L)
+        }
+
+        val existing = voicePromptTts
+        if (existing != null && voicePromptTtsReady) {
+            existing.speak("Dinliyorum", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "albatros-listening")
+            beginRecognition()
+            return
+        }
+        if (existing == null) {
+            voicePromptTts = android.speech.tts.TextToSpeech(this) { result ->
+                val tts = voicePromptTts
+                voicePromptTtsReady = result == android.speech.tts.TextToSpeech.SUCCESS && tts != null
+                if (voicePromptTtsReady) {
+                    val language = tts!!.setLanguage(java.util.Locale("tr", "TR"))
+                    voicePromptTtsReady = language != android.speech.tts.TextToSpeech.LANG_MISSING_DATA &&
+                        language != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
+                    if (voicePromptTtsReady) {
+                        tts.speak("Dinliyorum", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "albatros-listening")
+                    }
+                }
+                beginRecognition()
+            }
+        } else {
+            beginRecognition()
         }
     }
 
@@ -2607,11 +2657,14 @@ class MainActivity : Activity() {
             VoiceCommandPolicy.Action.OPEN_RADIO_NAMED -> openNamedEntry(command.query, true)
             VoiceCommandPolicy.Action.WEATHER -> requestCurrentLocationWeather()
             VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM -> {
-                val search = command.query.ifBlank { "film" }
+                val search = command.query.trim()
                 startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
-                    putExtra(YoutubePlayerActivity.EXTRA_VIDEO_URL, search)
+                    putExtra(
+                        YoutubePlayerActivity.EXTRA_VIDEO_URL,
+                        if (search.isBlank()) "https://www.youtube.com" else search
+                    )
                 })
-                status.text = "YouTube'da film aranıyor: $search"
+                status.text = if (search.isBlank()) "YouTube açılıyor." else "YouTube'da aranıyor: $search"
             }
             VoiceCommandPolicy.Action.OPEN_WEB -> {
                 startActivity(Intent(this, WebBrowserActivity::class.java))
@@ -2776,9 +2829,15 @@ class MainActivity : Activity() {
             loadPlaylist(Uri.parse(savedUri))
             return
         }
-        val savedUrl = preferences.getString(KEY_LAST_PLAYLIST_URL, null) ?: return
-        status.text = "Son internet listesi yükleniyor…"
-        downloadPlaylist(savedUrl)
+        val savedUrl = preferences.getString(KEY_LAST_PLAYLIST_URL, null)
+        if (savedUrl != null) {
+            status.text = "Son internet listesi yükleniyor…"
+            downloadPlaylist(savedUrl)
+        } else {
+            // First launch: populate the TV and radio catalogue automatically.
+            status.text = "Türkiye TV ve radyo listesi ilk kez yükleniyor…"
+            downloadPlaylist(DEFAULT_TURKEY_TV_URL)
+        }
     }
 
     private fun loadPlaylist(uri: Uri, rememberForRefresh: Boolean? = null) {
