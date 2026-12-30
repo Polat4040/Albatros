@@ -63,6 +63,9 @@ class MapActivity : Activity() {
     private var addressSearchGeneration = 0
     private var routeRequestGeneration = 0
     private var lastAddressRequestAt = 0L
+    private var roadHazardAlertsEnabled = false
+    private var lastRoadHazardFetchAt = 0L
+    private val roadHazardLastStage = mutableMapOf<String, RadarAlertStage>()
 
     private val travelModes = listOf("driving", "walking", "bicycling", "transit")
     private val travelModeLabels = listOf("ARABA", "YÜRÜME", "BİSİKLET", "TOPLU TAŞIMA")
@@ -76,6 +79,7 @@ class MapActivity : Activity() {
             latestLocation = location
             showLocation(location, moveCamera = locationMarker == null)
             updateAutomaticGuidance(location)
+            if (roadHazardAlertsEnabled) refreshNearbyRoadHazards(location)
         }
 
         override fun onProviderEnabled(provider: String) {
@@ -173,6 +177,25 @@ class MapActivity : Activity() {
             text = "KONUMUMA GİT"
             setOnClickListener { enableLocation() }
         }
+        val roadHazardButton = Button(this).apply {
+            roadHazardAlertsEnabled = getSharedPreferences("map_settings", MODE_PRIVATE)
+                .getBoolean("road_hazard_alerts_enabled", false)
+            text = roadHazardButtonLabel()
+            setOnClickListener {
+                roadHazardAlertsEnabled = !roadHazardAlertsEnabled
+                getSharedPreferences("map_settings", MODE_PRIVATE).edit()
+                    .putBoolean("road_hazard_alerts_enabled", roadHazardAlertsEnabled).apply()
+                roadHazardLastStage.clear()
+                text = roadHazardButtonLabel()
+                if (roadHazardAlertsEnabled) {
+                    status.text = "Yol çalışması sesli uyarıları açıldı. Konum izni gerekiyor."
+                    enableLocation()
+                    latestLocation?.let { refreshNearbyRoadHazards(it, force = true) }
+                } else {
+                    status.text = "Yol çalışması sesli uyarıları kapatıldı."
+                }
+            }
+        }
         status = TextView(this).apply {
             text = "Harita yükleniyor…"
             textSize = 12f
@@ -197,6 +220,7 @@ class MapActivity : Activity() {
         root.addView(actionRow)
         root.addView(nextInstructionButton)
         root.addView(locationButton)
+        root.addView(roadHazardButton)
         root.addView(mapView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
@@ -502,6 +526,97 @@ class MapActivity : Activity() {
             // Advancing here would skip that maneuver before automatic guidance can reach it.
         } catch (_: Exception) {
             status.text = "Seçilen rota haritada gösterilemedi."
+        }
+    }
+
+    private fun roadHazardButtonLabel(): String =
+        "YOL ÇALIŞMASI UYARISI: ${if (roadHazardAlertsEnabled) "AÇIK" else "KAPALI"}"
+
+    /** Fetch nearby OpenStreetMap roadworks; enforcement-camera data is deliberately excluded. */
+    private fun refreshNearbyRoadHazards(location: Location, force: Boolean = false) {
+        if (!roadHazardAlertsEnabled || !isUsableLocation(location, 15_000L, 50f)) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && now - lastRoadHazardFetchAt < 60_000L) return
+        lastRoadHazardFetchAt = now
+        val latitude = location.latitude
+        val longitude = location.longitude
+        networkExecutor.execute {
+            try {
+                val query = "[out:json][timeout:15];(node(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];way(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];node(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];way(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];);out center tags;"
+                val endpoint = "https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(query, "UTF-8")
+                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 18_000
+                    instanceFollowRedirects = false
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "Albatros40/1.0 (OpenStreetMap roadworks alerts)")
+                }
+                val body = try {
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                        throw IllegalStateException("Roadworks service returned HTTP " + connection.responseCode)
+                    }
+                    if (connection.contentLengthLong > 2L * 1024L * 1024L) {
+                        throw IllegalStateException("Roadworks response too large")
+                    }
+                    connection.inputStream.bufferedReader().use { reader ->
+                        val result = StringBuilder()
+                        val buffer = CharArray(4096)
+                        while (true) {
+                            val count = reader.read(buffer)
+                            if (count < 0) break
+                            if (result.length + count > 2 * 1024 * 1024) throw IllegalStateException("Roadworks response too large")
+                            result.append(buffer, 0, count)
+                        }
+                        result.toString()
+                    }
+                } finally { connection.disconnect() }
+                val elements = JSONObject(body).optJSONArray("elements") ?: JSONArray()
+                val hazards = ArrayList<Triple<String, LatLng, String>>()
+                for (i in 0 until elements.length()) {
+                    val item = elements.optJSONObject(i) ?: continue
+                    val tags = item.optJSONObject("tags") ?: JSONObject()
+                    val lat = if (item.has("lat")) item.optDouble("lat", Double.NaN)
+                        else item.optJSONObject("center")?.optDouble("lat", Double.NaN) ?: Double.NaN
+                    val lon = if (item.has("lon")) item.optDouble("lon", Double.NaN)
+                        else item.optJSONObject("center")?.optDouble("lon", Double.NaN) ?: Double.NaN
+                    if (!isValidCoordinate(lat, lon)) continue
+                    val id = item.optString("type") + "/" + item.optString("id")
+                    val label = tags.optString("name").takeIf { it.isNotBlank() } ?: "yol çalışması"
+                    hazards += Triple(id, LatLng(lat, lon), label.take(80))
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || !roadHazardAlertsEnabled) return@runOnUiThread
+                    val current = latestLocation ?: return@runOnUiThread
+                    for ((id, point, label) in hazards) {
+                        val target = Location("road-hazard").apply { latitude = point.latitude; longitude = point.longitude }
+                        val distance = current.distanceTo(target)
+                        val stage = RadarAlertPolicy.stageFor(distance)
+                        if (stage == RadarAlertStage.OUTSIDE) {
+                            if (distance > RadarAlertPolicy.RESET_DISTANCE_METERS) roadHazardLastStage.remove(id)
+                            continue
+                        }
+                        val previous = roadHazardLastStage[id] ?: RadarAlertStage.OUTSIDE
+                        if (stage.ordinal > previous.ordinal) {
+                            roadHazardLastStage[id] = stage
+                            val message = if (stage == RadarAlertStage.NEAR) {
+                                "Dikkat! $label, yaklaşık ${distance.toInt()} metre ileride."
+                            } else {
+                                "İleride yol çalışması var. Yaklaşık ${distance.toInt()} metre."
+                            }
+                            status.text = message
+                            tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "roadwork-$id-${stage.name}")
+                        }
+                    }
+                    val activeIds = hazards.map { it.first }.toSet()
+                    roadHazardLastStage.keys.toList().forEach { id -> if (id !in activeIds) roadHazardLastStage.remove(id) }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && roadHazardAlertsEnabled) {
+                        status.text = "Yol çalışması verisi alınamadı; harita yönlendirmesi devam ediyor."
+                    }
+                }
+            }
         }
     }
 
