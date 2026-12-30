@@ -32,6 +32,9 @@ import android.widget.ScrollView
 import android.media.AudioManager
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uEntryIdentity
 import com.polat.albatros40.media.FavoriteChannelIdentity
@@ -105,6 +108,7 @@ class MainActivity : Activity() {
     private lateinit var steeringWheelButton: Button
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
+    private var speechRecognizer: SpeechRecognizer? = null
     private var weatherSpeechController: DrivingSpeechController? = null
     private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
@@ -1332,6 +1336,9 @@ class MainActivity : Activity() {
         playerListener = null
         weatherSpeechController?.shutdown()
         weatherSpeechController = null
+        speechRecognizer?.cancel()
+        speechRecognizer?.destroy()
+        speechRecognizer = null
         if (::playerView.isInitialized) playerView.player = null
         audioVisualizer?.setPlaying(false)
         audioVisualizer = null
@@ -1562,6 +1569,14 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_VOICE_AUDIO_PERMISSION) {
+            if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                startVoiceRecognition()
+            } else {
+                status.text = "Mikrofon izni verilmedi. Sesli komut için uygulama ayarlarından mikrofon iznini aç."
+            }
+            return
+        }
         if (requestCode == REQUEST_SPEED_LOCATION) {
             val fineGranted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
             if (fineGranted && speedLimitEnabled) {
@@ -2454,7 +2469,8 @@ class MainActivity : Activity() {
             .setTitle("Türkçe sesli komut")
             .setMessage("Sesli komut özelliğini ilk kez etkinleştiriyorsun. Ses tanımayı yalnızca araç güvenli bir yerde park halindeyken başlat. Sürüş sırasında ekrana bakma veya telefonu elle kullanma. Bu güvenlik onayı sonraki kullanımlar için hatırlanır.")
             .setPositiveButton("PARK HALİNDEYİM, ONAYLA") { _, _ ->
-                preferences.edit().putBoolean(KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED, true).apply()
+                // Commit synchronously so the one-time safety acknowledgement survives an immediate activity/process restart.
+                preferences.edit().putBoolean(KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED, true).commit()
                 startVoiceRecognition()
             }
             .setNegativeButton("İPTAL", null)
@@ -2462,20 +2478,79 @@ class MainActivity : Activity() {
     }
 
     private fun startVoiceRecognition() {
-        try {
-            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,
-                    "Türkçe komutunu söyle: TV aç, Radyo aç, Kanal D'yi aç, anasayfaya dön")
-                putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            if (preferences.getBoolean(KEY_VOICE_MIC_PERMISSION_ASKED, false)) {
+                status.text = "Mikrofon izni kapalı. Sesli komut için Albatros uygulama ayarlarından mikrofon iznini aç."
+            } else {
+                preferences.edit().putBoolean(KEY_VOICE_MIC_PERMISSION_ASKED, true).commit()
+                requestPermissions(
+                    arrayOf(android.Manifest.permission.RECORD_AUDIO),
+                    REQUEST_VOICE_AUDIO_PERMISSION
+                )
+                status.text = "Sesli komut için mikrofon izni bekleniyor…"
             }
-            startActivityForResult(intent, REQUEST_VOICE_COMMAND)
-        } catch (_: ActivityNotFoundException) {
-            status.text = "Bu cihazda Türkçe ses tanıma hizmeti bulunamadı."
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.text = "Bu cihazda kullanılabilir ses tanıma hizmeti bulunamadı."
+            return
+        }
+
+        try {
+            val recognizer = speechRecognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { created ->
+                created.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        status.text = "Dinliyorum… Türkçe komutunu söyle."
+                    }
+                    override fun onBeginningOfSpeech() {
+                        status.text = "Komut algılanıyor…"
+                    }
+                    override fun onRmsChanged(rmsdB: Float) = Unit
+                    override fun onBufferReceived(buffer: ByteArray?) = Unit
+                    override fun onEndOfSpeech() {
+                        status.text = "Komut işleniyor…"
+                    }
+                    override fun onError(error: Int) {
+                        status.text = when (error) {
+                            SpeechRecognizer.ERROR_AUDIO -> "Mikrofon sesi alınamadı. Tekrar dene."
+                            SpeechRecognizer.ERROR_CLIENT -> "Ses tanıma durdu. Tekrar deneyebilirsin."
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mikrofon izni gerekli."
+                            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                                "Ses tanıma bağlantısı kurulamadı. İnternet bağlantını kontrol et."
+                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                                "Komut duyulamadı. Tekrar dene."
+                            else -> "Ses tanıma hatası ($error). Tekrar dene."
+                        }
+                    }
+                    override fun onResults(results: Bundle?) {
+                        val spoken = results
+                            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull()
+                        if (spoken.isNullOrBlank()) {
+                            status.text = "Sesli komut algılanamadı. Tekrar dene."
+                        } else {
+                            status.text = "Algılanan komut: $spoken"
+                            executeVoiceCommand(spoken)
+                        }
+                    }
+                    override fun onPartialResults(partialResults: Bundle?) = Unit
+                    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                })
+            }
+            speechRecognizer = recognizer
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+            status.text = "Sesli asistan hazırlanıyor…"
+            recognizer.startListening(intent)
         } catch (error: Exception) {
-            status.text = "Ses tanıma başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+            status.text = "Sesli asistan başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
         }
     }
 
@@ -3767,6 +3842,7 @@ class MainActivity : Activity() {
         private const val REQUEST_VOICE_COMMAND = 4109
         private const val REQUEST_WEATHER_LOCATION = 4110
         private const val REQUEST_STEERING_NOTIFICATIONS = 4111
+        private const val REQUEST_VOICE_AUDIO_PERMISSION = 4112
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
@@ -3774,6 +3850,7 @@ class MainActivity : Activity() {
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val KEY_STEERING_WHEEL_SHORTCUT_ENABLED = "steering_wheel_shortcut_enabled"
         private const val KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED = "voice_parked_confirmation_accepted"
+        private const val KEY_VOICE_MIC_PERMISSION_ASKED = "voice_mic_permission_asked"
         const val EXTRA_STEERING_VOICE_ASSISTANT = "extra_steering_voice_assistant"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
