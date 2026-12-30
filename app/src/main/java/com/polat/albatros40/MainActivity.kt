@@ -1912,6 +1912,18 @@ class MainActivity : Activity() {
     }
 
     private fun renderEntries(query: String) {
+        // Cancel logo requests and release their View targets before discarding channel rows.
+        // Repeated searches/filters otherwise leave obsolete image targets tracked by Glide
+        // until the Activity lifecycle ends.
+        for (rowIndex in 0 until channelList.childCount) {
+            val row = channelList.getChildAt(rowIndex)
+            if (row is LinearLayout) {
+                for (childIndex in 0 until row.childCount) {
+                    val child = row.getChildAt(childIndex)
+                    if (child is ImageView) Glide.with(this).clear(child)
+                }
+            }
+        }
         channelList.removeAllViews()
         val normalizedQuery = query.trim()
         val searchedEntries = if (normalizedQuery.isEmpty()) allEntries else allEntries.filter {
