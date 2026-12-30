@@ -1609,23 +1609,63 @@ class MainActivity : Activity() {
             addView(serverInput); addView(usernameInput); addView(passwordInput)
         }
         val dialog = AlertDialog.Builder(this).setTitle("Xtream Codes hesabı")
-            .setMessage("Servis adresi, kullanıcı adı ve şifreni gir. Bilgiler M3U bağlantısı oluşturmak için kullanılır.")
+             .setMessage("Xtream hesabın doğrulanır; canlı TV ve film katalogları doğrudan sunucudan alınır. Şifre kaydedilmez.")
             .setView(container).setNegativeButton("İPTAL", null).setPositiveButton("KANALLARI YÜKLE", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val address = XtreamPlaylistUrl.build(serverInput.text.toString(), usernameInput.text.toString(), passwordInput.text.toString())
-                if (address == null) {
+                val server = serverInput.text.toString().trim().trimEnd('/')
+                val username = usernameInput.text.toString().trim()
+                val password = passwordInput.text.toString()
+                if (!XtreamApiClient.isValidServer(server)) {
                     serverInput.error = "Geçerli HTTP/HTTPS sunucu adresi gir."
-                    if (usernameInput.text.isNullOrBlank()) usernameInput.error = "Kullanıcı adı gerekli."
-                    if (passwordInput.text.isNullOrBlank()) passwordInput.error = "Şifre gerekli."
+                    return@setOnClickListener
+                }
+                if (username.isBlank() || username.any(Char::isWhitespace)) {
+                    usernameInput.error = "Geçerli kullanıcı adı gerekli."
+                    return@setOnClickListener
+                }
+                if (password.isBlank() || password.any(Char::isWhitespace)) {
+                    passwordInput.error = "Geçerli şifre gerekli."
                     return@setOnClickListener
                 }
                 dialog.dismiss()
-                downloadPlaylist(address, rememberForRefresh = false)
+                loadXtreamCatalog(server, username, password)
             }
         }
         dialog.show()
     }
+    private fun loadXtreamCatalog(server: String, username: String, password: String) {
+        val loadGeneration = ++playlistLoadGeneration
+        status.text = "Xtream hesabı doğrulanıyor ve kataloglar alınıyor…"
+        Thread {
+            try {
+                val catalog = XtreamApiClient(server, username, password).loadCatalog()
+                if (catalog.entries.isEmpty()) error("Hesap doğrulandı ancak canlı TV veya film kaydı bulunamadı.")
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    radioOnly = false
+                    selectedContentType = XtreamContentType.ALL
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putBoolean(KEY_RADIO_ONLY, false)
+                        .putString(KEY_XTREAM_CONTENT_TYPE, XtreamContentType.ALL.name)
+                        .remove(KEY_LAST_PLAYLIST_URL)
+                        .remove(KEY_LAST_PLAYLIST)
+                        .apply()
+                    radioButton.text = "RADYO İSTASYONLARINA GEÇ"
+                    updateContentTypeButtonLabel()
+                    showEntries(catalog.entries)
+                    status.text = "Xtream yüklendi: ${catalog.liveCount} canlı TV • ${catalog.movieCount} film • ${catalog.seriesCount} dizi (dizi bölümleri sıradaki geliştirme)."
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
+                    status.text = "Xtream kataloğu yüklenemedi: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                    Toast.makeText(this, "Xtream hesabı yüklenemedi.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
+
     private fun downloadPlaylist(address: String, rememberForRefresh: Boolean = true) {
         val loadGeneration = ++playlistLoadGeneration
         status.text = "İnternet listesi indiriliyor…"
