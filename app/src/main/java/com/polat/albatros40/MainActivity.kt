@@ -87,6 +87,7 @@ class MainActivity : Activity() {
     private lateinit var speedLimitSettingsButton: Button
     private lateinit var voiceAssistantButton: Button
     private var voiceAssistantEnabled = true
+    private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     private var speedLimitEnabled = false
     private var sleepTimerDeadlineMs = 0L
@@ -140,6 +141,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        youtubeMolaPlayerEnabled = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getBoolean(KEY_YOUTUBE_MOLA_PLAYER_ENABLED, true)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -204,7 +207,26 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(170, 35, 35))
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, YoutubePlayerActivity::class.java))
+                if (youtubeMolaPlayerEnabled) {
+                    startActivity(Intent(this@MainActivity, YoutubePlayerActivity::class.java))
+                } else {
+                    startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java).apply {
+                        putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
+                    })
+                }
+            }
+        }
+
+        val youtubePlayerModeButton = Button(this).apply {
+            text = if (youtubeMolaPlayerEnabled) "MOLA OYNATICISI: AÇIK" else "MOLA OYNATICISI: KAPALI"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener {
+                youtubeMolaPlayerEnabled = !youtubeMolaPlayerEnabled
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_YOUTUBE_MOLA_PLAYER_ENABLED, youtubeMolaPlayerEnabled).apply()
+                text = if (youtubeMolaPlayerEnabled) "MOLA OYNATICISI: AÇIK" else "MOLA OYNATICISI: KAPALI"
+                Toast.makeText(this@MainActivity, if (youtubeMolaPlayerEnabled) "YouTube uygulama içi oynatıcı seçildi" else "YouTube web sayfası seçildi", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -505,6 +527,7 @@ class MainActivity : Activity() {
         controls.addView(urlButton)
         controls.addView(webBrowserButton)
         controls.addView(youtubeButton)
+        controls.addView(youtubePlayerModeButton)
         controls.addView(mapButton)
         controls.addView(refreshButton)
         controls.addView(favoritesButton)
@@ -2424,6 +2447,7 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
+        private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
