@@ -128,7 +128,7 @@ class YoutubePlayerActivity : Activity() {
                 speedIndex = (speedIndex + 1) % speeds.size
                 val speed = speeds[speedIndex]
                 text = "HIZ: ${speed}x"
-                web.evaluateJavascript("if(window.player){player.setPlaybackRate($speed);}", null)
+                web.evaluateJavascript("window.albatrosSpeed=$speed;if(window.player){player.setPlaybackRate(window.albatrosSpeed);}", null)
             }
         }
         repeatButton = Button(this).apply {
@@ -212,12 +212,12 @@ class YoutubePlayerActivity : Activity() {
             <script>
             var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';
             document.head.appendChild(tag);
-            var player;window.albatrosRepeat=$repeatEnabled;window.albatrosCaptions=$captionsEnabled;
+            var player;window.albatrosRepeat=$repeatEnabled;window.albatrosCaptions=$captionsEnabled;window.albatrosSpeed=${speeds[speedIndex]};
             function onYouTubeIframeAPIReady(){
               player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$id',
                 playerVars:{playsinline:1,controls:1,rel:0,enablejsapi:1},
                 events:{onReady:function(){
-                  player.setPlaybackRate(${speeds[speedIndex]});
+                  player.setPlaybackRate(window.albatrosSpeed);
                   if(window.albatrosCaptions){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}
                 },
                   onStateChange:function(e){if(e.data===0&&window.albatrosRepeat){player.seekTo(0,true);player.playVideo();}}}});
