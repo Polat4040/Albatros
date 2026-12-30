@@ -14,7 +14,7 @@ data class M3uPlaylistMetadata(
 )
 
 object M3uPlaylistMetadataParser {
-    private val attributePattern = Regex("""([A-Za-z0-9_-]+)\\s*=\\s*(?:"((?:\\\\.|[^"])*)"|'([^']*)'|([^\\s,]+))""")
+    private val attributePattern = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"((?:\\.|[^"])*)"|'([^']*)'|([^\s,]+))""")
 
     fun parse(content: String): M3uPlaylistMetadata {
         val header = content.removePrefix("\uFEFF")
