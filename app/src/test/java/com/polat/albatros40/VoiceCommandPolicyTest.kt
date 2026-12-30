@@ -13,6 +13,13 @@ class VoiceCommandPolicyTest {
         assertEquals(VoiceCommandPolicy.Action.PREVIOUS, VoiceCommandPolicy.parse("Önceki kanal")?.action)
     }
 
+    @Test fun recognizesGpsWeatherQuestions() {
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava durumu")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava nasıl?")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Bugün hava nasıl")?.action)
+        assertEquals(VoiceCommandPolicy.Action.WEATHER, VoiceCommandPolicy.parse("Hava kaç derece")?.action)
+    }
+
     @Test fun recognizesFirstTvAndRadio() {
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV aç")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyo aç")?.action)
