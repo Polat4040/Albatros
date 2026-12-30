@@ -24,7 +24,8 @@ object M3uSerializer {
                 .joinToString(" ") { (key, value) ->
                     "$key=\"${escapeAttribute(value)}\""
                 }
-            val duration = entry.durationSeconds?.toString() ?: "-1"
+            // Keep manually constructed entries from emitting invalid M3U duration tokens.
+            val duration = entry.durationSeconds?.takeIf { it.isFinite() && it >= 0.0 }?.toString() ?: "-1"
             val title = entry.name.replace("\r", " ").replace("\n", " ")
             append("#EXTINF:$duration")
             if (serializedAttributes.isNotBlank()) append(" $serializedAttributes")
