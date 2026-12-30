@@ -81,7 +81,13 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     @Suppress("DEPRECATION")
     private fun handleSteeringMediaButton(intent: Intent): Boolean {
-        if (!isSteeringWheelShortcutEnabled()) return false
+        if (!isSteeringWheelShortcutEnabled()) {
+            // Clear a gesture that began before the user disabled the shortcut. Otherwise a
+            // later key-down could be mistaken for a repeat and the state would remain stuck.
+            serviceHandler.removeCallbacks(steeringLongPressRunnable)
+            steeringShortcutPolicy.reset()
+            return false
+        }
         val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
         if (event.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
         when (event.action) {
