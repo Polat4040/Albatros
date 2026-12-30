@@ -65,10 +65,22 @@ class YoutubePlayerActivity : Activity() {
         speedIndex = preferences.getInt("speed_index", 0).coerceIn(0, speeds.lastIndex)
         qualityMode = preferences.getString("quality_mode", "auto")
             ?.takeIf { it in qualityModes } ?: "auto"
+        window.statusBarColor = Color.rgb(10, 31, 55)
+        window.navigationBarColor = Color.rgb(10, 31, 55)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 12, 12, 12)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             setBackgroundColor(Color.rgb(10, 31, 55))
+            // Keep content clear of Android system bars on edge-to-edge devices.
+            setOnApplyWindowInsetsListener { view, insets ->
+                view.setPadding(
+                    dp(12) + insets.systemWindowInsetLeft,
+                    dp(12) + insets.systemWindowInsetTop,
+                    dp(12) + insets.systemWindowInsetRight,
+                    dp(12) + insets.systemWindowInsetBottom
+                )
+                insets
+            }
         }
         val heading = TextView(this).apply {
             text = "MOLA • YOUTUBE OYNATICI"
@@ -220,6 +232,9 @@ class YoutubePlayerActivity : Activity() {
         }
         openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: "https://www.youtube.com")
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun openInput(raw: String) {
         val value = raw.trim()
