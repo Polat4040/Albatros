@@ -588,8 +588,9 @@ class MapActivity : Activity() {
                     if (isFinishing || isDestroyed || !roadHazardAlertsEnabled) return@runOnUiThread
                     val current = latestLocation ?: return@runOnUiThread
                     for ((id, point, label) in hazards) {
-                        val target = Location("road-hazard").apply { latitude = point.latitude; longitude = point.longitude }
-                        val distance = current.distanceTo(target)
+                        val distance = RadarAlertPolicy.haversineDistanceMeters(
+                            current.latitude, current.longitude, point.latitude, point.longitude
+                        ) ?: continue
                         val stage = RadarAlertPolicy.stageFor(distance)
                         if (stage == RadarAlertStage.OUTSIDE) {
                             if (distance > RadarAlertPolicy.RESET_DISTANCE_METERS) roadHazardLastStage.remove(id)
