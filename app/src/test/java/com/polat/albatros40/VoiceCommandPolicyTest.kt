@@ -61,6 +61,12 @@ class VoiceCommandPolicyTest {
         assertEquals("D", tvAfterPrefix?.query)
     }
 
+    @Test fun recognizesDirectYoutubeOpenCommands() {
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube'yu aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube uygulamasını aç")?.action)
+    }
+
     @Test fun extractsYoutubeFilmSearch() {
         val command = VoiceCommandPolicy.parse("YouTube film aç Interstellar")
         assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, command?.action)
