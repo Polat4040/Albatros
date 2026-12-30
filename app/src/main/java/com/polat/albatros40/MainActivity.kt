@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import android.widget.SeekBar
+import android.widget.NumberPicker
 import android.widget.ScrollView
 import android.media.AudioManager
 import android.widget.TextView
@@ -80,6 +81,8 @@ class MainActivity : Activity() {
     private lateinit var playPauseButton: Button
     private lateinit var sleepTimerButton: Button
     private lateinit var speedLimitButton: Button
+    private lateinit var speedLimitSettingsButton: Button
+    private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     private var speedLimitEnabled = false
     private var sleepTimerDeadlineMs = 0L
     private var sleepTimerExpiredPending = false
@@ -303,6 +306,12 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(110, 75, 35))
             setOnClickListener { toggleSpeedLimitWarning() }
+        }
+        speedLimitSettingsButton = Button(this).apply {
+            text = "HIZ UYARISI EŞİĞİNİ AYARLA"
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(85, 75, 35))
+            setOnClickListener { showSpeedLimitSettings() }
         }
 
         sleepTimerButton = Button(this).apply {
@@ -544,6 +553,7 @@ class MainActivity : Activity() {
         controls.addView(viewButton)
         controls.addView(groupsButton)
         controls.addView(speedLimitButton)
+        controls.addView(speedLimitSettingsButton)
         controls.addView(sleepTimerButton)
         controls.addView(playbackOptions)
         controls.addView(channelNavigation)
@@ -621,6 +631,9 @@ class MainActivity : Activity() {
         updateSortButtonLabel()
         updateViewButtonLabel()
         speedLimitEnabled = preferences.getBoolean(KEY_SPEED_LIMIT_ENABLED, false)
+        speedLimitKmh = SpeedLimitTrigger.normalizeLimitKmh(
+            preferences.getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)
+        )
         updateSpeedLimitButtonLabel()
         refreshSleepTimer()
         initializePlayer()
@@ -881,6 +894,42 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showSpeedLimitSettings() {
+        val picker = NumberPicker(this).apply {
+            minValue = SpeedLimitTrigger.MIN_LIMIT_KMH
+            maxValue = SpeedLimitTrigger.MAX_LIMIT_KMH
+            value = speedLimitKmh
+            wrapSelectorWheel = false
+            contentDescription = "Hız uyarısı eşiği, kilometre/saat"
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "Uyarı eşiği (km/sa)"
+                setTextColor(white)
+                textSize = 16f
+                gravity = Gravity.CENTER
+            })
+            addView(picker, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Hız uyarısı ayarı")
+            .setView(content)
+            .setPositiveButton("KAYDET") { _, _ ->
+                speedLimitKmh = SpeedLimitTrigger.normalizeLimitKmh(picker.value)
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putInt(KEY_SPEED_LIMIT_KMH, speedLimitKmh).apply()
+                updateSpeedLimitButtonLabel()
+                status.text = "Hız uyarısı eşiği ${speedLimitKmh} km/sa olarak kaydedildi."
+            }
+            .setNegativeButton("İPTAL", null)
+            .show()
+    }
+
     private fun toggleSpeedLimitWarning() {
         if (speedLimitEnabled) {
             speedLimitEnabled = false
@@ -888,12 +937,12 @@ class MainActivity : Activity() {
                 .putBoolean(KEY_SPEED_LIMIT_ENABLED, false).apply()
             stopSpeedMonitoring()
             updateSpeedLimitButtonLabel()
-            status.text = "100 km/sa hız uyarısı kapatıldı."
+            status.text = "${speedLimitKmh} km/sa hız uyarısı kapatıldı."
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("100 km/sa hız uyarısı")
-            .setMessage("Bu özellik GPS hız bilgisini kullanarak 100 km/sa seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
+            .setTitle("${speedLimitKmh} km/sa hız uyarısı")
+            .setMessage("Bu özellik GPS hız bilgisini kullanarak ${speedLimitKmh} km/sa seviyesinde uyarı verir. GPS ölçümü gecikebilir veya hatalı olabilir; trafik kurallarına ve yol işaretlerine her zaman uyun. Bu özelliği kullanmanın ve sürüş kararlarının sorumluluğu size aittir. Kabul ediyor musunuz?")
             .setPositiveButton("EVET, KABUL EDİYORUM") { _, _ ->
                 speedLimitEnabled = true
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -913,7 +962,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateSpeedLimitButtonLabel() {
-        speedLimitButton.text = if (speedLimitEnabled) "100 KM/SA HIZ UYARISI: AÇIK" else "100 KM/SA HIZ UYARISI: KAPALI"
+        speedLimitButton.text = "${speedLimitKmh} KM/SA HIZ UYARISI: ${if (speedLimitEnabled) "AÇIK" else "KAPALI"}"
     }
 
     private fun enableSpeedWarningWithRequiredPermissions() {
@@ -950,7 +999,7 @@ class MainActivity : Activity() {
             } else {
                 startService(serviceIntent)
             }
-            status.text = "100 km/sa hız uyarısı etkin. Arka plan ve Android Auto için servis başlatıldı."
+            status.text = "${speedLimitKmh} km/sa hız uyarısı etkin. Arka plan ve Android Auto için servis başlatıldı."
         } catch (error: Exception) {
             speedLimitEnabled = false
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -2191,6 +2240,7 @@ class MainActivity : Activity() {
         private const val STATE_SEARCH_QUERY = "activity_search_query"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
+        private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
