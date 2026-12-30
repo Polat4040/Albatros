@@ -3,6 +3,7 @@ package com.polat.albatros40.media
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class M3uPlaylistMetadataParserTest {
     @Test
@@ -56,5 +57,21 @@ class M3uPlaylistMetadataParserTest {
         )
 
         assertEquals(listOf("https://guide.example.test/epg.xml"), metadata.epgUrls)
+    }
+
+    @Test
+    fun normalizesUppercaseMetadataKeysUnderTurkishDefaultLocale() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val metadata = M3uPlaylistMetadataParser.parse(
+                """#EXTM3U URL-TVG="https://guide.example.test/epg.xml" TVG-ID="NEWS.TR""""
+            )
+
+            assertEquals(listOf("https://guide.example.test/epg.xml"), metadata.epgUrls)
+            assertEquals("NEWS.TR", metadata.attributes["tvg-id"])
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 }
