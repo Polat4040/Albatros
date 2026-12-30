@@ -99,3 +99,10 @@ CI verifies compilation, configured unit tests, APK structure/checksum, and arti
 
 ## Source/tooling blocker
 The supplied archives contain compiled APKs and assets, not an original Gradle/Kotlin/Java Android Studio source project. A safe feature migration needs the original source project or a suitable APK decompilation and Android build toolchain. A successful starter-project CI build must not be described as proof of Mola Plus parity.
+
+## Additional source audit — 2026-12-30
+- Reviewed the current Android Auto catalogue helpers and their unit tests: group normalization, stale group rejection, favourites, recent-history identity matching, search ranking, and overflow-safe pagination all have explicit coverage.
+- Reviewed shared-playlist URL extraction and redirect validation: only HTTP(S) URLs with a valid host/port and no embedded credentials are accepted; HTTPS-to-HTTP redirects are rejected; unmatched closing punctuation is removed without stripping balanced URL parentheses.
+- Checked the repository for TODO/FIXME markers; no matches were returned by GitHub code search.
+- Reviewed the CI workflow: pushes to main automatically run unit tests, assemble the debug APK, verify APK structure, generate a SHA-256 checksum, and upload the APK artifact.
+- This was a read-only source audit. No application behavior or version number was changed. A fresh workflow run is expected from this documentation commit; its result must be checked separately.
