@@ -135,6 +135,22 @@ class YoutubePlayerActivity : Activity() {
         web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         web.webChromeClient = WebChromeClient()
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                if (url.contains("youtube.com")) status.text = "YouTube hazır."
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) {
+                    status.text = "YouTube yüklenemedi. İnternet bağlantını kontrol edip tekrar dene."
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
@@ -256,9 +272,18 @@ class YoutubePlayerActivity : Activity() {
             playVideo(id)
             return
         }
+        val parsed = runCatching { android.net.Uri.parse(value) }.getOrNull()
+        val host = parsed?.host?.lowercase(Locale.ROOT).orEmpty()
+        if (host == "youtube.com" || host == "www.youtube.com" ||
+            host == "m.youtube.com" || host == "youtu.be") {
+            // The home tile opens the YouTube home page, not a search for its URL.
+            web.loadUrl("https://m.youtube.com/")
+            status.text = "YouTube açılıyor. Arama yapmak için üstteki kutuyu kullan."
+            return
+        }
         val query = URLEncoder.encode(value, "UTF-8")
-        web.loadUrl("https://www.youtube.com/results?search_query=$query")
-        status.text = "Sonuçlardan bir video seç; oynatıcı burada açılacak."
+        web.loadUrl("https://m.youtube.com/results?search_query=$query")
+        status.text = "YouTube arama sonuçları yükleniyor…"
     }
 
     private fun videoId(raw: String): String? = YouTubeUrlPolicy.videoId(raw)
