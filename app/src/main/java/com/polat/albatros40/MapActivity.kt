@@ -55,6 +55,7 @@ class MapActivity : Activity() {
     private var destinationPoint: LatLng? = null
     private var routeLine: Polyline? = null
     private val networkExecutor = Executors.newSingleThreadExecutor()
+    private val roadHazardExecutor = Executors.newSingleThreadExecutor()
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var routeInstructions: List<String> = emptyList()
@@ -547,7 +548,7 @@ class MapActivity : Activity() {
         lastRoadHazardFetchAt = now
         val latitude = location.latitude
         val longitude = location.longitude
-        networkExecutor.execute {
+        roadHazardExecutor.execute {
             try {
                 val query = "[out:json][timeout:15];(node(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];way(around:1200,$latitude,$longitude)[\"highway\"=\"construction\"];node(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];way(around:1200,$latitude,$longitude)[\"roadworks\"=\"yes\"];);out center tags;"
                 val endpoint = "https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(query, "UTF-8")
@@ -801,6 +802,7 @@ class MapActivity : Activity() {
         tts?.stop()
         tts?.shutdown()
         networkExecutor.shutdownNow()
+        roadHazardExecutor.shutdownNow()
         super.onDestroy()
     }
 
