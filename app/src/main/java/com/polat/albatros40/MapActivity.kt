@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.view.Gravity
 import android.view.WindowManager
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.text.InputType
@@ -105,14 +106,14 @@ class MapActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(10, 31, 55))
+            setBackgroundColor(Color.rgb(245, 248, 252))
             setPadding(dp(10), dp(10), dp(10), dp(8))
         }
         val header = TextView(this).apply {
             text = "MOLA HARİTA"
             textSize = 21f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(20, 42, 66))
             setPadding(0, dp(4), 0, dp(8))
         }
         destinationInput = EditText(this).apply {
@@ -137,7 +138,7 @@ class MapActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(Color.rgb(105, 121, 139))
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnClickListener {
                 requestFocus()
@@ -204,7 +205,7 @@ class MapActivity : Activity() {
         status = TextView(this).apply {
             text = "Harita yükleniyor…"
             textSize = 12f
-            setTextColor(Color.LTGRAY)
+            setTextColor(Color.rgb(76, 94, 114))
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         mapView = MapView(this)
@@ -239,6 +240,19 @@ class MapActivity : Activity() {
         root.addView(status)
         setContentView(root)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window.statusBarColor = Color.rgb(245, 248, 252)
+        window.navigationBarColor = Color.rgb(245, 248, 252)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val systemBars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            view.setPadding(dp(10), dp(10) + systemBars.top, dp(10), dp(8) + systemBars.bottom)
+            insets
+        }
 
         mapView.getMapAsync { loadedMap ->
             map = loadedMap
@@ -837,7 +851,7 @@ class MapActivity : Activity() {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     companion object {
-        private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
+        private const val MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron"
         private const val LOCATION_PERMISSION_REQUEST = 7401
         private const val DEFAULT_LATITUDE = 51.0
         private const val DEFAULT_LONGITUDE = 10.0
