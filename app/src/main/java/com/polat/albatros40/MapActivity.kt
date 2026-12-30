@@ -399,7 +399,7 @@ class MapActivity : Activity() {
             return
         }
         instructionIndex += 1
-        status.text = "Yönlendirme \${instructionIndex}/\${routeInstructions.size}: $instruction"
+        status.text = "Yönlendirme ${instructionIndex}/${routeInstructions.size}: $instruction"
         tts?.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step-$instructionIndex")
     }
 
