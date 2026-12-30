@@ -881,12 +881,14 @@ class MainActivity : Activity() {
         contentScreen.addView(mediaSectionTitle, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        audioVisualizer = AudioVisualizerView(this).apply { visibility = View.GONE }
-        contentScreen.addView(audioVisualizer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76)))
-        // Player first, followed by search, settings and channel cards.
+        // Player first, followed by the audio visualizer and channel browsing controls.
         contentScreen.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (220 * resources.displayMetrics.density).toInt()
+        ))
+        audioVisualizer = AudioVisualizerView(this).apply { visibility = View.GONE }
+        contentScreen.addView(audioVisualizer, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(76)
         ))
         contentScreen.addView(videoScaleControls, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
