@@ -838,9 +838,13 @@ class MainActivity : Activity() {
 
     private fun handleIncomingIntent(incoming: Intent?) {
         if (incoming == null) return
-        if (incoming.getBooleanExtra(EXTRA_OPEN_RADIO_MODE, false)) {
-            radioOnly = true
-            if (::radioButton.isInitialized) radioButton.text = "RADYO MODU: AÇIK"
+        if (incoming.hasExtra(EXTRA_OPEN_RADIO_MODE)) {
+            radioOnly = incoming.getBooleanExtra(EXTRA_OPEN_RADIO_MODE, false)
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
+            if (::radioButton.isInitialized) {
+                radioButton.text = if (radioOnly) "RADYO MODU: AÇIK" else "RADYO MODU: KAPALI"
+            }
             renderEntries(searchInput.text.toString())
         }
         when (incoming.action) {
