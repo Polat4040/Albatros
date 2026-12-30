@@ -2613,6 +2613,14 @@ class MainActivity : Activity() {
                 })
                 status.text = "YouTube'da film aranıyor: $search"
             }
+            VoiceCommandPolicy.Action.OPEN_WEB -> {
+                startActivity(Intent(this, WebBrowserActivity::class.java))
+                status.text = "Web tarayıcı açıldı."
+            }
+            VoiceCommandPolicy.Action.OPEN_NAVIGATION -> {
+                startActivity(Intent(this, MapActivity::class.java))
+                status.text = "Harita ve navigasyon açıldı."
+            }
         }
     }
 
