@@ -559,9 +559,9 @@ class MainActivity : Activity() {
         val controlsScroll = ScrollView(this).apply {
             isFillViewport = false
             clipToPadding = false
-            addView(controls, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(controls, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         root.addView(controlsScroll, LinearLayout.LayoutParams(
