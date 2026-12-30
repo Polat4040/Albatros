@@ -33,6 +33,7 @@ import com.polat.albatros40.media.M3uEntry
 import com.polat.albatros40.media.M3uEntryIdentity
 import com.polat.albatros40.media.FavoriteChannelIdentity
 import com.polat.albatros40.media.M3uParser
+import com.polat.albatros40.media.M3uSerializer
 import com.polat.albatros40.media.M3uPlaylistMetadataParser
 import com.polat.albatros40.media.XmltvProgramme
 import com.polat.albatros40.media.XmltvParser
