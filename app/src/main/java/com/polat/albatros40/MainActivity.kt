@@ -1045,7 +1045,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(5))
         }
         val greeting = TextView(this).apply {
-            text = "İyi günler Albatros"
+            text = "İyi günler! Albatros birlikte."
             textSize = 17f
             setTextColor(turquoise)
             gravity = Gravity.CENTER
@@ -1060,7 +1060,11 @@ class MainActivity : Activity() {
             setTextColor(white)
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(20), dp(14), dp(20))
-            setBackgroundColor(Color.rgb(23, 48, 70))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(23, 48, 70))
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(45, 79, 99))
+            }
         }
         homeDashboard.addView(welcomePanel, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1072,7 +1076,11 @@ class MainActivity : Activity() {
                 textSize = 15f
                 isAllCaps = false
                 setTextColor(white)
-                setBackgroundColor(color)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), Color.rgb(61, 91, 108))
+                }
                 minHeight = dp(76)
                 setOnClickListener { action() }
             }
@@ -1134,7 +1142,7 @@ class MainActivity : Activity() {
                 homeTile("🌐\nİNTERNET", Color.rgb(50, 62, 91)) {
                     startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java))
                 },
-                homeTile("🎙️\nSESLİ ASİSTAN", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
+                homeTile("🎙️\nMOLA ASİSTAN", Color.rgb(32, 91, 83)) { confirmParkedAndStartVoiceCommand() }
             )
         )
         tileRows.forEach { row ->
