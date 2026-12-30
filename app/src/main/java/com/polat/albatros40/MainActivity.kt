@@ -139,6 +139,7 @@ class MainActivity : Activity() {
     private var shuffleEnabled = false
     private var repeatMode = Player.REPEAT_MODE_OFF
     private var playlistLoadGeneration = 0
+    private var seriesLoadGeneration = 0
     @Volatile private var activeXtreamClient: XtreamApiClient? = null
     private var preserveSearchOnNextPlaylistLoad = false
 
@@ -871,6 +872,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        seriesLoadGeneration++
         mainHandler.removeCallbacks(sleepTimerTick)
         mediaController?.let { controller ->
             playerListener?.let(controller::removeListener)
@@ -1718,6 +1720,7 @@ class MainActivity : Activity() {
     }
     private fun loadXtreamCatalog(server: String, username: String, password: String) {
         val loadGeneration = ++playlistLoadGeneration
+        seriesLoadGeneration++ // Invalidate any episode request from the previous catalog.
         status.text = "Xtream hesabı doğrulanıyor ve kataloglar alınıyor…"
         Thread {
             try {
@@ -1751,6 +1754,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSeriesSeasons(series: M3uEntry) {
+        val requestGeneration = ++seriesLoadGeneration
         val client = activeXtreamClient
         val seriesId = series.attributes["xtream-id"]
         if (client == null || seriesId.isNullOrBlank()) {
@@ -1764,7 +1768,7 @@ class MainActivity : Activity() {
                 if (episodes.isEmpty()) error("Bu dizide oynatılabilir bölüm bulunamadı.")
                 val seasons = episodes.groupBy { it.season }.toSortedMap(compareBy { it.toIntOrNull() ?: Int.MAX_VALUE })
                 mainHandler.post {
-                    if (isFinishing || isDestroyed || activeXtreamClient !== client) return@post
+                    if (isFinishing || isDestroyed || activeXtreamClient !== client || requestGeneration != seriesLoadGeneration) return@post
                     val seasonNames = seasons.keys.map { "SEZON $it  •  ${seasons[it]?.size ?: 0} bölüm" }.toTypedArray()
                     AlertDialog.Builder(this).setTitle(series.name).setItems(seasonNames) { _, which ->
                         val seasonKey = seasons.keys.elementAt(which)
@@ -1774,7 +1778,7 @@ class MainActivity : Activity() {
                 }
             } catch (error: Exception) {
                 mainHandler.post {
-                    if (isFinishing || isDestroyed || activeXtreamClient !== client) return@post
+                    if (isFinishing || isDestroyed || activeXtreamClient !== client || requestGeneration != seriesLoadGeneration) return@post
                     status.text = "Dizi bölümleri alınamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
                     Toast.makeText(this, "Dizi bölümleri yüklenemedi.", Toast.LENGTH_SHORT).show()
                 }
