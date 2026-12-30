@@ -1037,39 +1037,65 @@ class MainActivity : Activity() {
             }
         }
         controls.addView(backHomeButton, 2)
+        val brandPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(18), dp(18), dp(16))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(17, 61, 82), Color.rgb(10, 31, 55))
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(1), Color.rgb(42, 116, 132))
+            }
+        }
         val brand = TextView(this).apply {
-            text = "🇹🇷  ALBATROS"
-            textSize = 29f
+            text = "ALBATROS"
+            textSize = 31f
             setTextColor(white)
             gravity = Gravity.CENTER
-            letterSpacing = 0.10f
-            setPadding(0, dp(12), 0, dp(5))
+            letterSpacing = 0.16f
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
         }
-        val greeting = TextView(this).apply {
-            text = "İyi günler! Albatros birlikte."
-            textSize = 17f
+        val brandLine = TextView(this).apply {
+            text = "BİRLİKTE YOLDA"
+            textSize = 10f
             setTextColor(turquoise)
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(20))
+            letterSpacing = 0.24f
+            setPadding(0, dp(4), 0, dp(10))
         }
-        homeDashboard.addView(brand)
-        homeDashboard.addView(greeting)
-
-        val welcomePanel = TextView(this).apply {
-            text = "Keyfine bak.\nTelevizyon, müzik ve bağlantı tek yerde."
+        val greeting = TextView(this).apply {
+            text = "Hoş geldin!"
             textSize = 19f
             setTextColor(white)
             gravity = Gravity.CENTER
-            setPadding(dp(14), dp(20), dp(14), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(23, 48, 70))
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(45, 79, 99))
-            }
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
-        homeDashboard.addView(welcomePanel, LinearLayout.LayoutParams(
+        val greetingDetail = TextView(this).apply {
+            text = "Eğlence, müzik ve yol arkadaşın."
+            textSize = 13f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, 0)
+        }
+        brandPanel.addView(brand)
+        brandPanel.addView(brandLine)
+        brandPanel.addView(greeting)
+        brandPanel.addView(greetingDetail)
+        homeDashboard.addView(brandPanel, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(14) })
+        ).apply { bottomMargin = dp(16) })
+
+        val sectionHeading = TextView(this).apply {
+            text = "NE YAPMAK İSTERSİN?"
+            textSize = 12f
+            setTextColor(turquoise)
+            letterSpacing = 0.12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(dp(3), dp(2), 0, dp(10))
+        }
+        homeDashboard.addView(sectionHeading)
 
         fun homeTile(label: String, color: Int, action: () -> Unit): FrameLayout =
             FrameLayout(this).apply {
@@ -1085,35 +1111,34 @@ class MainActivity : Activity() {
                 }
                 val parts = label.split("\n", limit = 2)
                 val content = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
+                    orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(13), dp(12), dp(10), dp(12))
+                    setPadding(dp(15), dp(12), dp(12), dp(11))
                 }
                 content.addView(TextView(this@MainActivity).apply {
                     text = parts.firstOrNull().orEmpty()
-                    textSize = 30f
-                    gravity = Gravity.CENTER
+                    textSize = 32f
+                    gravity = Gravity.START
                     setTextColor(white)
-                }, LinearLayout.LayoutParams(dp(46), LinearLayout.LayoutParams.WRAP_CONTENT))
-                val caption = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(8), 0, 0, 0)
-                }
-                caption.addView(TextView(this@MainActivity).apply {
+                }, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(43)
+                ))
+                content.addView(TextView(this@MainActivity).apply {
                     text = parts.getOrNull(1) ?: parts.firstOrNull().orEmpty()
                     textSize = 13f
                     setTextColor(white)
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
                     maxLines = 2
+                    setPadding(0, dp(3), 0, 0)
                 })
-                caption.addView(TextView(this@MainActivity).apply {
-                    text = "AÇ  ›"
-                    textSize = 10f
+                content.addView(TextView(this@MainActivity).apply {
+                    text = "KEŞFET  ›"
+                    textSize = 9f
+                    letterSpacing = 0.10f
                     setTextColor(turquoise)
-                    setPadding(0, dp(4), 0, 0)
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setPadding(0, dp(5), 0, 0)
                 })
-                content.addView(caption, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(content, FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
                 ))
@@ -1192,7 +1217,7 @@ class MainActivity : Activity() {
                 weightSum = 2f
             }
             row.forEach { tile ->
-                tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(126), 1f).apply {
                     if (tileRow.childCount > 0) marginStart = dp(8)
                     bottomMargin = dp(8)
                 })
