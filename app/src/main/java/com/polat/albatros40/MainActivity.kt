@@ -65,6 +65,7 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var allEntries: List<M3uEntry> = emptyList()
     private var epgProgrammes: List<XmltvProgramme> = emptyList()
+    @Volatile private var epgLoadGeneration = 0
     private var displayedEntries: List<M3uEntry> = emptyList()
     private var activePlaybackQueue: List<M3uEntry> = emptyList()
     private var selectedEntry: M3uEntry? = null
@@ -787,6 +788,7 @@ class MainActivity : Activity() {
         refreshSleepTimer()
         initializePlayer()
         restoreLastPlaylist()
+        restoreCachedEpgGuide()
         handleIncomingIntent(intent)
     }
 
@@ -1999,7 +2001,38 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun restoreCachedEpgGuide() {
+        val requestId = ++epgLoadGeneration
+        Thread {
+            val cached = try {
+                openFileInput(EPG_CACHE_FILE).use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > 8 * 1024 * 1024) throw IllegalArgumentException("EPG önbelleği sınırı aşıyor.")
+                        output.write(buffer, 0, count)
+                    }
+                    XmltvParser.parse(output.toByteArray().toString(Charsets.UTF_8))
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+            mainHandler.post {
+                if (requestId == epgLoadGeneration && cached.isNotEmpty()) {
+                    epgProgrammes = cached
+                    renderEntries(searchInput.text.toString())
+                    status.text = "Kayıtlı EPG hazır: ${cached.size} program."
+                }
+            }
+        }.start()
+    }
+
     private fun loadEpgGuide() {
+        val requestId = ++epgLoadGeneration
         val urls = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getStringSet(KEY_EPG_URLS, emptySet()).orEmpty().toList()
         if (urls.isEmpty()) {
@@ -2011,6 +2044,7 @@ class MainActivity : Activity() {
         Thread {
             var parsed: List<XmltvProgramme> = emptyList()
             var failure: String? = null
+            var successfulXml: ByteArray? = null
             for (endpoint in urls.take(3)) {
                 var connection: HttpURLConnection? = null
                 try {
@@ -2035,20 +2069,30 @@ class MainActivity : Activity() {
                         output.toByteArray()
                     }
                     parsed = XmltvParser.parse(bytes.toString(Charsets.UTF_8))
-                    if (parsed.isNotEmpty()) break
+                    if (parsed.isNotEmpty()) {
+                        successfulXml = bytes
+                        break
+                    }
                 } catch (error: Exception) {
                     failure = error.message ?: "EPG indirilemedi."
                 } finally {
                     connection?.disconnect()
                 }
             }
+            if (requestId == epgLoadGeneration && parsed.isNotEmpty() && successfulXml != null) {
+                try {
+                    openFileOutput(EPG_CACHE_FILE, MODE_PRIVATE).use { it.write(successfulXml) }
+                } catch (_: Exception) {
+                    // The guide remains available for this session even if caching fails.
+                }
+            }
             mainHandler.post {
-                if (parsed.isNotEmpty()) {
+                if (requestId == epgLoadGeneration && parsed.isNotEmpty()) {
                     epgProgrammes = parsed
                     renderEntries(searchInput.text.toString())
                     status.text = "EPG yüklendi: ${parsed.size} program kaydı."
                     Toast.makeText(this, "Program rehberi yüklendi.", Toast.LENGTH_SHORT).show()
-                } else {
+                } else if (requestId == epgLoadGeneration) {
                     status.text = failure ?: "EPG dosyasında okunabilir program bulunamadı."
                     Toast.makeText(this, "EPG yüklenemedi.", Toast.LENGTH_LONG).show()
                 }
@@ -2570,6 +2614,7 @@ class MainActivity : Activity() {
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
         private const val KEY_EPG_URLS = "playlist_epg_urls"
+        private const val EPG_CACHE_FILE = "mola_epg_cache.xml"
         private const val KEY_LAST_CHANNEL_URL = "last_channel_url"
         private const val KEY_LAST_CHANNEL_NAME = "last_channel_name"
         private const val KEY_FAVORITE_IDS = "favorite_channel_ids"
