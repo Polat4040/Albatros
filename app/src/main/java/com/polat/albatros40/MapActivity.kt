@@ -437,13 +437,21 @@ class MapActivity : Activity() {
                     ?: throw IllegalStateException("Rota bulunamadı")
                 if (routes.length() == 0) throw IllegalStateException("Rota bulunamadı")
                 val choices = ArrayList<JSONObject>()
-                val labels = ArrayList<String>()
-                for (i in 0 until routes.length()) {
-                    val route = routes.getJSONObject(i)
-                    choices += route
-                    labels += "Rota ${i + 1} • %.1f km • yaklaşık %.0f dk".format(
-                        route.optDouble("distance") / 1000.0,
-                        route.optDouble("duration") / 60.0
+                for (i in 0 until routes.length()) choices += routes.getJSONObject(i)
+                val fastestDuration = choices.minOf { it.optDouble("duration", Double.POSITIVE_INFINITY) }
+                val shortestDistance = choices.minOf { it.optDouble("distance", Double.POSITIVE_INFINITY) }
+                val labels = choices.mapIndexed { index, route ->
+                    val duration = route.optDouble("duration")
+                    val distance = route.optDouble("distance")
+                    val tags = buildList {
+                        if (duration.isFinite() && duration == fastestDuration) add("EN HIZLI")
+                        if (distance.isFinite() && distance == shortestDistance) add("EN KISA")
+                    }
+                    val suffix = if (tags.isEmpty()) "" else " • " + tags.joinToString(" / ")
+                    "Rota ${index + 1} • %.1f km • yaklaşık %.0f dk%s".format(
+                        distance / 1000.0,
+                        duration / 60.0,
+                        suffix
                     )
                 }
                 runOnUiThread {
