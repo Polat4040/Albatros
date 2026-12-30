@@ -2607,9 +2607,9 @@ class MainActivity : Activity() {
         if (existing == null) {
             voicePromptTts = android.speech.tts.TextToSpeech(this) { result ->
                 val tts = voicePromptTts
-                voicePromptTtsReady = result == android.speech.tts.TextToSpeech.SUCCESS && tts != null
-                if (voicePromptTtsReady) {
-                    val language = tts!!.setLanguage(java.util.Locale("tr", "TR"))
+                voicePromptTtsReady = false
+                if (result == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
+                    val language = tts.setLanguage(java.util.Locale("tr", "TR"))
                     voicePromptTtsReady = language != android.speech.tts.TextToSpeech.LANG_MISSING_DATA &&
                         language != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
                     if (voicePromptTtsReady) {
