@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import android.location.LocationManager
 import android.os.Bundle
@@ -61,6 +63,7 @@ class MainActivity : Activity() {
     private lateinit var searchInput: EditText
     private lateinit var playerView: PlayerView
     private lateinit var videoScaleControls: View
+    private var audioVisualizer: AudioVisualizerView? = null
     private var videoResizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -333,6 +336,7 @@ class MainActivity : Activity() {
                 getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                     .putBoolean(KEY_RADIO_ONLY, radioOnly).apply()
                 text = if (radioOnly) "TV KANALLARINA GEÇ" else "RADYO İSTASYONLARINA GEÇ"
+                updateMediaModeVisuals()
                 renderEntries(searchInput.text.toString())
             }
         }
@@ -877,6 +881,8 @@ class MainActivity : Activity() {
         contentScreen.addView(mediaSectionTitle, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+        audioVisualizer = AudioVisualizerView(this).apply { visibility = View.GONE }
+        contentScreen.addView(audioVisualizer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76)))
         // Player first, followed by search, settings and channel cards.
         contentScreen.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -958,6 +964,7 @@ class MainActivity : Activity() {
             contentScreen.visibility = View.VISIBLE
             radioOnly = radio
             mediaSectionTitle.text = if (radio) "RADYO İSTASYONLARI" else "CANLI TV"
+            updateMediaModeVisuals()
             searchInput.hint = if (radio) "Radyo istasyonu veya kategori ara" else "Kanal, kategori veya TVG kimliği ara"
             searchInput.visibility = View.VISIBLE
             clearSearchButton.visibility = View.VISIBLE
@@ -1128,6 +1135,8 @@ class MainActivity : Activity() {
         weatherSpeechController?.shutdown()
         weatherSpeechController = null
         if (::playerView.isInitialized) playerView.player = null
+        audioVisualizer?.setPlaying(false)
+        audioVisualizer = null
 
         // Release only this Activity's controller connection; the playback service can keep playing.
         controllerFuture?.let(MediaController::releaseFuture)
@@ -1591,6 +1600,7 @@ class MainActivity : Activity() {
                         repeatButton.text = repeatModeLabel(repeatMode)
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        audioVisualizer?.setPlaying(isPlaying && radioOnly)
                         playPauseButton.text = if (isPlaying) "Ⅱ DURAKLAT" else "▶ OYNAT"
                         if (isPlaying) {
                             selectedEntry?.let(::rememberRecentChannel)
@@ -1598,6 +1608,7 @@ class MainActivity : Activity() {
                         }
                     }
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        audioVisualizer?.setPlaying(controller.isPlaying && radioOnly)
                         playPauseButton.text = if (playWhenReady) "Ⅱ DURAKLAT" else "▶ OYNAT"
                     }
                     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -3481,6 +3492,44 @@ class MainActivity : Activity() {
         mainHandler.post {
             if (!isFinishing && !isDestroyed) confirmParkedAndStartVoiceCommand()
         }
+    }
+
+    private fun updateMediaModeVisuals() {
+        audioVisualizer?.apply {
+            visibility = if (radioOnly) View.VISIBLE else View.GONE
+            setAccent(if (radioOnly) Color.rgb(31, 190, 184) else Color.rgb(255, 190, 75))
+            setPlaying(mediaController?.isPlaying == true && radioOnly)
+        }
+    }
+
+    /** Playback-state animation; no microphone or raw audio capture is used. */
+    private class AudioVisualizerView(context: android.content.Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var playing = false
+        private var accent = Color.rgb(31, 190, 184)
+        private val startedAt = android.os.SystemClock.uptimeMillis()
+        fun setPlaying(value: Boolean) { if (playing != value) { playing = value; invalidate() } }
+        fun setAccent(value: Int) { accent = value; invalidate() }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val count = 30
+            val gap = width * 0.012f
+            val barWidth = ((width - gap * (count - 1)) / count).coerceAtLeast(1f)
+            val center = height / 2f
+            val phase = (android.os.SystemClock.uptimeMillis() - startedAt) / 260.0
+            paint.color = accent
+            for (i in 0 until count) {
+                val wave = (kotlin.math.sin(phase + i * 0.48) + 1.0) / 2.0
+                val wave2 = (kotlin.math.sin(phase * 0.63 - i * 0.31) + 1.0) / 2.0
+                val factor = if (playing) 0.18 + wave * 0.68 + wave2 * 0.14 else 0.10
+                val h = (height * factor).toFloat().coerceIn(dp(5).toFloat(), height.toFloat())
+                val left = i * (barWidth + gap)
+                paint.alpha = if (playing) 210 else 75
+                canvas.drawRoundRect(left, center - h / 2f, left + barWidth, center + h / 2f, barWidth / 2f, barWidth / 2f, paint)
+            }
+            if (playing && isShown) postInvalidateDelayed(45L)
+        }
+        private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
     }
 
     companion object {
