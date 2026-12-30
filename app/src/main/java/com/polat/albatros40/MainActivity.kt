@@ -2781,7 +2781,6 @@ class MainActivity : Activity() {
             return
         }
         mediaNavigationAction?.invoke()
-        mediaNavigationAction?.invoke()
         radioOnly = radio
         favoritesOnly = false
         selectedCategory = null
@@ -2826,6 +2825,7 @@ class MainActivity : Activity() {
             }
             return
         }
+        mediaNavigationAction?.invoke()
         radioOnly = radio
         favoritesOnly = false
         selectedCategory = null
