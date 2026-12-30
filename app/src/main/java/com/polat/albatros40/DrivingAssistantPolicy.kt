@@ -27,15 +27,23 @@ internal object DrivingAssistantPolicy {
         DrivingEvent.GPS_UNAVAILABLE -> DrivingPrompt.GPS_UNAVAILABLE
     }
 
-    /** Reject duplicate prompts until the cooldown expires; time must be monotonic. */
+    /**
+     * Suppress repeated instances of the same event, but allow a different safety
+     * event immediately so a recent GPS message cannot silence a speed warning.
+     * Time values must come from the monotonic elapsed-realtime clock.
+     */
     fun shouldSpeak(
+        event: DrivingEvent,
         nowElapsedMs: Long,
+        lastEvent: DrivingEvent?,
         lastSpokenElapsedMs: Long?,
         cooldownMs: Long = DEFAULT_COOLDOWN_MS
     ): Boolean {
         if (nowElapsedMs < 0L || cooldownMs < 0L) return false
-        if (lastSpokenElapsedMs == null) return true
+        if (lastEvent == null && lastSpokenElapsedMs == null) return true
+        if (lastEvent == null || lastSpokenElapsedMs == null) return false
         if (lastSpokenElapsedMs < 0L || nowElapsedMs < lastSpokenElapsedMs) return false
+        if (event != lastEvent) return true
         return nowElapsedMs - lastSpokenElapsedMs >= cooldownMs
     }
 }
