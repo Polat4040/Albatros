@@ -10,7 +10,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 internal data class XtreamCatalog(val entries: List<M3uEntry>, val liveCount: Int, val movieCount: Int, val seriesCount: Int)
-internal data class XtreamEpisode(val season: String, val entry: M3uEntry)
+internal data class XtreamEpisode(val season: String, val episodeNumber: Int, val entry: M3uEntry)
 
 internal class XtreamApiClient(private val server: String, private val username: String, private val password: String) {
     private val base = server.trim().trimEnd('/')
@@ -48,10 +48,11 @@ internal class XtreamApiClient(private val server: String, private val username:
                 val info = item.optJSONObject("info")
                 val icon = info?.optString("movie_image")?.takeIf(String::isNotBlank)
                 val attrs = mapOf("xtream-type" to "episode", "xtream-id" to id, "xtream-series-id" to seriesId)
-                episodes += XtreamEpisode(seasonName, M3uEntry(title, streamUrl, null, "Sezon $seasonName", null, icon, attrs))
+                val episodeNumber = item.optInt("episode_num", index + 1).coerceAtLeast(0)
+                episodes += XtreamEpisode(seasonName, episodeNumber, M3uEntry(title, streamUrl, null, "Sezon $seasonName", null, icon, attrs))
             }
         }
-        return episodes.sortedWith(compareBy<XtreamEpisode>({ it.season.toIntOrNull() ?: Int.MAX_VALUE }, { it.entry.name }))
+        return episodes.sortedWith(compareBy<XtreamEpisode>({ it.season.toIntOrNull() ?: Int.MAX_VALUE }, { it.episodeNumber }, { it.entry.name }))
     }
 
     private fun categoryMap(array: JSONArray): Map<String, String> = buildMap {
