@@ -2445,28 +2445,38 @@ class MainActivity : Activity() {
     }
 
     private fun confirmParkedAndStartVoiceCommand() {
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        if (preferences.getBoolean(KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED, false)) {
+            startVoiceRecognition()
+            return
+        }
         AlertDialog.Builder(this)
             .setTitle("Türkçe sesli komut")
-            .setMessage("Ses tanıma ekranını yalnızca araç güvenli bir yerde park halindeyken aç. Sürüş sırasında kullanma.")
-            .setPositiveButton("PARK HALİNDEYİM, DEVAM ET") { _, _ ->
-                try {
-                    val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                        putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,
-                            "Türkçe komutunu söyle: TV aç, Radyo aç, Kanal D'yi aç, anasayfaya dön")
-                        putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                    }
-                    startActivityForResult(intent, REQUEST_VOICE_COMMAND)
-                } catch (_: ActivityNotFoundException) {
-                    status.text = "Bu cihazda Türkçe ses tanıma hizmeti bulunamadı."
-                } catch (error: Exception) {
-                    status.text = "Ses tanıma başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
-                }
+            .setMessage("Sesli komut özelliğini ilk kez etkinleştiriyorsun. Ses tanımayı yalnızca araç güvenli bir yerde park halindeyken başlat. Sürüş sırasında ekrana bakma veya telefonu elle kullanma. Bu güvenlik onayı sonraki kullanımlar için hatırlanır.")
+            .setPositiveButton("PARK HALİNDEYİM, ONAYLA") { _, _ ->
+                preferences.edit().putBoolean(KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED, true).apply()
+                startVoiceRecognition()
             }
             .setNegativeButton("İPTAL", null)
             .show()
+    }
+
+    private fun startVoiceRecognition() {
+        try {
+            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,
+                    "Türkçe komutunu söyle: TV aç, Radyo aç, Kanal D'yi aç, anasayfaya dön")
+                putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            }
+            startActivityForResult(intent, REQUEST_VOICE_COMMAND)
+        } catch (_: ActivityNotFoundException) {
+            status.text = "Bu cihazda Türkçe ses tanıma hizmeti bulunamadı."
+        } catch (error: Exception) {
+            status.text = "Ses tanıma başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
+        }
     }
 
     private fun executeVoiceCommand(phrase: String) {
@@ -3763,6 +3773,7 @@ class MainActivity : Activity() {
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
         private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val KEY_STEERING_WHEEL_SHORTCUT_ENABLED = "steering_wheel_shortcut_enabled"
+        private const val KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED = "voice_parked_confirmation_accepted"
         const val EXTRA_STEERING_VOICE_ASSISTANT = "extra_steering_voice_assistant"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
