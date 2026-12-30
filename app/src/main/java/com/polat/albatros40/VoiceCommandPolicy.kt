@@ -31,8 +31,8 @@ internal object VoiceCommandPolicy {
         if (exact("sonraki", "sonraki kanal", "ileri")) return Command(Action.NEXT)
         if (exact("onceki", "onceki kanal", "geri")) return Command(Action.PREVIOUS)
 
-        if (normalized.matches(Regex("(tv|televizyon) (ac|baslat)"))) return Command(Action.OPEN_FIRST_TV)
-        if (normalized.matches(Regex("radyo (ac|baslat)"))) return Command(Action.OPEN_FIRST_RADIO)
+        if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat)"))) return Command(Action.OPEN_FIRST_TV)
+        if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal)"))) return Command(Action.OPEN_FIRST_RADIO)
 
         if (normalized.startsWith("youtube ")) {
             val afterYoutube = original.substringAfter(' ').trim()
