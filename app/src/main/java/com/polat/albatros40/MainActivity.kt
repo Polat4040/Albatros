@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import android.widget.SeekBar
+import android.widget.ScrollView
 import android.media.AudioManager
 import android.widget.TextView
 import android.widget.Toast
@@ -136,6 +137,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(28), dp(24), dp(20))
             setBackgroundColor(navy)
+        }
+
+        // Keep the action controls scrollable while reserving a dedicated,
+        // independently scrolling viewport for the channel RecyclerView.
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
 
         val title = TextView(this).apply {
@@ -434,61 +441,61 @@ class MainActivity : Activity() {
 
         val scroll = channelList
 
-        root.addView(title)
-        root.addView(subtitle)
-        root.addView(importButton)
-        root.addView(urlButton)
-        root.addView(refreshButton)
-        root.addView(favoritesButton)
+        controls.addView(title)
+        controls.addView(subtitle)
+        controls.addView(importButton)
+        controls.addView(urlButton)
+        controls.addView(refreshButton)
+        controls.addView(favoritesButton)
         val manageFavoritesButton = Button(this).apply {
             text = "FAVORİLERİ YÖNET"
             setTextColor(white)
             setBackgroundColor(Color.rgb(85, 75, 35))
             setOnClickListener { showFavoritesManager() }
         }
-        root.addView(manageFavoritesButton)
+        controls.addView(manageFavoritesButton)
         val recentButton = Button(this).apply {
             text = "SON ÇALINANLAR"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { showRecentChannels() }
         }
-        root.addView(recentButton)
+        controls.addView(recentButton)
         val exportFavoritesButton = Button(this).apply {
             text = "FAVORİLERİ DIŞA AKTAR"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { exportFavorites() }
         }
-        root.addView(exportFavoritesButton)
+        controls.addView(exportFavoritesButton)
         val exportPlaylistButton = Button(this).apply {
             text = "TÜM LİSTEYİ DIŞA AKTAR"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { exportPlaylist() }
         }
-        root.addView(exportPlaylistButton)
+        controls.addView(exportPlaylistButton)
         val exportVisibleButton = Button(this).apply {
             text = "GÖRÜNEN KANALLARI DIŞA AKTAR"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { exportVisibleEntries() }
         }
-        root.addView(exportVisibleButton)
+        controls.addView(exportVisibleButton)
         val playlistInfoButton = Button(this).apply {
             text = "LİSTE BİLGİSİ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { showPlaylistInfo() }
         }
-        root.addView(playlistInfoButton)
+        controls.addView(playlistInfoButton)
         val resetFiltersButton = Button(this).apply {
             text = "FİLTRELERİ SIFIRLA"
             setTextColor(white)
             setBackgroundColor(Color.rgb(85, 75, 35))
             setOnClickListener { resetFilters() }
         }
-        root.addView(resetFiltersButton)
+        controls.addView(resetFiltersButton)
         val jumpToSelectedButton = Button(this).apply {
             text = "SEÇİLİ KANALA GİT"
             setTextColor(white)
@@ -508,47 +515,59 @@ class MainActivity : Activity() {
                 }
             }
         }
-        root.addView(jumpToSelectedButton)
+        controls.addView(jumpToSelectedButton)
         val selectedChannelInfoButton = Button(this).apply {
             text = "SEÇİLİ KANAL BİLGİSİ / PAYLAŞ"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { showSelectedChannelInfo() }
         }
-        root.addView(selectedChannelInfoButton)
+        controls.addView(selectedChannelInfoButton)
         val notificationSettingsButton = Button(this).apply {
             text = "BİLDİRİM AYARLARI"
             setTextColor(white)
             setBackgroundColor(Color.rgb(48, 71, 105))
             setOnClickListener { openNotificationSettings() }
         }
-        root.addView(notificationSettingsButton)
+        controls.addView(notificationSettingsButton)
         val backgroundPlaybackHelpButton = Button(this).apply {
             text = "XIAOMI / SAMSUNG / HUAWEI UYUMLULUK AYARLARI"
             setTextColor(white)
             setBackgroundColor(Color.rgb(38, 91, 104))
             setOnClickListener { showManufacturerBackgroundPlaybackHelp() }
         }
-        root.addView(backgroundPlaybackHelpButton)
-        root.addView(radioButton)
-        root.addView(categoryButton)
-        root.addView(duplicatesButton)
-        root.addView(sortButton)
-        root.addView(viewButton)
-        root.addView(groupsButton)
-        root.addView(speedLimitButton)
-        root.addView(sleepTimerButton)
-        root.addView(playbackOptions)
-        root.addView(channelNavigation)
-        root.addView(status)
-        root.addView(volumeLabel)
-        root.addView(volumeControl)
-        root.addView(playerView, LinearLayout.LayoutParams(
+        controls.addView(backgroundPlaybackHelpButton)
+        controls.addView(radioButton)
+        controls.addView(categoryButton)
+        controls.addView(duplicatesButton)
+        controls.addView(sortButton)
+        controls.addView(viewButton)
+        controls.addView(groupsButton)
+        controls.addView(speedLimitButton)
+        controls.addView(sleepTimerButton)
+        controls.addView(playbackOptions)
+        controls.addView(channelNavigation)
+        controls.addView(status)
+        controls.addView(volumeLabel)
+        controls.addView(volumeControl)
+        controls.addView(playerView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (210 * resources.displayMetrics.density).toInt()
         ))
-        root.addView(searchBar)
-        root.addView(scroll, LinearLayout.LayoutParams(
+        controls.addView(searchBar)
+
+        val controlsScroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            addView(controls, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(controlsScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.15f
+        ))
+        root.addView(channelList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
