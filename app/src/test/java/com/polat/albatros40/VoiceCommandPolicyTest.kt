@@ -27,9 +27,11 @@ class VoiceCommandPolicyTest {
     @Test fun recognizesFirstTvAndRadio() {
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV aç")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("Televizyonu aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV izle")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV yi başlat")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyo aç")?.action)
         assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyoyu aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyo dinle")?.action)
     }
 
     @Test fun extractsNamedChannelsAndRadioStations() {
@@ -42,6 +44,15 @@ class VoiceCommandPolicyTest {
         val radioSuffix = VoiceCommandPolicy.parse("Power Türk radyosunu aç")
         assertEquals(VoiceCommandPolicy.Action.OPEN_RADIO_NAMED, radioSuffix?.action)
         assertEquals("Power Türk", radioSuffix?.query)
+        val radioListen = VoiceCommandPolicy.parse("Power Türk radyosunu dinle")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_RADIO_NAMED, radioListen?.action)
+        assertEquals("Power Türk", radioListen?.query)
+        val radioListenPrefix = VoiceCommandPolicy.parse("Radyo Power Türk dinle")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_RADIO_NAMED, radioListenPrefix?.action)
+        assertEquals("Power Türk", radioListenPrefix?.query)
+        val tvWatch = VoiceCommandPolicy.parse("Kanal D'yi izle")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, tvWatch?.action)
+        assertEquals("D", tvWatch?.query)
         val radioAfterPrefix = VoiceCommandPolicy.parse("Radyo aç Power Türk")
         assertEquals(VoiceCommandPolicy.Action.OPEN_RADIO_NAMED, radioAfterPrefix?.action)
         assertEquals("Power Türk", radioAfterPrefix?.query)
