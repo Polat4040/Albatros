@@ -83,6 +83,8 @@ class MainActivity : Activity() {
     private lateinit var sleepTimerButton: Button
     private lateinit var speedLimitButton: Button
     private lateinit var speedLimitSettingsButton: Button
+    private lateinit var voiceAssistantButton: Button
+    private var voiceAssistantEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
     private var speedLimitEnabled = false
     private var sleepTimerDeadlineMs = 0L
@@ -314,6 +316,22 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(85, 75, 35))
             setOnClickListener { showSpeedLimitSettings() }
         }
+        voiceAssistantButton = Button(this).apply {
+            setTextColor(white)
+            setBackgroundColor(Color.rgb(38, 91, 104))
+            setOnClickListener {
+                voiceAssistantEnabled = !voiceAssistantEnabled
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_VOICE_ASSISTANT_ENABLED, voiceAssistantEnabled).apply()
+                updateVoiceAssistantButtonLabel()
+                status.text = if (voiceAssistantEnabled) {
+                    "Sürüş asistanının sesli uyarıları açıldı."
+                } else {
+                    "Sürüş asistanının sesli uyarıları kapatıldı; görsel hız uyarıları devam eder."
+                }
+            }
+        }
+        updateVoiceAssistantButtonLabel()
 
         sleepTimerButton = Button(this).apply {
             text = "UYKU ZAMANLAYICI"
@@ -587,6 +605,7 @@ class MainActivity : Activity() {
         controls.addView(groupsButton)
         controls.addView(speedLimitButton)
         controls.addView(speedLimitSettingsButton)
+        controls.addView(voiceAssistantButton)
         controls.addView(sleepTimerButton)
         controls.addView(playbackOptions)
         controls.addView(channelNavigation)
@@ -664,6 +683,8 @@ class MainActivity : Activity() {
         updateSortButtonLabel()
         updateViewButtonLabel()
         speedLimitEnabled = preferences.getBoolean(KEY_SPEED_LIMIT_ENABLED, false)
+        voiceAssistantEnabled = preferences.getBoolean(KEY_VOICE_ASSISTANT_ENABLED, true)
+        updateVoiceAssistantButtonLabel()
         speedLimitKmh = SpeedLimitTrigger.normalizeLimitKmh(
             preferences.getInt(KEY_SPEED_LIMIT_KMH, SpeedLimitTrigger.DEFAULT_LIMIT_KMH)
         )
@@ -996,6 +1017,10 @@ class MainActivity : Activity() {
 
     private fun updateSpeedLimitButtonLabel() {
         speedLimitButton.text = "${speedLimitKmh} KM/SA HIZ UYARISI: ${if (speedLimitEnabled) "AÇIK" else "KAPALI"}"
+    }
+
+    private fun updateVoiceAssistantButtonLabel() {
+        voiceAssistantButton.text = "SÜRÜŞ ASİSTANI SESLİ UYARI: ${if (voiceAssistantEnabled) "AÇIK" else "KAPALI"}"
     }
 
     private fun enableSpeedWarningWithRequiredPermissions() {
@@ -2274,6 +2299,7 @@ class MainActivity : Activity() {
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SPEED_LIMIT_ENABLED = "speed_limit_warning_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_warning_kmh"
+        private const val KEY_VOICE_ASSISTANT_ENABLED = "voice_assistant_enabled"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
