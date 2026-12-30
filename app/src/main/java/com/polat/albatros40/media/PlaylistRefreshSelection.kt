@@ -14,7 +14,9 @@ internal object PlaylistRefreshSelection {
             if (!currentMediaId.isNullOrBlank()) {
                 // A stable player ID distinguishes entries that share both URL and title.
                 // Treat it as authoritative rather than highlighting a different channel.
-                return entries.firstOrNull {
+                // A stable ID is authoritative, but duplicate IDs are still ambiguous.
+                // Do not highlight the first duplicate row arbitrarily.
+                return entries.singleOrNull {
                     it.url == currentUrl && M3uEntryIdentity.forEntry(it) == currentMediaId
                 }
             }

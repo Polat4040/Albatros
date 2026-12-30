@@ -32,6 +32,17 @@ class PlaylistRefreshSelectionTest {
     }
 
     @Test
+    fun duplicateStableMediaIdsDoNotHighlightAnArbitraryDuplicateRow() {
+        val duplicate = entry("News", "https://example.test/live")
+        assertNull(
+            PlaylistRefreshSelection.resolve(
+                listOf(duplicate, duplicate), duplicate.url, duplicate.name, null, null,
+                M3uEntryIdentity.forEntry(duplicate)
+            )
+        )
+    }
+
+    @Test
     fun staleStableMediaIdDoesNotHighlightAnotherChannelWithSameUrlAndTitle() {
         val replacement = M3uEntry("News", "https://example.test/live", null, "Sports", null, null, emptyMap())
         val removed = M3uEntry("News", replacement.url, null, "World", null, null, emptyMap())
