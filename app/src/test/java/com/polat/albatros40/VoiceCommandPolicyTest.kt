@@ -1,0 +1,44 @@
+package com.polat.albatros40
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class VoiceCommandPolicyTest {
+    @Test fun recognizesHomeAndPlaybackCommands() {
+        assertEquals(VoiceCommandPolicy.Action.HOME, VoiceCommandPolicy.parse("Anasayfaya dön")?.action)
+        assertEquals(VoiceCommandPolicy.Action.PLAY, VoiceCommandPolicy.parse("Oynat")?.action)
+        assertEquals(VoiceCommandPolicy.Action.PAUSE, VoiceCommandPolicy.parse("Duraklat")?.action)
+        assertEquals(VoiceCommandPolicy.Action.NEXT, VoiceCommandPolicy.parse("Sonraki kanal")?.action)
+        assertEquals(VoiceCommandPolicy.Action.PREVIOUS, VoiceCommandPolicy.parse("Önceki kanal")?.action)
+    }
+
+    @Test fun recognizesFirstTvAndRadio() {
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_TV, VoiceCommandPolicy.parse("TV aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_FIRST_RADIO, VoiceCommandPolicy.parse("Radyo aç")?.action)
+    }
+
+    @Test fun extractsNamedChannelsAndRadioStations() {
+        val tv = VoiceCommandPolicy.parse("Kanal D'yi aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, tv?.action)
+        assertEquals("D", tv?.query)
+        val radio = VoiceCommandPolicy.parse("Radyo Power Türk aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_RADIO_NAMED, radio?.action)
+        assertEquals("Power Türk", radio?.query)
+        val tvAfterPrefix = VoiceCommandPolicy.parse("TV aç Kanal D")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, tvAfterPrefix?.action)
+        assertEquals("D", tvAfterPrefix?.query)
+    }
+
+    @Test fun extractsYoutubeFilmSearch() {
+        val command = VoiceCommandPolicy.parse("YouTube film aç Interstellar")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, command?.action)
+        assertEquals("Interstellar", command?.query)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube film aç")?.action)
+    }
+
+    @Test fun rejectsUnknownAndEmptyNamedCommands() {
+        assertNull(VoiceCommandPolicy.parse("hava nasıl"))
+        assertNull(VoiceCommandPolicy.parse("Kanal aç"))
+    }
+}
