@@ -61,6 +61,15 @@ private class AlbatrosCarHomeScreen(
                     )
                 )
             })
+            .addItem(folderRow("Son Çalınanlar", recentEntries(entries).size) {
+                screenManager.push(
+                    AlbatrosCarChannelScreen(
+                        carContext,
+                        "Son Çalınanlar",
+                        recentEntries(entries)
+                    )
+                )
+            })
             .addItem(folderRow("Radyo", entries.count(AndroidAutoCategory::isRadioEntry)) {
                 screenManager.push(
                     AlbatrosCarChannelScreen(
@@ -81,6 +90,28 @@ private class AlbatrosCarHomeScreen(
             .setHeaderAction(Action.APP_ICON)
             .setSingleList(list.build())
             .build()
+    }
+
+    private fun recentEntries(entries: List<M3uEntry>): List<M3uEntry> {
+        val raw = carContext.getSharedPreferences("albatros40_preferences", 0)
+            .getString("recent_played_channels", "[]") ?: "[]"
+        val json = try {
+            org.json.JSONArray(raw)
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
+        val recent = (0 until json.length()).mapNotNull { index ->
+            val item = json.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotBlank() && it != "null" }
+                ?: return@mapNotNull null
+            RecentChannel(
+                url = url,
+                name = item.optString("name").takeIf { it.isNotBlank() && it != "null" },
+                group = item.optString("group").takeIf { it.isNotBlank() && it != "null" },
+                tvgId = item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+        return AndroidAutoCatalogue.recentEntries(entries, recent)
     }
 
     private fun folderRow(title: String, count: Int, onClick: () -> Unit): Row =
