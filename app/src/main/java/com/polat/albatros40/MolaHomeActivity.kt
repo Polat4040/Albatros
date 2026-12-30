@@ -93,7 +93,8 @@ class MolaHomeActivity : Activity() {
                 val tile = shortcut(item.first, item.second, item.third) {
                     when (index * 2 + itemIndex) {
                         0 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
-                        1, 2, 3 -> openPlayer()
+                        1, 3 -> openPlayer(radioMode = true)
+                        2 -> openPlayer()
                         4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
                         else -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
                     }
@@ -144,8 +145,10 @@ class MolaHomeActivity : Activity() {
         setContentView(root)
     }
 
-    private fun openPlayer() {
-        startActivity(Intent(this, MainActivity::class.java))
+    private fun openPlayer(radioMode: Boolean = false) {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            if (radioMode) putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, true)
+        })
     }
 
     private fun label(value: String, color: Int, size: Float, bold: Boolean): TextView =
