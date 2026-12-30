@@ -7,6 +7,7 @@ import androidx.car.app.CarAppService
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.model.Action
+import androidx.car.app.model.CarText
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
@@ -144,7 +145,9 @@ private class AlbatrosCarChannelScreen(
         return ListTemplate.Builder()
             .setTitle(title)
             .setHeaderAction(Action.BACK)
-            .setSingleList(list.build())
+            .setSingleList(
+                list.setNoItemsMessage(CarText.create("Bu klasörde yayın bulunamadı.")).build()
+            )
             .build()
     }
 
