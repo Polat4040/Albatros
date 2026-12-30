@@ -2885,9 +2885,18 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     if (loadGeneration != playlistLoadGeneration || isFinishing || isDestroyed) return@post
-                    status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
-                    Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
-                    // Preserve the currently displayed playlist and its selection on import failure.
+                    if (rememberForRefresh == null) {
+                        // A stale/empty previously selected file must never leave first-launch TV and radio empty.
+                        status.text = "Kayıtlı liste açılamadı; Türkiye TV ve radyo listesi yükleniyor…"
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .remove(KEY_LAST_PLAYLIST)
+                            .apply()
+                        downloadPlaylist(DEFAULT_TURKEY_TV_URL)
+                    } else {
+                        status.text = "Liste açılamadı: ${error.localizedMessage ?: "Bilinmeyen hata"}"
+                        Toast.makeText(this, "M3U dosyası okunamadı.", Toast.LENGTH_SHORT).show()
+                    }
+                    // Preserve the currently displayed playlist and its selection on user-import failure.
                 }
             }
         }.start()
