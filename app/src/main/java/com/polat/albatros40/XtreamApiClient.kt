@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.util.Locale
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -14,6 +15,12 @@ internal data class XtreamEpisode(val season: String, val episodeNumber: Int, va
 
 internal class XtreamApiClient(private val server: String, private val username: String, private val password: String) {
     private val base = server.trim().trimEnd('/')
+
+    init {
+        require(isValidServer(base)) { "Geçersiz Xtream sunucu adresi." }
+        require(username.isNotBlank() && username.none(Char::isWhitespace)) { "Geçersiz Xtream kullanıcı adı." }
+        require(password.isNotBlank() && password.none(Char::isWhitespace)) { "Geçersiz Xtream şifresi." }
+    }
 
     fun loadCatalog(): XtreamCatalog {
         val auth = requestObject()
@@ -125,7 +132,7 @@ internal class XtreamApiClient(private val server: String, private val username:
         private const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
         fun isValidServer(value: String): Boolean {
             val uri = runCatching { URI(value.trim().trimEnd('/')) }.getOrNull() ?: return false
-            return uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+            return uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.userInfo == null &&
                 uri.query == null && uri.fragment == null && (uri.port == -1 || uri.port in 1..65535) && (uri.path.isEmpty() || uri.path == "/")
         }
     }
