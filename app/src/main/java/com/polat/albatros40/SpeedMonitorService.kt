@@ -53,7 +53,9 @@ class SpeedMonitorService : Service() {
                 warningShown = true
                 showSpeedAlert(speedKmh)
                 speakAssistant(DrivingEvent.SPEED_LIMIT_REACHED, speedKmh, limitKmh)
-            } else if (SpeedLimitTrigger.shouldReset(speedKmh, limitKmh)) {
+            } else if (warningShown && SpeedLimitTrigger.shouldReset(speedKmh, limitKmh)) {
+                // Announce that the speed has dropped only after this service
+                // has actually issued a threshold warning in the current session.
                 warningShown = false
                 speakAssistant(DrivingEvent.SPEED_LIMIT_CLEARED)
                 notificationManager().notify(
