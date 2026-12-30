@@ -12,6 +12,18 @@ class PlaylistUrlValidatorTest {
     }
 
     @Test
+    fun acceptsUppercaseHttpsSchemeUnderTurkishDefaultLocale() {
+        val previous = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+            assertTrue(PlaylistUrlValidator.isValid("HTTPS://example.test/list.m3u"))
+            assertTrue(PlaylistUrlValidator.isValid("HTTP://example.test/list.m3u"))
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
+    }
+
+    @Test
     fun rejectsMissingHostAndUnsupportedSchemes() {
         assertFalse(PlaylistUrlValidator.isValid("https:///list.m3u"))
         assertFalse(PlaylistUrlValidator.isValid("ftp://example.test/list.m3u"))
