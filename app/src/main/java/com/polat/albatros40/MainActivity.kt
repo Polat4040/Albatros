@@ -2101,13 +2101,23 @@ class MainActivity : Activity() {
         val isShortChannelNumber = normalized.length == 1
         val targetName = if (isShortChannelNumber) "kanal $normalized" else normalized
         val candidates = allEntries.filter { AndroidAutoCategory.isRadioEntry(it) == radio }
-        val entry = candidates.firstOrNull { normalizeVoiceLookup(it.name) == normalized }
-            ?: candidates.firstOrNull {
-                val name = normalizeVoiceLookup(it.name)
-                targetName.length >= 3 && name.contains(targetName)
-            }
+        val exactMatch = candidates.firstOrNull { normalizeVoiceLookup(it.name) == normalized }
+        val partialMatches = if (exactMatch == null && targetName.length >= 3) {
+            candidates.filter { normalizeVoiceLookup(it.name).contains(targetName) }
+        } else {
+            emptyList()
+        }
+        val entry = exactMatch ?: partialMatches.singleOrNull()
         if (entry == null) {
-            status.text = if (radio) "Radyo bulunamadı: $rawName" else "TV kanalı bulunamadı: $rawName"
+            status.text = when {
+                partialMatches.size > 1 -> if (radio) {
+                    "Birden fazla radyo bulundu: $rawName. İstasyonun tam adını söyle."
+                } else {
+                    "Birden fazla kanal bulundu: $rawName. Kanalın tam adını söyle."
+                }
+                radio -> "Radyo bulunamadı: $rawName"
+                else -> "TV kanalı bulunamadı: $rawName"
+            }
             return
         }
         radioOnly = radio
