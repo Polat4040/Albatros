@@ -264,7 +264,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (!playWhenReady) cancelAutomaticRetry()
+                if (!playWhenReady) cancelAutomaticRetry(resetAttempts = true)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
