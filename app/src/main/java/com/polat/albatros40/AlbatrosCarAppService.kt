@@ -12,6 +12,8 @@ import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.validation.HostValidator
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
@@ -131,6 +133,20 @@ private class AlbatrosCarChannelScreen(
     // A slow connection request for an earlier tap must never replace a newer channel choice.
     private var latestPlaybackRequestId = 0L
     private var pendingPlaybackConnection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+
+    init {
+        lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    // Invalidate any callback racing with screen teardown, then cancel its
+                    // unfinished connection attempt. The playback service owns active playback.
+                    latestPlaybackRequestId++
+                    pendingPlaybackConnection?.cancel(true)
+                    pendingPlaybackConnection = null
+                }
+            }
+        )
+    }
 
     override fun onGetTemplate(): Template {
         val list = ItemList.Builder()
