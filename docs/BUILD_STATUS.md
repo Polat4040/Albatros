@@ -1,6 +1,21 @@
 # Albatros40 build status
 
 ## Latest verified build — 2026-12-30
+- Workflow run: #446
+- Run URL: https://github.com/Polat4040/Albatros/actions/runs/52721288138
+- Source commit: 6c38bf7688d253a5a26075c9a940e50d6887b511
+- Result: SUCCESS.
+- Completed steps: JDK 17 setup, stable debug signing-key restore, Gradle setup, unit tests, debug APK build, APK structure/checksum verification, and artifact upload.
+- Artifact: `Albatros40-debug-apk`
+- Artifact ID: 18227728088
+- Artifact archive size: 6,679,149 bytes
+- Artifact SHA-256: `6bfcbbf3c7b438f18f058a80079dce29a912894d7fcd14fb0bce46fc7c06bba5`
+- Artifact expires: 2027-01-29
+- Download: https://github.com/Polat4040/Albatros/actions/runs/52721288138
+- Changes: per-event driving-assistant cooldown policy and regression tests; different safety events are not blocked by another event's cooldown.
+- Verification boundary: CI confirms unit tests, compilation, APK structure/checksum, and artifact upload. Turkish voice availability, audio-focus interaction, and foreground/background behavior still require physical-device testing.
+
+## Previous verified build — 2026-12-30
 - Workflow run: #441
 - Run URL: https://github.com/Polat4040/Albatros/actions/runs/52720861094
 - Source commit: 8e2ac3d0bfbc7f9201ea780925731171d1b95678
