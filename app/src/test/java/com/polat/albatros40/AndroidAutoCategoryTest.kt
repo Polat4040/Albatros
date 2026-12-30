@@ -19,6 +19,7 @@ class AndroidAutoCategoryTest {
         assertFalse(AndroidAutoCategory.isRadioEntry(entry(name = "Radyoaktif", group = "Drama")))
         assertTrue(AndroidAutoCategory.isRadioEntry(entry(name = "Radio-1", group = "Music")))
     }
+
     @Test
     fun matchesFmAsASeparateTokenRatherThanInsideAnotherWord() {
         assertTrue(AndroidAutoCategory.isRadioEntry(entry(name = "FM 90.5", group = null)))
@@ -27,17 +28,32 @@ class AndroidAutoCategoryTest {
     }
 
     @Test
-    fun doesNotClassifyOrdinaryTelevisionChannelsAsRadio() {
+    fun detectsExplicitRadioMetadataFromM3uAttributes() {
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("radio" to "true"))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("tvg-type" to "radio"))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("genre" to "News Radio"))))
+        assertTrue(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("category" to "FM"))))
+    }
+
+    @Test
+    fun ignoresUnrelatedMetadataAndFalseRadioFlags() {
+        assertFalse(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("radio" to "false"))))
+        assertFalse(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("tvg-type" to "television"))))
+        assertFalse(AndroidAutoCategory.isRadioEntry(entry(attributes = mapOf("tvg-logo" to "https://example.test/radio.png"))))
         assertFalse(AndroidAutoCategory.isRadioEntry(entry(name = "National News", group = "General")))
     }
 
-    private fun entry(name: String, group: String?) = M3uEntry(
+    private fun entry(
+        name: String = "Sample channel",
+        group: String? = null,
+        attributes: Map<String, String> = emptyMap()
+    ) = M3uEntry(
         name = name,
         url = "https://example.test/stream",
         durationSeconds = null,
         group = group,
         tvgId = null,
         logoUrl = null,
-        attributes = emptyMap()
+        attributes = attributes
     )
 }
