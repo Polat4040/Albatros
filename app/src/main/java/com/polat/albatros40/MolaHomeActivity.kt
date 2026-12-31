@@ -249,14 +249,11 @@ class MolaHomeActivity : Activity() {
             elevation = dp(9).toFloat()
             setOnClickListener {
                 when (index) {
-                    0 -> openMain(media = true)
-                    1 -> openScreenMirroring()
-                    2 -> openMain(radio = true, media = true)
-                    3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
-                    4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
-                    5 -> Toast.makeText(this@MolaHomeActivity, "Hava durumu yakında açılacak.", Toast.LENGTH_SHORT).show()
-                    6 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
-                    7 -> openMain(media = true, voice = true)
+                    0 -> openMain(media = true) // TV
+                    1 -> openMain(radio = true, media = true) // Radio
+                    2 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java)) // YouTube
+                    3 -> openScreenMirroring() // Screen mirroring
+                    4 -> openMain(media = true) // Music/media library
                 }
             }
             val iconBadge = FrameLayout(this@MolaHomeActivity).apply {
