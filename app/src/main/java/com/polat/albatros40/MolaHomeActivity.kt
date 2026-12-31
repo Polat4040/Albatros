@@ -141,9 +141,9 @@ class MolaHomeActivity : Activity() {
                     when (index) {
                         0 -> Unit
                         1 -> openMain()
-                        2 -> openMain()
+                        2 -> openMain(media = true)
                         3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
-                        4 -> openMain(true)
+                        4 -> openMain(radio = true, media = true)
                     }
                 }
             }
@@ -183,7 +183,7 @@ class MolaHomeActivity : Activity() {
                 when (index) {
                     0 -> openMain(media = true)
                     1 -> openScreenMirroring()
-                    2 -> openMain(true)
+                    2 -> openMain(radio = true, media = true)
                     3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
                     4 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
                     5 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
@@ -208,6 +208,7 @@ class MolaHomeActivity : Activity() {
 
     private fun openMain(radio: Boolean = false, media: Boolean = false) {
         startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radio)
             putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media)
         })
