@@ -31,8 +31,8 @@ class MolaHomeActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val wideLayout = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val heroHeight = if (wideLayout) 340 else 270
-        val shortcutHeight = if (wideLayout) 124 else 116
+        val heroHeight = if (wideLayout) 300 else 250
+        val shortcutHeight = if (wideLayout) 158 else 112
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -79,18 +79,10 @@ class MolaHomeActivity : Activity() {
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_NEVER
         }
-        // Landscape car displays use a two-zone dashboard; phones keep vertical flow.
-        val body = LinearLayout(this).apply {
-            orientation = if (wideLayout) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        }
-        val heroColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            if (wideLayout) setPadding(0, 0, dp(10), 0)
-        }
-        val cardsColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            if (wideLayout) setPadding(dp(10), 0, 0, 0)
-        }
+        // Full-width cinematic hero above a single row of large media tiles.
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val heroColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val cardsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         // Cinematic eagle-and-flag hero artwork, drawn natively so it scales on every screen.
         val hero = FrameLayout(this).apply {
@@ -140,31 +132,23 @@ class MolaHomeActivity : Activity() {
         cardsColumn.addView(section)
 
         val entries = listOf(
-            Triple("▣", "CANLI TV", "Kanal listesi"),
-            Triple("▤", "TELEFON EKRAN YANSITMA", "Telefonunu ekrana yansıt"),
-            Triple("♫", "MÜZİK & RADYO", "Dinle ve keşfet"),
+            Triple("▣", "TV", "Canlı kanallar"),
+            Triple("♫", "RADYO", "Müzik ve yayınlar"),
             Triple("▶", "YOUTUBE", "Video dünyası"),
-            Triple("➤", "NAVİGASYON", "Yolunu bul"),
-            Triple("☀", "HAVA DURUMU", "Güncel durum"),
-            Triple("◎", "İNTERNET", "Web tarayıcısı"),
-            Triple("🎙", "MOLA", "Sesli asistan")
+            Triple("▤", "EKRAN YANSITMA", "Telefon bağlantısı"),
+            Triple("♫", "MÜZİK", "Ses arşivin")
         )
-        entries.chunked(2).forEachIndexed { rowIndex, rowItems ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            rowItems.forEachIndexed { col, item ->
-                val index = rowIndex * 2 + col
-                row.addView(shortcut(item.first, item.second, item.third, index),
-                    LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
-                        if (col > 0) leftMargin = dp(7)
-                    })
-            }
-            cardsColumn.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
-                topMargin = if (rowIndex == 0) 0 else dp(7)
-            })
+        val tileRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        entries.forEachIndexed { index, item ->
+            tileRow.addView(shortcut(item.first, item.second, item.third, index),
+                LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
+                    if (index > 0) leftMargin = dp(8)
+                })
         }
+        cardsColumn.addView(tileRow, LinearLayout.LayoutParams(-1, dp(shortcutHeight)))
         if (wideLayout) {
-            body.addView(heroColumn, LinearLayout.LayoutParams(0, -1, 0.43f))
-            body.addView(cardsColumn, LinearLayout.LayoutParams(0, -1, 0.57f))
+            body.addView(heroColumn, LinearLayout.LayoutParams(-1, 0, 1f))
+            body.addView(cardsColumn, LinearLayout.LayoutParams(-1, dp(shortcutHeight + 42)))
         } else {
             body.addView(heroColumn, LinearLayout.LayoutParams(-1, -2))
             body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
