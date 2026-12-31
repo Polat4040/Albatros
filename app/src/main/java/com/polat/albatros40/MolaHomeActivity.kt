@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -79,31 +80,31 @@ class MolaHomeActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // Main welcome panel with a custom Turkish flag emblem
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(16), dp(22), dp(16))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(12, 37, 65), Color.rgb(13, 30, 52), Color.rgb(61, 17, 30))).apply {
+        // Cinematic eagle-and-flag hero artwork, drawn natively so it scales on every screen.
+        val hero = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(34, 111, 157))
+                setStroke(dp(2), Color.rgb(0, 170, 245))
             }
-            elevation = dp(5).toFloat()
+            clipToOutline = true
+            elevation = dp(7).toFloat()
         }
-        val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        welcome.addView(label("İYİ GÜNLER", 13f, white, true).apply { letterSpacing = .12f })
+        hero.addView(CinematicHeroArtView(), FrameLayout.LayoutParams(-1, -1))
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(12), dp(12), dp(12))
+        }
+        welcome.addView(label("İYİ GÜNLER", 14f, white, true))
         welcome.addView(label("Albatros", 39f, white, true).apply {
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(0, 130, 210))
+            setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.rgb(0, 130, 255))
         })
-        welcome.addView(label("Birlikte daha güzel…", 16f, white, false).apply {
+        welcome.addView(label("Birlikte daha güzel…", 17f, white, false).apply {
             typeface = Typeface.create("cursive", Typeface.ITALIC)
-            setPadding(0, dp(4), 0, 0)
+            setShadowLayer(dp(3).toFloat(), 0f, 1f, Color.BLACK)
         })
-        hero.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
-        hero.addView(TurkishFlagView(), LinearLayout.LayoutParams(dp(126), dp(106)))
-        body.addView(hero, LinearLayout.LayoutParams(-1, dp(236)).apply { topMargin = dp(8) })
+        hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
+        body.addView(hero, LinearLayout.LayoutParams(-1, dp(250)).apply { topMargin = dp(8) })
 
         val heroActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heroActions.addView(actionPill("▶", "Şimdi Oynat", true) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
@@ -213,11 +214,11 @@ class MolaHomeActivity : Activity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(6), dp(8))
+            setPadding(dp(8), dp(8), dp(6), dp(8))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(14, 34, 56), Color.rgb(8, 20, 37))).apply {
+                intArrayOf(Color.rgb(0, 70, 105), Color.rgb(7, 18, 45))).apply {
                 cornerRadius = dp(17).toFloat()
-                setStroke(dp(1), accent)
+                setStroke(dp(2), accent)
             }
             elevation = dp(3).toFloat()
             setOnClickListener {
@@ -238,8 +239,8 @@ class MolaHomeActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            labels.addView(label(title, 11f, white, true))
-            labels.addView(label(subtitle, 9f, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+            labels.addView(label(title, 13f, white, true))
+            labels.addView(label(subtitle, 10f, white, false).apply { setPadding(0, dp(3), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
@@ -272,6 +273,63 @@ class MolaHomeActivity : Activity() {
         setColor(fill)
         cornerRadius = dp(radius).toFloat()
         setStroke(dp(1), stroke)
+    }
+
+    private inner class CinematicHeroArtView : View(this) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(c: Canvas) {
+            super.onDraw(c)
+            val w = width.toFloat(); val h = height.toFloat()
+            p.shader = android.graphics.LinearGradient(0f, 0f, w, h,
+                intArrayOf(Color.rgb(4, 17, 58), Color.rgb(15, 75, 135), Color.rgb(255, 115, 36)),
+                null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, h, p); p.shader = null
+            // glowing sunset
+            p.shader = android.graphics.RadialGradient(w*.61f, h*.72f, h*.52f,
+                intArrayOf(Color.rgb(255, 240, 150), Color.rgb(255, 155, 45), Color.TRANSPARENT),
+                null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawCircle(w*.61f, h*.72f, h*.52f, p); p.shader = null
+            p.color = Color.rgb(255, 235, 155); c.drawCircle(w*.61f, h*.76f, h*.055f, p)
+            // distant mountain layers
+            p.color = Color.rgb(35, 57, 91)
+            val m1 = Path().apply { moveTo(0f,h*.83f); lineTo(w*.18f,h*.64f); lineTo(w*.34f,h*.82f); lineTo(w*.53f,h*.61f); lineTo(w*.74f,h*.84f); lineTo(w,h*.65f); lineTo(w,h); lineTo(0f,h); close() }
+            c.drawPath(m1,p)
+            p.color = Color.rgb(9, 25, 55)
+            val m2 = Path().apply { moveTo(0f,h*.91f); lineTo(w*.25f,h*.76f); lineTo(w*.43f,h*.9f); lineTo(w*.72f,h*.73f); lineTo(w,h*.88f); lineTo(w,h); lineTo(0f,h); close() }
+            c.drawPath(m2,p)
+            // flowing Turkish flag on the right
+            val flag = Path().apply {
+                moveTo(w*.61f,h*.08f); cubicTo(w*.72f,h*.02f,w*.83f,h*.15f,w,h*.03f)
+                lineTo(w,h*.78f); cubicTo(w*.84f,h*.68f,w*.73f,h*.86f,w*.59f,h*.68f)
+                cubicTo(w*.67f,h*.48f,w*.64f,h*.28f,w*.61f,h*.08f); close()
+            }
+            p.color = Color.rgb(218, 15, 39); c.drawPath(flag,p)
+            p.color = Color.rgb(255, 85, 100); p.style = Paint.Style.STROKE; p.strokeWidth = dp(2).toFloat()
+            c.drawPath(Path().apply { moveTo(w*.65f,h*.14f); cubicTo(w*.78f,h*.2f,w*.82f,h*.08f,w,h*.13f) },p)
+            p.style = Paint.Style.FILL
+            // crescent and star
+            val fx=w*.79f; val fy=h*.39f; val r=h*.17f
+            p.color=Color.WHITE; c.drawCircle(fx,fy,r,p)
+            p.color=Color.rgb(218,15,39); c.drawCircle(fx+r*.34f,fy-r*.04f,r*.8f,p)
+            val star=Path()
+            for(i in 0 until 10){ val rr=if(i%2==0) r*.62f else r*.27f; val a=Math.toRadians(-90.0+i*36.0); val x=fx+r*1.35f+kotlin.math.cos(a).toFloat()*rr; val y=fy+kotlin.math.sin(a).toFloat()*rr; if(i==0)star.moveTo(x,y) else star.lineTo(x,y) }
+            star.close(); p.color=Color.WHITE; c.drawPath(star,p)
+            // stylized eagle silhouette in flight, left side
+            val eagle=Path().apply {
+                moveTo(w*.04f,h*.34f); cubicTo(w*.13f,h*.16f,w*.25f,h*.22f,w*.39f,h*.38f)
+                lineTo(w*.51f,h*.29f); cubicTo(w*.45f,h*.47f,w*.37f,h*.54f,w*.29f,h*.49f)
+                lineTo(w*.23f,h*.61f); lineTo(w*.25f,h*.47f)
+                cubicTo(w*.17f,h*.43f,w*.1f,h*.45f,w*.04f,h*.34f); close()
+            }
+            p.color=Color.rgb(24,18,24); c.drawPath(eagle,p)
+            p.color=Color.WHITE; c.drawOval(w*.31f,h*.34f,w*.38f,h*.42f,p)
+            p.color=Color.rgb(255,190,35)
+            c.drawPath(Path().apply { moveTo(w*.38f,h*.38f); lineTo(w*.415f,h*.4f); lineTo(w*.38f,h*.42f); close() },p)
+            // subtle dark veil under title for legibility
+            p.shader=android.graphics.LinearGradient(0f,0f,w*.72f,0f,
+                intArrayOf(0x99000A20.toInt(),0x22000A20,Color.TRANSPARENT),null,android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f,0f,w*.76f,h,p); p.shader=null
+        }
     }
 
     private inner class TurkishFlagView : View(this) {
