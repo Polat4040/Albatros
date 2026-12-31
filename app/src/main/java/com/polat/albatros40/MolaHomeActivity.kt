@@ -161,7 +161,7 @@ class MolaHomeActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
-                        1 -> openMain()
+                        1 -> openMain(media = true, voice = true)
                         2 -> openMain(media = true)
                         3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
                         4 -> openMain(radio = true, media = true)
@@ -223,11 +223,12 @@ class MolaHomeActivity : Activity() {
         catch (_: Exception) { Toast.makeText(this, "Ekran yansıtma ayarları açılamadı.", Toast.LENGTH_LONG).show() }
     }
 
-    private fun openMain(radio: Boolean = false, media: Boolean = false) {
+    private fun openMain(radio: Boolean = false, media: Boolean = false, voice: Boolean = false) {
         startActivity(Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radio)
-            putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media)
+            putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media || voice)
+            if (voice) putExtra(MainActivity.EXTRA_STEERING_VOICE_ASSISTANT, true)
         })
     }
 
