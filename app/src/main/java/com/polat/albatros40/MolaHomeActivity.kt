@@ -344,23 +344,60 @@ class MolaHomeActivity : Activity() {
             p.color = Color.rgb(9, 25, 55)
             val m2 = Path().apply { moveTo(0f,h*.91f); lineTo(w*.25f,h*.76f); lineTo(w*.43f,h*.9f); lineTo(w*.72f,h*.73f); lineTo(w,h*.88f); lineTo(w,h); lineTo(0f,h); close() }
             c.drawPath(m2,p)
-            // flowing Turkish flag on the right
-            val flag = Path().apply {
-                moveTo(w*.61f,h*.08f); cubicTo(w*.72f,h*.02f,w*.83f,h*.15f,w,h*.03f)
-                lineTo(w,h*.78f); cubicTo(w*.84f,h*.68f,w*.73f,h*.86f,w*.59f,h*.68f)
-                cubicTo(w*.67f,h*.48f,w*.64f,h*.28f,w*.61f,h*.08f); close()
+            // Animated Turkish flag: a continuous cloth wave, not a static ribbon.
+            val phase = (android.os.SystemClock.uptimeMillis() % 3600L) / 3600f * (Math.PI * 2.0).toFloat()
+            val flagLeft = w * .60f
+            val flagRight = w * .985f
+            val flagTop = h * .07f
+            val flagBottom = h * .77f
+            fun wave(x: Float): Float = kotlin.math.sin((x / w * 3.2f) + phase) * h * .028f
+            val flag = Path()
+            for (i in 0..28) {
+                val x = flagLeft + (flagRight - flagLeft) * i / 28f
+                val y = flagTop + wave(x)
+                if (i == 0) flag.moveTo(x, y) else flag.lineTo(x, y)
             }
-            p.color = Color.rgb(218, 15, 39); c.drawPath(flag,p)
-            p.color = Color.rgb(255, 85, 100); p.style = Paint.Style.STROKE; p.strokeWidth = dp(2).toFloat()
-            c.drawPath(Path().apply { moveTo(w*.65f,h*.14f); cubicTo(w*.78f,h*.2f,w*.82f,h*.08f,w,h*.13f) },p)
+            for (i in 28 downTo 0) {
+                val x = flagLeft + (flagRight - flagLeft) * i / 28f
+                flag.lineTo(x, flagBottom + wave(x) + h * .025f)
+            }
+            flag.close()
+            p.color = Color.rgb(205, 15, 38)
+            c.drawPath(flag, p)
+            // Fine highlight and shadow folds follow the moving fabric.
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = dp(1.5f.toInt()).toFloat()
+            p.color = Color.argb(95, 255, 170, 175)
+            for (fold in 0..2) {
+                val path = Path()
+                for (i in 0..20) {
+                    val x = flagLeft + (flagRight - flagLeft) * i / 20f
+                    val y = flagTop + h * (.16f + fold * .22f) + wave(x) * (1f + fold * .15f)
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                c.drawPath(path, p)
+            }
             p.style = Paint.Style.FILL
-            // crescent and star
-            val fx=w*.79f; val fy=h*.39f; val r=h*.17f
-            p.color=Color.WHITE; c.drawCircle(fx,fy,r,p)
-            p.color=Color.rgb(218,15,39); c.drawCircle(fx+r*.34f,fy-r*.04f,r*.8f,p)
-            val star=Path()
-            for(i in 0 until 10){ val rr=if(i%2==0) r*.62f else r*.27f; val a=Math.toRadians(-90.0+i*36.0); val x=fx+r*1.35f+kotlin.math.cos(a).toFloat()*rr; val y=fy+kotlin.math.sin(a).toFloat()*rr; if(i==0)star.moveTo(x,y) else star.lineTo(x,y) }
-            star.close(); p.color=Color.WHITE; c.drawPath(star,p)
+            // Crescent and star ride the same wave as the cloth.
+            val fx = w * .79f
+            val fy = h * .40f + wave(fx)
+            val r = h * .145f
+            p.color = Color.WHITE
+            c.drawCircle(fx, fy, r, p)
+            p.color = Color.rgb(205, 15, 38)
+            c.drawCircle(fx + r * .34f, fy - r * .04f, r * .80f, p)
+            val star = Path()
+            for (i in 0 until 10) {
+                val rr = if (i % 2 == 0) r * .62f else r * .27f
+                val a = Math.toRadians(-90.0 + i * 36.0)
+                val x = fx + r * 1.35f + kotlin.math.cos(a).toFloat() * rr
+                val y = fy + kotlin.math.sin(a).toFloat() * rr
+                if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+            }
+            star.close()
+            p.color = Color.WHITE
+            c.drawPath(star, p)
+            postInvalidateOnAnimation()
             // Detailed soaring eagle emblem: layered wings, feather cuts, body and hooked head.
             val ink = Color.rgb(13, 17, 29)
             p.color = Color.argb(105, 0, 0, 0)
