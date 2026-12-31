@@ -31,8 +31,8 @@ class MolaHomeActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val wideLayout = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val heroHeight = if (wideLayout) 300 else 250
-        val shortcutHeight = if (wideLayout) 112 else 108
+        val heroHeight = if (wideLayout) 340 else 270
+        val shortcutHeight = if (wideLayout) 124 else 116
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -51,13 +51,13 @@ class MolaHomeActivity : Activity() {
         val crest = LinearLayout(this).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(12, 49, 79), Color.rgb(7, 23, 43))).apply {
+                intArrayOf(Color.rgb(8, 63, 105), Color.rgb(3, 17, 38))).apply {
                 shape = GradientDrawable.OVAL
-                setStroke(dp(1), cyan)
+                setStroke(dp(2), cyan)
             }
             elevation = dp(5).toFloat()
         }
-        crest.addView(label("🦅", 31f, white, true), LinearLayout.LayoutParams(dp(54), dp(54)))
+        crest.addView(label("🦅", 34f, Color.rgb(255, 222, 155), true), LinearLayout.LayoutParams(dp(54), dp(54)))
         header.addView(crest, LinearLayout.LayoutParams(dp(60), dp(60)))
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -109,11 +109,11 @@ class MolaHomeActivity : Activity() {
         }
         welcome.addView(label("İYİ GÜNLER", 14f, white, true))
         welcome.addView(label("Albatros", 39f, white, true).apply {
-            setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.rgb(0, 130, 255))
+            setShadowLayer(dp(16).toFloat(), 0f, 0f, Color.rgb(0, 155, 255))
         })
         welcome.addView(label("Birlikte daha güzel…", 17f, white, false).apply {
             typeface = Typeface.create("cursive", Typeface.ITALIC)
-            setShadowLayer(dp(3).toFloat(), 0f, 1f, Color.BLACK)
+            setShadowLayer(dp(6).toFloat(), 0f, 1f, Color.BLACK)
         })
         hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
         heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(10) })
@@ -209,7 +209,7 @@ class MolaHomeActivity : Activity() {
             val icon = label(pair.first, if (selected) 24f else 21f,
                 if (selected) Color.WHITE else Color.rgb(135, 170, 202), true).apply {
                 gravity = Gravity.CENTER
-                setShadowLayer(if (selected) dp(8).toFloat() else 0f, 0f, 0f, cyan)
+                setShadowLayer(if (selected) dp(12).toFloat() else 0f, 0f, 0f, cyan)
             }
             cell.addView(icon, LinearLayout.LayoutParams(-1, dp(29)))
             cell.addView(label(pair.second, 9f,
@@ -234,9 +234,9 @@ class MolaHomeActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(if (primary) Color.rgb(0, 71, 112) else Color.rgb(7, 13, 27))
+                setColor(if (primary) Color.rgb(0, 91, 145) else Color.rgb(5, 13, 29))
                 cornerRadius = dp(28).toFloat()
-                setStroke(dp(if (primary) 2 else 1), if (primary) cyan else Color.rgb(100, 120, 155))
+                setStroke(dp(if (primary) 3 else 1), if (primary) cyan else Color.rgb(115, 145, 185))
             }
             elevation = if (primary) dp(6).toFloat() else 0f
             addView(label(symbol, 25f, white, true))
@@ -254,11 +254,15 @@ class MolaHomeActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(9), dp(8), dp(9))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(0, 70, 105), Color.rgb(7, 18, 45))).apply {
-                cornerRadius = dp(17).toFloat()
+                intArrayOf(
+                    Color.argb(190, Color.red(accent), Color.green(accent), Color.blue(accent)),
+                    Color.rgb(5, 43, 73),
+                    Color.rgb(3, 13, 31)
+                )).apply {
+                cornerRadius = dp(22).toFloat()
                 setStroke(dp(2), accent)
             }
-            elevation = dp(5).toFloat()
+            elevation = dp(9).toFloat()
             setOnClickListener {
                 when (index) {
                     0 -> openMain(media = true)
@@ -281,13 +285,13 @@ class MolaHomeActivity : Activity() {
                     gravity = Gravity.CENTER
                 })
             }
-            addView(iconBadge, LinearLayout.LayoutParams(dp(58), dp(58)))
+            addView(iconBadge, LinearLayout.LayoutParams(dp(70), dp(70)))
             val labels = LinearLayout(this@MolaHomeActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            labels.addView(label(title, 13f, white, true))
-            labels.addView(label(subtitle, 10f, white, false).apply { setPadding(0, dp(3), 0, 0) })
+            labels.addView(label(title, 14f, white, true))
+            labels.addView(label(subtitle, 11f, white, false).apply { setPadding(0, dp(3), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
