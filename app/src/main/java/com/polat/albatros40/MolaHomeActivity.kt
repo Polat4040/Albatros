@@ -31,8 +31,8 @@ class MolaHomeActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val wideLayout = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val heroHeight = if (wideLayout) 205 else 250
-        val shortcutHeight = if (wideLayout) 96 else 108
+        val heroHeight = if (wideLayout) 300 else 250
+        val shortcutHeight = if (wideLayout) 112 else 108
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -79,8 +79,17 @@ class MolaHomeActivity : Activity() {
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_NEVER
         }
+        // Landscape car displays use a two-zone dashboard; phones keep vertical flow.
         val body = LinearLayout(this).apply {
+            orientation = if (wideLayout) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        }
+        val heroColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            if (wideLayout) setPadding(0, 0, dp(10), 0)
+        }
+        val cardsColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            if (wideLayout) setPadding(dp(10), 0, 0, 0)
         }
 
         // Cinematic eagle-and-flag hero artwork, drawn natively so it scales on every screen.
@@ -107,13 +116,13 @@ class MolaHomeActivity : Activity() {
             setShadowLayer(dp(3).toFloat(), 0f, 1f, Color.BLACK)
         })
         hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
-        body.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(10) })
+        heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(10) })
 
         val heroActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heroActions.addView(actionPill("▶", "Şimdi Oynat", true) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
         heroActions.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
         heroActions.addView(actionPill("◷", "Son İzlenenler", false) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        body.addView(heroActions, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
+        heroColumn.addView(heroActions, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
 
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -128,7 +137,7 @@ class MolaHomeActivity : Activity() {
         })
         section.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         section.addView(label("Favori özellikleriniz", 10f, muted, false))
-        body.addView(section)
+        cardsColumn.addView(section)
 
         val entries = listOf(
             Triple("▣", "CANLI TV", "Kanal listesi"),
@@ -149,9 +158,16 @@ class MolaHomeActivity : Activity() {
                         if (col > 0) leftMargin = dp(7)
                     })
             }
-            body.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
+            cardsColumn.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
                 topMargin = if (rowIndex == 0) 0 else dp(7)
             })
+        }
+        if (wideLayout) {
+            body.addView(heroColumn, LinearLayout.LayoutParams(0, -1, 0.43f))
+            body.addView(cardsColumn, LinearLayout.LayoutParams(0, -1, 0.57f))
+        } else {
+            body.addView(heroColumn, LinearLayout.LayoutParams(-1, -2))
+            body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
         }
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
