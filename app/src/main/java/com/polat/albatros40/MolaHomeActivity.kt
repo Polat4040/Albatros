@@ -345,17 +345,69 @@ class MolaHomeActivity : Activity() {
             val star=Path()
             for(i in 0 until 10){ val rr=if(i%2==0) r*.62f else r*.27f; val a=Math.toRadians(-90.0+i*36.0); val x=fx+r*1.35f+kotlin.math.cos(a).toFloat()*rr; val y=fy+kotlin.math.sin(a).toFloat()*rr; if(i==0)star.moveTo(x,y) else star.lineTo(x,y) }
             star.close(); p.color=Color.WHITE; c.drawPath(star,p)
-            // stylized eagle silhouette in flight, left side
-            val eagle=Path().apply {
-                moveTo(w*.04f,h*.34f); cubicTo(w*.13f,h*.16f,w*.25f,h*.22f,w*.39f,h*.38f)
-                lineTo(w*.51f,h*.29f); cubicTo(w*.45f,h*.47f,w*.37f,h*.54f,w*.29f,h*.49f)
-                lineTo(w*.23f,h*.61f); lineTo(w*.25f,h*.47f)
-                cubicTo(w*.17f,h*.43f,w*.1f,h*.45f,w*.04f,h*.34f); close()
+            // Detailed soaring eagle emblem: layered wings, feather cuts, body and hooked head.
+            val ink = Color.rgb(13, 17, 29)
+            p.color = Color.argb(105, 0, 0, 0)
+            c.drawOval(w*.075f,h*.49f,w*.49f,h*.66f,p)
+            p.color = ink
+            val leftWing = Path().apply {
+                moveTo(w*.045f,h*.39f)
+                cubicTo(w*.105f,h*.17f,w*.205f,h*.12f,w*.365f,h*.335f)
+                cubicTo(w*.295f,h*.305f,w*.235f,h*.325f,w*.185f,h*.405f)
+                lineTo(w*.145f,h*.515f); lineTo(w*.132f,h*.435f)
+                lineTo(w*.092f,h*.505f); lineTo(w*.105f,h*.405f)
+                close()
             }
-            p.color=Color.rgb(24,18,24); c.drawPath(eagle,p)
-            p.color=Color.WHITE; c.drawOval(w*.31f,h*.34f,w*.38f,h*.42f,p)
-            p.color=Color.rgb(255,190,35)
-            c.drawPath(Path().apply { moveTo(w*.38f,h*.38f); lineTo(w*.415f,h*.4f); lineTo(w*.38f,h*.42f); close() },p)
+            c.drawPath(leftWing,p)
+            val rightWing = Path().apply {
+                moveTo(w*.345f,h*.34f)
+                cubicTo(w*.405f,h*.245f,w*.475f,h*.235f,w*.535f,h*.285f)
+                lineTo(w*.465f,h*.365f); lineTo(w*.515f,h*.355f)
+                lineTo(w*.445f,h*.415f); lineTo(w*.475f,h*.425f)
+                lineTo(w*.385f,h*.465f); close()
+            }
+            c.drawPath(rightWing,p)
+            // Individual feather tips create a recognizable layered wing silhouette.
+            for (i in 0..5) {
+                val x = w*(.105f + i*.043f)
+                val feather = Path().apply {
+                    moveTo(x,h*(.29f+i*.012f))
+                    cubicTo(x+w*.025f,h*.34f,x+w*.018f,h*.405f,x-w*.012f,h*(.49f+i*.006f))
+                    lineTo(x+w*.012f,h*(.405f+i*.008f))
+                    close()
+                }
+                c.drawPath(feather,p)
+            }
+            val body = Path().apply {
+                moveTo(w*.265f,h*.365f)
+                cubicTo(w*.31f,h*.325f,w*.385f,h*.34f,w*.415f,h*.405f)
+                cubicTo(w*.395f,h*.49f,w*.335f,h*.535f,w*.275f,h*.495f)
+                lineTo(w*.235f,h*.575f); lineTo(w*.245f,h*.475f)
+                cubicTo(w*.215f,h*.435f,w*.225f,h*.395f,w*.265f,h*.365f)
+                close()
+            }
+            c.drawPath(body,p)
+            // Head, neck and hooked golden beak.
+            c.drawOval(w*.365f,h*.315f,w*.445f,h*.405f,p)
+            c.drawPath(Path().apply {
+                moveTo(w*.405f,h*.345f); cubicTo(w*.435f,h*.325f,w*.465f,h*.345f,w*.452f,h*.37f)
+                cubicTo(w*.442f,h*.392f,w*.425f,h*.382f,w*.43f,h*.365f); close()
+            },p)
+            p.color = Color.rgb(244, 190, 65)
+            c.drawPath(Path().apply {
+                moveTo(w*.442f,h*.35f); lineTo(w*.49f,h*.365f)
+                lineTo(w*.452f,h*.39f); lineTo(w*.46f,h*.37f); close()
+            },p)
+            p.color = Color.rgb(245, 248, 255)
+            c.drawCircle(w*.422f,h*.348f,h*.008f,p)
+            p.color = ink
+            // Tail feathers and talons.
+            c.drawPath(Path().apply {
+                moveTo(w*.275f,h*.49f); lineTo(w*.235f,h*.64f)
+                lineTo(w*.285f,h*.555f); lineTo(w*.31f,h*.635f)
+                lineTo(w*.33f,h*.535f); lineTo(w*.36f,h*.61f)
+                lineTo(w*.37f,h*.49f); close()
+            },p)
             // subtle dark veil under title for legibility
             p.shader=android.graphics.LinearGradient(0f,0f,w*.72f,0f,
                 intArrayOf(0x99000A20.toInt(),0x22000A20,Color.TRANSPARENT),null,android.graphics.Shader.TileMode.CLAMP)
