@@ -139,7 +139,7 @@ class MolaHomeActivity : Activity() {
         entries.chunked(2).forEachIndexed { rowIndex, rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             rowItems.forEachIndexed { col, item ->
-                val index = rowIndex * 3 + col
+                val index = rowIndex * 2 + col
                 row.addView(shortcut(item.first, item.second, item.third, index),
                     LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                         if (col > 0) leftMargin = dp(7)
@@ -206,8 +206,9 @@ class MolaHomeActivity : Activity() {
         }
 
     private fun shortcut(symbol: String, title: String, subtitle: String, index: Int): View {
-        val accents = listOf(Color.rgb(0, 190, 255), Color.rgb(0, 213, 190), Color.rgb(0, 190, 255),
-            Color.rgb(255, 65, 76), Color.rgb(0, 170, 240), Color.rgb(74, 205, 154))
+        val accents = listOf(Color.rgb(0, 190, 255), Color.rgb(195, 40, 235), Color.rgb(20, 220, 115),
+            Color.rgb(255, 45, 55), Color.rgb(0, 190, 255), Color.rgb(255, 165, 20),
+            Color.rgb(195, 40, 235), Color.rgb(20, 220, 115))
         val accent = accents[index]
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -225,15 +226,14 @@ class MolaHomeActivity : Activity() {
                     1 -> openScreenMirroring()
                     2 -> openMain(radio = true, media = true)
                     3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
-                    4 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
                     4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
                     5 -> Toast.makeText(this@MolaHomeActivity, "Hava durumu yakında açılacak.", Toast.LENGTH_SHORT).show()
                     6 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
                     7 -> openMain(media = true, voice = true)
                 }
             }
-            val icon = label(symbol, 27f, accent, true).apply { gravity = Gravity.CENTER }
-            addView(icon, LinearLayout.LayoutParams(dp(38), -1))
+            val icon = label(symbol, 34f, accent, true).apply { gravity = Gravity.CENTER }
+            addView(icon, LinearLayout.LayoutParams(dp(58), -1))
             val labels = LinearLayout(this@MolaHomeActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
