@@ -46,13 +46,6 @@ class MolaHomeActivity : Activity() {
         brand.addView(text("ALBATROS", 25f, white, true))
         brand.addView(text("M E D Y A   M E R K E Z İ", 10f, cyan, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val status = text("21:47   ◉   ⚙", 15f, white, true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(Color.rgb(28, 35, 51), 0x99000000.toInt(), 28)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setOnClickListener { openMain() }
-        }
-        header.addView(status)
         root.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
@@ -130,7 +123,13 @@ class MolaHomeActivity : Activity() {
             background = rounded(Color.rgb(8, 22, 40), Color.rgb(38, 100, 145), 26)
             setPadding(dp(4), dp(5), dp(4), dp(5))
         }
-        val navs = listOf("⌂" to "Ana Sayfa", "★" to "Favoriler", "🎙" to "Mola", "🚘" to "Araç Modu", "⚙" to "Ayarlar", "🇹🇷" to "")
+        val navs = listOf(
+            "⌂" to "Ana Sayfa",
+            "🎙" to "Ses Kontrolü",
+            "📺" to "TV",
+            "▶" to "YouTube",
+            "📻" to "Radyo"
+        )
         navs.forEachIndexed { index, pair ->
             val selected = index == 0
             val cell = LinearLayout(this).apply {
@@ -141,14 +140,15 @@ class MolaHomeActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
-                        1 -> Toast.makeText(this@MolaHomeActivity, "Favoriler", Toast.LENGTH_SHORT).show()
-                        2, 3, 4 -> openMain()
-                        5 -> Toast.makeText(this@MolaHomeActivity, "Albatros 🇹🇷", Toast.LENGTH_SHORT).show()
+                        1 -> openMain()
+                        2 -> openMain()
+                        3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
+                        4 -> openMain(true)
                     }
                 }
             }
             cell.addView(text(pair.first, 22f, if (selected) white else muted, true))
-            if (pair.second.isNotEmpty()) cell.addView(text(pair.second, 10f, if (selected) white else muted, false))
+            cell.addView(text(pair.second, 9f, if (selected) white else muted, false))
             bottom.addView(cell, LinearLayout.LayoutParams(0, dp(62), 1f))
         }
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
