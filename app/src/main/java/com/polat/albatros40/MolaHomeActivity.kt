@@ -2,7 +2,10 @@ package com.polat.albatros40
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -14,104 +17,128 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-/** Albatros branded home screen. Layout follows the user's supplied Albatros reference. */
+/** Albatros branded home screen. Responsive dark dashboard with a Turkish-flag hero. */
 class MolaHomeActivity : Activity() {
-    private val bg = Color.rgb(3, 10, 22)
-    private val panel = Color.rgb(12, 27, 47)
-    private val white = Color.rgb(245, 249, 255)
-    private val cyan = Color.rgb(0, 195, 255)
-    private val muted = Color.rgb(190, 207, 225)
-
+    private val bg = Color.rgb(3, 9, 20)
+    private val panel = Color.rgb(10, 25, 45)
+    private val white = Color.rgb(246, 250, 255)
+    private val cyan = Color.rgb(0, 196, 255)
+    private val muted = Color.rgb(161, 184, 207)
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(3, 8, 18)
-        window.navigationBarColor = Color.rgb(3, 8, 18)
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(16), dp(12), dp(16), dp(8))
+            setPadding(dp(18), dp(8), dp(18), dp(4))
         }
 
+        // Brand header
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val eagle = text("🦅", 34f, white, true)
-        header.addView(eagle, LinearLayout.LayoutParams(dp(54), dp(56)))
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(text("ALBATROS", 25f, white, true))
-        brand.addView(text("M E D Y A   M E R K E Z İ", 10f, cyan, true))
-        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
-
-        val scroll = ScrollView(this).apply { isFillViewport = false }
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.BOTTOM
-            setPadding(dp(22), dp(20), dp(18), dp(18))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(10, 38, 72), Color.rgb(17, 40, 70), Color.rgb(90, 22, 30), Color.rgb(9, 20, 38))
-            ).apply {
-                cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), Color.rgb(55, 119, 165))
+        val crest = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(12, 49, 79), Color.rgb(7, 23, 43))).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), cyan)
             }
+            elevation = dp(5).toFloat()
         }
-        hero.addView(text("İyi akşamlar", 20f, white, true))
-        hero.addView(text("Albatros", 39f, white, true).apply {
-            setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC))
-            setPadding(0, dp(3), 0, 0)
-        })
-        hero.addView(text("Birlikte daha güzel...", 23f, Color.rgb(228, 235, 245), false).apply {
-            setTypeface(Typeface.create("cursive", Typeface.NORMAL))
-            setPadding(0, dp(2), 0, dp(14))
-        })
-        val heroActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        heroActions.addView(actionPill("▶  Şimdi Oynat", cyan) { openMain() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        heroActions.addView(actionPill("◷  Son İzlenenler", Color.rgb(100, 65, 60)) {
-            Toast.makeText(this@MolaHomeActivity, "Son izlenenler yakında", Toast.LENGTH_SHORT).show()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
-        hero.addView(heroActions)
-        body.addView(hero, LinearLayout.LayoutParams(-1, dp(248)).apply { topMargin = dp(10) })
+        crest.addView(label("🦅", 31f, white, true), LinearLayout.LayoutParams(dp(54), dp(54)))
+        header.addView(crest, LinearLayout.LayoutParams(dp(60), dp(60)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        brand.addView(label("ALBATROS", 25f, white, true))
+        brand.addView(label("MEDYA MERKEZİ", 11f, cyan, true).apply { letterSpacing = .24f })
+        header.addView(brand, LinearLayout.LayoutParams(0, -1, 1f))
+        val live = label("●  SİSTEM HAZIR", 10f, Color.rgb(95, 220, 180), true).apply {
+            gravity = Gravity.CENTER
+            background = pill(Color.rgb(8, 39, 43), Color.rgb(28, 120, 110), 18)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+        }
+        header.addView(live)
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
 
-        val quickHeading = LinearLayout(this).apply {
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        // Main welcome panel with a custom Turkish flag emblem
+        val hero = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(18), 0, dp(10))
-        }
-        quickHeading.addView(View(this).apply { background = rounded(cyan, cyan, 5) },
-            LinearLayout.LayoutParams(dp(4), dp(30)))
-        quickHeading.addView(text("Hızlı Erişim", 22f, white, true).apply {
-            setPadding(dp(10), 0, 0, 0)
-        })
-        body.addView(quickHeading)
-
-        val items = listOf(
-            Triple("📺", "Canlı TV", "Kanal listesi"),
-            Triple("📱", "Telefon Yansıtma", "Ekranını yansıt"),
-            Triple("🎵", "Müzik & Radyo", "Dinle ve keşfet"),
-            Triple("▶", "YouTube", "Video dünyası"),
-            Triple("🌐", "İnternet", "Web tarayıcısı"),
-            Triple("🧭", "Navigasyon", "Yolunu bul"),
-            Triple("🌤", "Hava Durumu", "Güncel durum")
-        )
-        items.chunked(2).forEachIndexed { rowIndex, rowItems ->
-            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            rowItems.forEachIndexed { col, item ->
-                val card = shortcut(item.first, item.second, item.third, rowIndex * 2 + col)
-                line.addView(card, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
-                    if (col == 0) rightMargin = dp(6) else leftMargin = dp(6)
-                })
+            setPadding(dp(22), dp(16), dp(22), dp(16))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(12, 37, 65), Color.rgb(13, 30, 52), Color.rgb(61, 17, 30))).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(34, 111, 157))
             }
-            if (rowItems.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, dp(112), 1f))
-            body.addView(line, LinearLayout.LayoutParams(-1, dp(112)).apply {
-                topMargin = if (rowIndex == 0) 0 else dp(8)
+            elevation = dp(5).toFloat()
+        }
+        val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        welcome.addView(label("HOŞ GELDİNİZ", 11f, cyan, true).apply { letterSpacing = .18f })
+        welcome.addView(label("İyi günler", 21f, white, true).apply { setPadding(0, dp(5), 0, 0) })
+        welcome.addView(label("ALBATROS", 35f, white, true).apply {
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(0, 130, 210))
+        })
+        welcome.addView(label("Yolculuğunuzun medya merkezi", 12f, muted, false).apply {
+            setPadding(0, dp(2), 0, 0)
+        })
+        hero.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
+        hero.addView(TurkishFlagView(), LinearLayout.LayoutParams(dp(112), dp(92)))
+        body.addView(hero, LinearLayout.LayoutParams(-1, dp(156)).apply { topMargin = dp(8) })
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(15), 0, dp(9))
+        }
+        section.addView(View(this).apply { background = pill(cyan, cyan, 5) },
+            LinearLayout.LayoutParams(dp(4), dp(25)))
+        section.addView(label("HIZLI ERİŞİM", 16f, white, true).apply {
+            setPadding(dp(10), 0, 0, 0)
+            letterSpacing = .08f
+        })
+        section.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        section.addView(label("Favori özellikleriniz", 10f, muted, false))
+        body.addView(section)
+
+        val entries = listOf(
+            Triple("▣", "CANLI TV", "TV kanallarını izle"),
+            Triple("◉", "TELEFON YANSITMA", "Telefon ekranını aktar"),
+            Triple("♫", "MÜZİK & RADYO", "Müzik ve istasyonlar"),
+            Triple("▶", "YOUTUBE", "Video dünyası"),
+            Triple("◎", "İNTERNET", "Web tarayıcısı"),
+            Triple("➤", "NAVİGASYON", "Yolunu kolayca bul")
+        )
+        entries.chunked(3).forEachIndexed { rowIndex, rowItems ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            rowItems.forEachIndexed { col, item ->
+                val index = rowIndex * 3 + col
+                row.addView(shortcut(item.first, item.second, item.third, index),
+                    LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                        if (col > 0) leftMargin = dp(7)
+                    })
+            }
+            body.addView(row, LinearLayout.LayoutParams(-1, dp(82)).apply {
+                topMargin = if (rowIndex == 0) 0 else dp(7)
             })
         }
         scroll.addView(body)
@@ -120,23 +147,17 @@ class MolaHomeActivity : Activity() {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = rounded(Color.rgb(8, 22, 40), Color.rgb(38, 100, 145), 26)
-            setPadding(dp(4), dp(5), dp(4), dp(5))
+            background = pill(Color.rgb(7, 20, 37), Color.rgb(24, 91, 135), 20)
+            setPadding(dp(4), dp(3), dp(4), dp(3))
         }
-        val navs = listOf(
-            "⌂" to "Ana Sayfa",
-            "🎙" to "Ses Kontrolü",
-            "📺" to "TV",
-            "▶" to "YouTube",
-            "📻" to "Radyo"
-        )
+        val navs = listOf("⌂" to "ANASAYFA", "🎙" to "SES", "▣" to "TV", "▶" to "YOUTUBE", "♫" to "RADYO")
         navs.forEachIndexed { index, pair ->
             val selected = index == 0
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                if (selected) background = rounded(Color.rgb(13, 61, 104), cyan, 20)
-                setPadding(dp(2), dp(5), dp(2), dp(4))
+                if (selected) background = pill(Color.rgb(10, 64, 105), cyan, 16)
+                setPadding(dp(2), dp(3), dp(2), dp(3))
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
@@ -147,37 +168,33 @@ class MolaHomeActivity : Activity() {
                     }
                 }
             }
-            cell.addView(text(pair.first, 22f, if (selected) white else muted, true))
-            cell.addView(text(pair.second, 9f, if (selected) white else muted, false))
-            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(62), 1f))
+            cell.addView(label(pair.first, 20f, if (selected) white else muted, true))
+            cell.addView(label(pair.second, 9f, if (selected) white else muted, true))
+            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(7) })
 
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val footer = label("—  İYİ GÜNLER ALBATROS  —", 10f, muted, true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(5), 0, 0)
+            letterSpacing = .12f
         }
-        footer.addView(View(this).apply { background = rounded(cyan, cyan, 2) }, LinearLayout.LayoutParams(0, dp(1), 1f))
-        footer.addView(text("İyi günler Albatros", 20f, white, false).apply {
-            setTypeface(Typeface.create("cursive", Typeface.NORMAL))
-            setPadding(dp(10), 0, dp(10), 0)
-        })
-        footer.addView(View(this).apply { background = rounded(cyan, cyan, 2) }, LinearLayout.LayoutParams(0, dp(1), 1f))
-        root.addView(footer, LinearLayout.LayoutParams(-1, dp(34)))
-        root.addView(text("🦅", 16f, muted, false).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, dp(18)))
+        root.addView(footer, LinearLayout.LayoutParams(-1, dp(22)))
         setContentView(root)
     }
 
     private fun shortcut(symbol: String, title: String, subtitle: String, index: Int): View {
-        val accents = listOf(Color.rgb(0, 174, 255), Color.rgb(0, 190, 255), Color.rgb(0, 220, 180),
-            Color.rgb(255, 55, 55), Color.rgb(0, 160, 255), Color.rgb(70, 220, 140), Color.rgb(70, 155, 255))
-        val accent = accents[index.coerceIn(0, accents.lastIndex)]
+        val accents = listOf(Color.rgb(0, 190, 255), Color.rgb(0, 213, 190), Color.rgb(0, 190, 255),
+            Color.rgb(255, 65, 76), Color.rgb(0, 170, 240), Color.rgb(74, 205, 154))
+        val accent = accents[index]
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(8), dp(10))
-            background = rounded(Color.rgb(13, 29, 48), accent, 22)
+            setPadding(dp(10), dp(8), dp(6), dp(8))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(14, 34, 56), Color.rgb(8, 20, 37))).apply {
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), accent)
+            }
             elevation = dp(3).toFloat()
             setOnClickListener {
                 when (index) {
@@ -187,23 +204,23 @@ class MolaHomeActivity : Activity() {
                     3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
                     4 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
                     5 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
-                    else -> Toast.makeText(this@MolaHomeActivity, "Hava durumu, konum izniyle açılacak", Toast.LENGTH_SHORT).show()
                 }
             }
-            addView(text(symbol, 34f, accent, true), LinearLayout.LayoutParams(dp(62), -2))
-            val labels = LinearLayout(this@MolaHomeActivity).apply { orientation = LinearLayout.VERTICAL }
-            labels.addView(text(title, 16f, white, true))
-            labels.addView(text(subtitle, 12f, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+            val icon = label(symbol, 27f, accent, true).apply { gravity = Gravity.CENTER }
+            addView(icon, LinearLayout.LayoutParams(dp(38), -1))
+            val labels = LinearLayout(this@MolaHomeActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            labels.addView(label(title, 11f, white, true))
+            labels.addView(label(subtitle, 9f, muted, false).apply { setPadding(0, dp(3), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
 
     private fun openScreenMirroring() {
-        try {
-            startActivity(Intent(Settings.ACTION_CAST_SETTINGS))
-        } catch (_: Exception) {
-            Toast.makeText(this, "Telefonun ekran yansıtma ayarlarını açamadım.", Toast.LENGTH_LONG).show()
-        }
+        try { startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) }
+        catch (_: Exception) { Toast.makeText(this, "Ekran yansıtma ayarları açılamadı.", Toast.LENGTH_LONG).show() }
     }
 
     private fun openMain(radio: Boolean = false, media: Boolean = false) {
@@ -214,7 +231,7 @@ class MolaHomeActivity : Activity() {
         })
     }
 
-    private fun text(value: String, size: Float, color: Int, bold: Boolean) =
+    private fun label(value: String, size: Float, color: Int, bold: Boolean) =
         TextView(this).apply {
             text = value
             textSize = size
@@ -224,20 +241,52 @@ class MolaHomeActivity : Activity() {
             maxLines = 2
         }
 
-    private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
+    private fun pill(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
         setColor(fill)
         cornerRadius = dp(radius).toFloat()
         setStroke(dp(1), stroke)
     }
 
-    private fun actionPill(value: String, accent: Int, action: () -> Unit) =
-        TextView(this).apply {
-            text = value
-            textSize = 13f
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
-            background = rounded(Color.rgb(16, 38, 59), accent, 28)
-            setOnClickListener { action() }
+    private inner class TurkishFlagView : View(this) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val left = dp(7).toFloat()
+            val top = dp(8).toFloat()
+            val right = w - dp(7)
+            val bottom = h - dp(8)
+            val flag = GradientDrawable().apply {
+                setColor(Color.rgb(205, 25, 43))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.rgb(255, 115, 125))
+            }
+            flag.setBounds(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
+            flag.draw(canvas)
+            val cx = left + (right-left)*.43f
+            val cy = (top+bottom)/2f
+            val radius = h*.27f
+            paint.color = Color.WHITE
+            paint.style = Paint.Style.FILL
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.color = Color.rgb(205, 25, 43)
+            canvas.drawCircle(cx + radius*.34f, cy-radius*.03f, radius*.79f, paint)
+            val sx = cx + radius*1.35f
+            val sy = cy
+            val outer = radius*.62f
+            val inner = outer*.43f
+            val path = Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) outer else inner
+                val a = Math.toRadians(-90.0 + i*36.0)
+                val x = sx + (kotlin.math.cos(a)*r).toFloat()
+                val y = sy + (kotlin.math.sin(a)*r).toFloat()
+                if (i == 0) path.moveTo(x,y) else path.lineTo(x,y)
+            }
+            path.close()
+            paint.color = Color.WHITE
+            canvas.drawPath(path, paint)
         }
+    }
 }
