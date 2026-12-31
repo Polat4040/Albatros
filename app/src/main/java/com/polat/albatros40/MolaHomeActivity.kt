@@ -156,11 +156,17 @@ class MolaHomeActivity : Activity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        // Floating navigation dock: distinct active tab, luminous upper edge and larger touch targets.
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = pill(Color.rgb(7, 20, 37), Color.rgb(24, 91, 135), 20)
-            setPadding(dp(4), dp(3), dp(4), dp(3))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(13, 35, 59), Color.rgb(4, 12, 27))).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(0, 130, 190))
+            }
+            elevation = dp(12).toFloat()
+            setPadding(dp(6), dp(5), dp(6), dp(5))
         }
         val navs = listOf("⌂" to "ANASAYFA", "🎙" to "SES", "▣" to "TV", "▶" to "YOUTUBE", "♫" to "RADYO")
         navs.forEachIndexed { index, pair ->
@@ -168,8 +174,12 @@ class MolaHomeActivity : Activity() {
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                if (selected) background = pill(Color.rgb(10, 64, 105), cyan, 16)
-                setPadding(dp(2), dp(3), dp(2), dp(3))
+                background = if (selected) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.rgb(0, 104, 158), Color.rgb(7, 48, 82))).apply {
+                    cornerRadius = dp(16).toFloat()
+                    setStroke(dp(1), Color.rgb(0, 205, 255))
+                } else null
+                setPadding(dp(3), dp(4), dp(3), dp(4))
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
@@ -180,11 +190,20 @@ class MolaHomeActivity : Activity() {
                     }
                 }
             }
-            cell.addView(label(pair.first, 20f, if (selected) white else muted, true))
-            cell.addView(label(pair.second, 9f, if (selected) white else muted, true))
-            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(52), 1f))
+            val icon = label(pair.first, if (selected) 24f else 21f,
+                if (selected) Color.WHITE else Color.rgb(135, 170, 202), true).apply {
+                gravity = Gravity.CENTER
+                setShadowLayer(if (selected) dp(8).toFloat() else 0f, 0f, 0f, cyan)
+            }
+            cell.addView(icon, LinearLayout.LayoutParams(-1, dp(29)))
+            cell.addView(label(pair.second, 9f,
+                if (selected) Color.WHITE else Color.rgb(135, 170, 202), true).apply {
+                gravity = Gravity.CENTER
+                letterSpacing = .04f
+            }, LinearLayout.LayoutParams(-1, dp(16)))
+            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(7) })
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
 
         val footer = label("—  İYİ GÜNLER ALBATROS  —", 10f, muted, true).apply {
             gravity = Gravity.CENTER
