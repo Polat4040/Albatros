@@ -1112,9 +1112,9 @@ class MainActivity : Activity() {
             setTextColor(white)
             setBackgroundColor(Color.rgb(20, 116, 128))
             setOnClickListener {
-                movePlayerViewToMini()
-                contentScreen.visibility = View.GONE
-                homeScroll.visibility = View.VISIBLE
+                // Return to the dedicated Albatros launcher screen instead of exposing
+                // MainActivity's legacy duplicate dashboard.
+                finish()
             }
         }
         controls.addView(backHomeButton, 2)
