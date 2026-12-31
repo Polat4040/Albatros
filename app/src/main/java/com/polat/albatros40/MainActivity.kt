@@ -1487,6 +1487,9 @@ class MainActivity : Activity() {
             }
             renderEntries(searchInput.text.toString())
         }
+        if (incoming.getBooleanExtra(EXTRA_OPEN_MEDIA_SCREEN, false)) {
+            mediaNavigationAction?.invoke()
+        }
         when (incoming.action) {
             Intent.ACTION_SEND_MULTIPLE -> {
                 val extraUris = incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
@@ -4078,6 +4081,7 @@ class MainActivity : Activity() {
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
         const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
+        const val EXTRA_OPEN_MEDIA_SCREEN = "open_media_screen"
         private const val PREFERENCES = "albatros40_preferences"
         private const val KEY_LAST_PLAYLIST = "last_playlist_uri"
         private const val KEY_LAST_PLAYLIST_URL = "last_playlist_url"
