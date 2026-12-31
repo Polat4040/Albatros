@@ -238,9 +238,9 @@ class MolaHomeActivity : Activity() {
             }
             val iconBadge = FrameLayout(this@MolaHomeActivity).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.argb(48, accent.red(), accent.green(), accent.blue()), Color.rgb(5, 23, 42))).apply {
+                    intArrayOf(Color.argb(48, Color.red(accent), Color.green(accent), Color.blue(accent)), Color.rgb(5, 23, 42))).apply {
                     shape = GradientDrawable.OVAL
-                    setStroke(dp(1), Color.argb(190, accent.red(), accent.green(), accent.blue()))
+                    setStroke(dp(1), Color.argb(190, Color.red(accent), Color.green(accent), Color.blue(accent)))
                 }
                 addView(label(symbol, 30f, accent, true), FrameLayout.LayoutParams(-1, -1).apply {
                     gravity = Gravity.CENTER
