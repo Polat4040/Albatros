@@ -92,18 +92,24 @@ class MolaHomeActivity : Activity() {
             elevation = dp(5).toFloat()
         }
         val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        welcome.addView(label("HOŞ GELDİNİZ", 11f, cyan, true).apply { letterSpacing = .18f })
-        welcome.addView(label("İyi günler", 21f, white, true).apply { setPadding(0, dp(5), 0, 0) })
-        welcome.addView(label("ALBATROS", 35f, white, true).apply {
+        welcome.addView(label("İYİ GÜNLER", 13f, white, true).apply { letterSpacing = .12f })
+        welcome.addView(label("Albatros", 39f, white, true).apply {
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(0, 130, 210))
         })
-        welcome.addView(label("Yolculuğunuzun medya merkezi", 12f, muted, false).apply {
-            setPadding(0, dp(2), 0, 0)
+        welcome.addView(label("Birlikte daha güzel…", 16f, white, false).apply {
+            typeface = Typeface.create("cursive", Typeface.ITALIC)
+            setPadding(0, dp(4), 0, 0)
         })
         hero.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
-        hero.addView(TurkishFlagView(), LinearLayout.LayoutParams(dp(112), dp(92)))
-        body.addView(hero, LinearLayout.LayoutParams(-1, dp(156)).apply { topMargin = dp(8) })
+        hero.addView(TurkishFlagView(), LinearLayout.LayoutParams(dp(126), dp(106)))
+        body.addView(hero, LinearLayout.LayoutParams(-1, dp(236)).apply { topMargin = dp(8) })
+
+        val heroActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        heroActions.addView(actionPill("▶", "Şimdi Oynat", true) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        heroActions.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        heroActions.addView(actionPill("◷", "Son İzlenenler", false) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        body.addView(heroActions, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
 
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -121,23 +127,25 @@ class MolaHomeActivity : Activity() {
         body.addView(section)
 
         val entries = listOf(
-            Triple("▣", "CANLI TV", "TV kanallarını izle"),
-            Triple("◉", "TELEFON YANSITMA", "Telefon ekranını aktar"),
-            Triple("♫", "MÜZİK & RADYO", "Müzik ve istasyonlar"),
+            Triple("▣", "CANLI TV", "Kanal listesi"),
+            Triple("▤", "TELEFON EKRAN YANSITMA", "Telefonunu ekrana yansıt"),
+            Triple("♫", "MÜZİK & RADYO", "Dinle ve keşfet"),
             Triple("▶", "YOUTUBE", "Video dünyası"),
+            Triple("➤", "NAVİGASYON", "Yolunu bul"),
+            Triple("☀", "HAVA DURUMU", "Güncel durum"),
             Triple("◎", "İNTERNET", "Web tarayıcısı"),
-            Triple("➤", "NAVİGASYON", "Yolunu kolayca bul")
+            Triple("🎙", "MOLA", "Sesli asistan")
         )
-        entries.chunked(3).forEachIndexed { rowIndex, rowItems ->
+        entries.chunked(2).forEachIndexed { rowIndex, rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             rowItems.forEachIndexed { col, item ->
                 val index = rowIndex * 3 + col
                 row.addView(shortcut(item.first, item.second, item.third, index),
-                    LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                         if (col > 0) leftMargin = dp(7)
                     })
             }
-            body.addView(row, LinearLayout.LayoutParams(-1, dp(82)).apply {
+            body.addView(row, LinearLayout.LayoutParams(-1, dp(104)).apply {
                 topMargin = if (rowIndex == 0) 0 else dp(7)
             })
         }
@@ -182,6 +190,21 @@ class MolaHomeActivity : Activity() {
         setContentView(root)
     }
 
+    private fun actionPill(symbol: String, title: String, primary: Boolean, action: () -> Unit): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(if (primary) Color.rgb(0, 71, 112) else Color.rgb(7, 13, 27))
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(if (primary) 2 else 1), if (primary) cyan else Color.rgb(100, 120, 155))
+            }
+            elevation = if (primary) dp(6).toFloat() else 0f
+            addView(label(symbol, 25f, white, true))
+            addView(label(title, 14f, white, true).apply { setPadding(dp(9), 0, 0, 0) })
+            setOnClickListener { action() }
+        }
+
     private fun shortcut(symbol: String, title: String, subtitle: String, index: Int): View {
         val accents = listOf(Color.rgb(0, 190, 255), Color.rgb(0, 213, 190), Color.rgb(0, 190, 255),
             Color.rgb(255, 65, 76), Color.rgb(0, 170, 240), Color.rgb(74, 205, 154))
@@ -203,7 +226,10 @@ class MolaHomeActivity : Activity() {
                     2 -> openMain(radio = true, media = true)
                     3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
                     4 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
-                    5 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
+                    4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java))
+                    5 -> Toast.makeText(this@MolaHomeActivity, "Hava durumu yakında açılacak.", Toast.LENGTH_SHORT).show()
+                    6 -> startActivity(Intent(this@MolaHomeActivity, WebBrowserActivity::class.java))
+                    7 -> openMain(media = true, voice = true)
                 }
             }
             val icon = label(symbol, 27f, accent, true).apply { gravity = Gravity.CENTER }
