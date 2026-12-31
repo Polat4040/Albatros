@@ -1325,14 +1325,11 @@ class MainActivity : Activity() {
             contentScreen.visibility = View.GONE
             homeScroll.visibility = View.VISIBLE
         }
-        // Voice commands must reveal the TV/radio screen before starting playback.
+        // Route every launcher shortcut through the same media-hub setup used by
+        // the dashboard tiles. This keeps TV/radio title, filters, search and list
+        // state in sync instead of revealing a half-configured second dashboard.
         mediaNavigationAction = {
-            movePlayerViewToMain()
-            homeScroll.visibility = View.GONE
-            contentScreen.visibility = View.VISIBLE
-            controlsScroll.visibility = View.VISIBLE
-            searchInput.visibility = View.VISIBLE
-            clearSearchButton.visibility = View.VISIBLE
+            openMediaHub(radioOnly)
         }
         root.addView(homeScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
