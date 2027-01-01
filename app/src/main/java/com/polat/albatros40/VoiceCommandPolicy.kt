@@ -36,51 +36,30 @@ internal object VoiceCommandPolicy {
         if (normalized.matches(Regex("(tv|tv yi|tv y|televizyon|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
         if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal|dinle)"))) return Command(Action.OPEN_FIRST_RADIO)
 
-        if (exact("muzik ac", "muzigi ac", "muzik cal", "muzigi cal", "muzik dinle", "youtube muzik ac", "youtube muzigi ac", "youtube music ac", "youtube music i ac", "youtube muzik dinle", "youtube music dinle", "youtube muzik", "youtube music")) {
-            return Command(Action.OPEN_YOUTUBE_MUSIC, "")
-        }
+        if (exact("muzik ac", "muzigi ac", "muzik cal", "muzigi cal", "muzik dinle", "youtube muzik ac", "youtube muzigi ac", "youtube music ac", "youtube music i ac", "youtube muzik dinle", "youtube music dinle", "youtube muzik", "youtube music")) return Command(Action.OPEN_YOUTUBE_MUSIC, "")
         if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ") || normalized.startsWith("muzik ") || normalized.startsWith("muzigi ")) {
-            val rawQuery = if (normalized.startsWith("youtube ")) {
-                original.substringAfter(' ').substringAfter(' ').trim()
-            } else {
-                original.substringAfter(' ').trim()
-            }
+            val rawQuery = if (normalized.startsWith("youtube ")) original.substringAfter(' ').substringAfter(' ').trim() else original.substringAfter(' ').trim()
             val query = rawQuery.replace(Regex("(?i)\\s+(a[cç]|ara|cal|dinle)$"), "").trim()
             return Command(Action.OPEN_YOUTUBE_MUSIC, query)
         }
-        if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
-            return Command(Action.OPEN_YOUTUBE_FILM, "")
-        }
+        if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) return Command(Action.OPEN_YOUTUBE_FILM, "")
 
         if (normalized.startsWith("youtube ")) {
             var afterYoutube = original.substringAfter(' ').trim()
-            if (normalize(afterYoutube).substringBefore(' ') in setOf("dan", "den", "tan", "ten")) {
-                afterYoutube = afterYoutube.substringAfter(' ').trim()
-            }
+            if (normalize(afterYoutube).substringBefore(' ') in setOf("dan", "den", "tan", "ten")) afterYoutube = afterYoutube.substringAfter(' ').trim()
             val normalizedAfter = normalize(afterYoutube)
-            if (normalizedAfter == "film ac" || normalizedAfter == "film" || normalizedAfter == "film oynat") {
-                return Command(Action.OPEN_YOUTUBE_FILM, "")
-            }
+            if (normalizedAfter == "film ac" || normalizedAfter == "film" || normalizedAfter == "film oynat") return Command(Action.OPEN_YOUTUBE_FILM, "")
             if (normalizedAfter.startsWith("film ")) {
                 var query = afterYoutube.substringAfter(' ').trim()
                 if (normalize(query).startsWith("ac ")) query = query.substringAfter(' ').trim()
                 query = query.replace(Regex("(?i)\\s+(aç|baslat)$"), "").trim()
                 return Command(Action.OPEN_YOUTUBE_FILM, query)
             }
-            if (normalizedAfter.startsWith("ac ") || normalizedAfter.startsWith("ara ")) {
-                return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube.substringAfter(' ').trim())
-            }
-            // Accept natural commands such as "YouTube Güldür Güldür aç".
+            if (normalizedAfter.startsWith("ac ") || normalizedAfter.startsWith("ara ")) return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube.substringAfter(' ').trim())
             if (normalizedAfter.endsWith(" ac") || normalizedAfter.endsWith(" ara")) {
-                val query = when {
-                    normalizedAfter.endsWith(" ac") -> afterYoutube.dropLast(3).trim()
-                    else -> afterYoutube.dropLast(4).trim()
-                }
-                return query.takeIf { it.isNotBlank() }?.let {
-                    Command(Action.OPEN_YOUTUBE_FILM, it)
-                } ?: Command(Action.OPEN_YOUTUBE_FILM, "")
+                val query = if (normalizedAfter.endsWith(" ac")) afterYoutube.dropLast(3).trim() else afterYoutube.dropLast(4).trim()
+                return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_YOUTUBE_FILM, it) } ?: Command(Action.OPEN_YOUTUBE_FILM, "")
             }
-            // A title spoken directly after YouTube is also treated as a search.
             return Command(Action.OPEN_YOUTUBE_FILM, afterYoutube)
         }
 
@@ -89,27 +68,26 @@ internal object VoiceCommandPolicy {
             val query = original.substringBeforeLast(' ').substringBeforeLast(' ').trim()
             return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
-
         val radioAfterPrefix = Regex("^radyo (ac|baslat|cal|dinle) (.+)$").matchEntire(normalized)
         if (radioAfterPrefix != null) {
             val query = original.split(Regex("\\s+"), limit = 3).getOrNull(2)?.trim().orEmpty()
             return query.takeIf { it.isNotBlank() }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
-
         val radioPrefix = Regex("^radyo (.+?) (ac|baslat|cal|dinle)$").matchEntire(normalized)
         if (radioPrefix != null) {
             val query = original.substringAfter(' ').substringBeforeLast(' ').trim()
             return query.takeIf { it.isNotBlank() && normalize(it) !in setOf("kanal", "tv", "televizyon") }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        // Handle both "TV TRT 1 aç" and natural Turkish "TV'den TRT 1 aç".
         val tvFromPrefix = Regex("^(?:tv|televizyon) (?:den|dan) (.+?) (?:ac|baslat|izle|seyret)$").matchEntire(normalized)
         if (tvFromPrefix != null) {
-            return cleanChannelQuery(tvFromPrefix.groupValues[1])?.let { Command(Action.OPEN_TV_NAMED, it) }
+            val rawQuery = original.replace(Regex("(?i)^(tv|televizyon)(['’]?(den|dan))\\s+"), "").replace(Regex("(?i)\\s+(aç|baslat|izle|seyret)$"), "").trim()
+            return cleanChannelQuery(rawQuery)?.let { Command(Action.OPEN_TV_NAMED, it) }
         }
         val tvAfterPrefix = Regex("^(tv|televizyon) (?:ac|baslat|izle|seyret) (.+)$").matchEntire(normalized)
         if (tvAfterPrefix != null) {
-            return cleanChannelQuery(tvAfterPrefix.groupValues[2])?.let { Command(Action.OPEN_TV_NAMED, it) }
+            val rawQuery = original.replace(Regex("(?i)^(tv|televizyon)\\s+(aç|baslat|izle|seyret)\\s+"), "").trim()
+            return cleanChannelQuery(rawQuery)?.let { Command(Action.OPEN_TV_NAMED, it) }
         }
         val tvNamed = Regex("^(.+?) (ac|baslat|izle|seyret|dinle)$").matchEntire(normalized)
         if (tvNamed != null && !normalized.startsWith("radyo ") && !normalized.startsWith("youtube ")) {
