@@ -64,8 +64,8 @@ class MolaHomeActivity : Activity() {
             "wide" -> 10
             else -> if (screenWidthDp < 400) 12 else 18
         }
-        val heroHeight = if (wideLayout) 150 else 165
-        val shortcutHeight = if (wideLayout) 76 else 82
+        val heroHeight = if (wideLayout) 105 else 115
+        val shortcutHeight = if (wideLayout) 54 else 58
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -73,7 +73,7 @@ class MolaHomeActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(horizontalPadding), dp(6), dp(horizontalPadding), dp(5))
+            setPadding(dp(horizontalPadding), dp(3), dp(horizontalPadding), dp(3))
         }
 
         // Brand header
@@ -90,8 +90,8 @@ class MolaHomeActivity : Activity() {
             }
             elevation = dp(5).toFloat()
         }
-        crest.addView(label("🦅", 34f, Color.rgb(255, 222, 155), true), LinearLayout.LayoutParams(dp(48), dp(48)))
-        header.addView(crest, LinearLayout.LayoutParams(dp(52), dp(52)))
+        crest.addView(label("🦅", 34f, Color.rgb(255, 222, 155), true), LinearLayout.LayoutParams(dp(38), dp(38)))
+        header.addView(crest, LinearLayout.LayoutParams(dp(42), dp(42)))
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -132,8 +132,8 @@ class MolaHomeActivity : Activity() {
             setPadding(dp(8), 0, dp(2), 0)
             setOnClickListener { showScreenLayoutSettings() }
         }
-        header.addView(screenSettings, LinearLayout.LayoutParams(dp(42), dp(54)))
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
+        header.addView(screenSettings, LinearLayout.LayoutParams(dp(34), dp(42)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -147,7 +147,7 @@ class MolaHomeActivity : Activity() {
         // Cinematic eagle-and-flag hero artwork, drawn natively so it scales on every screen.
         val hero = FrameLayout(this).apply {
             background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
+                cornerRadius = dp(18).toFloat()
                 setStroke(dp(2), Color.rgb(0, 170, 245))
             }
             clipToOutline = true
@@ -157,26 +157,26 @@ class MolaHomeActivity : Activity() {
         val welcome = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(8), dp(8))
+            setPadding(dp(10), dp(5), dp(5), dp(5))
         }
-        welcome.addView(label("İYİ GÜNLER", 14f, white, true))
-        welcome.addView(label("Albatros", 32f, white, true).apply {
+        welcome.addView(label("İYİ GÜNLER", 11f, white, true))
+        welcome.addView(label("Albatros", 25f, white, true).apply {
             setShadowLayer(dp(16).toFloat(), 0f, 0f, Color.rgb(0, 155, 255))
         })
-        welcome.addView(label("Birlikte daha güzel…", 14f, white, false).apply {
+        welcome.addView(label("Birlikte daha güzel…", 11f, white, false).apply {
             typeface = Typeface.create("cursive", Typeface.ITALIC)
             setShadowLayer(dp(6).toFloat(), 0f, 1f, Color.BLACK)
         })
         hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
-        heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(5) })
+        heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(3) })
 
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(8), 0, dp(5))
+            setPadding(dp(2), dp(4), 0, dp(2))
         }
         section.addView(View(this).apply { background = pill(cyan, cyan, 5) },
-            LinearLayout.LayoutParams(dp(4), dp(25)))
+            LinearLayout.LayoutParams(dp(3), dp(18)))
         section.addView(label("HIZLI ERİŞİM", 14f, white, true).apply {
             setPadding(dp(10), 0, 0, 0)
             letterSpacing = .08f
@@ -199,7 +199,7 @@ class MolaHomeActivity : Activity() {
             items.forEachIndexed { index, item ->
                 row.addView(shortcut(item.first, item.second, item.third, rowIndex * columns + index),
                     LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
-                        if (index > 0) leftMargin = dp(9)
+                        if (index > 0) leftMargin = dp(5)
                     })
             }
             repeat((columns - items.size).coerceAtLeast(0)) {
@@ -208,7 +208,7 @@ class MolaHomeActivity : Activity() {
                 })
             }
             grid.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
-                if (rowIndex > 0) topMargin = dp(9)
+                if (rowIndex > 0) topMargin = dp(5)
             })
         }
         cardsColumn.addView(grid, LinearLayout.LayoutParams(-1, -2))
@@ -233,7 +233,7 @@ class MolaHomeActivity : Activity() {
                 setStroke(dp(1), Color.rgb(0, 130, 190))
             }
             elevation = dp(12).toFloat()
-            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         val navs = listOf("⌂" to "ANASAYFA", "🎙" to "SES", "▣" to "TV", "▶" to "YOUTUBE", "♫" to "RADYO")
         navs.forEachIndexed { index, pair ->
@@ -262,21 +262,21 @@ class MolaHomeActivity : Activity() {
                 gravity = Gravity.CENTER
                 setShadowLayer(if (selected) dp(12).toFloat() else 0f, 0f, 0f, cyan)
             }
-            cell.addView(icon, LinearLayout.LayoutParams(-1, dp(29)))
+            cell.addView(icon, LinearLayout.LayoutParams(-1, dp(23)))
             cell.addView(label(pair.second, 9f,
                 if (selected) Color.WHITE else Color.rgb(135, 170, 202), true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = .04f
-            }, LinearLayout.LayoutParams(-1, dp(16)))
-            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }, LinearLayout.LayoutParams(-1, dp(12)))
+            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3) })
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(2) })
 
         val footer = label("—  İYİ GÜNLER ALBATROS  —", 10f, muted, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = .12f
         }
-        root.addView(footer, LinearLayout.LayoutParams(-1, dp(14)))
+        root.addView(footer, LinearLayout.LayoutParams(-1, dp(10)))
         setContentView(root)
     }
 
@@ -330,18 +330,18 @@ class MolaHomeActivity : Activity() {
                     shape = GradientDrawable.OVAL
                     setStroke(dp(1), Color.argb(190, Color.red(accent), Color.green(accent), Color.blue(accent)))
                 }
-                addView(label(symbol, 30f, accent, true), FrameLayout.LayoutParams(-1, -1).apply {
+                addView(label(symbol, 22f, accent, true), FrameLayout.LayoutParams(-1, -1).apply {
                     gravity = Gravity.CENTER
                 })
             }
-            val iconSize = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 46 else 52
+            val iconSize = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 34 else 38
             addView(iconBadge, LinearLayout.LayoutParams(dp(iconSize), dp(iconSize)))
             val labels = LinearLayout(this@MolaHomeActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            labels.addView(label(title, 14f, white, true))
-            labels.addView(label(subtitle, 9f, white, false).apply { setPadding(0, dp(3), 0, 0) })
+            labels.addView(label(title, 11f, white, true))
+            labels.addView(label(subtitle, 8f, white, false).apply { setPadding(0, dp(3), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
