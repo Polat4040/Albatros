@@ -25,6 +25,7 @@ android {
 }
 
 dependencies {
+    implementation(files("../app/libs/aauto.aar"))
     implementation("androidx.car.app:app:1.8.0-rc01")
     implementation("androidx.work:work-runtime:2.9.1")
     implementation("androidx.core:core:1.13.1")
