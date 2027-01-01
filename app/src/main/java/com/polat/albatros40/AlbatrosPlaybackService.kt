@@ -337,6 +337,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         refreshStreamHeaders()
