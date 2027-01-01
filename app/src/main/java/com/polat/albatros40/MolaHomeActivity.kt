@@ -261,6 +261,7 @@ class MolaHomeActivity : Activity() {
                     2 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java)) // YouTube
                     3 -> openScreenMirroring() // Screen mirroring
                     4 -> openMain(media = true) // Map entry for current navigation screen
+                    5 -> openMain(media = true) // Music
                     4 -> openMain(media = true) // Music/media library
                 }
             }
