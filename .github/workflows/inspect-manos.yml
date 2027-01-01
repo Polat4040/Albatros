@@ -12,17 +12,23 @@ jobs:
     steps:
       - name: Download ManOs source archive
         run: |
-          curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/heads/main/proje.zip" -o /tmp/manos.zip
+          curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/tags/v460/proje.zip" -o /tmp/manos.zip
           unzip -q /tmp/manos.zip -d /tmp/manos
-      - name: Report license and integration points
+      - name: Report source layout and license scope
         run: |
-          echo "=== LICENSE TEXT ==="
-          cat /tmp/manos/ManOsKurulum/LICENSE
-          echo "=== MEDIA CLASSES ==="
-          find /tmp/manos/HizliTV/app/src/main -type f | grep -Ei 'YouTube|Media|TvScreen|Iptv|Listen|Music|Radio|Playlist|CarService|AndroidManifest'
-          echo "=== MUSIC/RADIO REFERENCES ==="
-          grep -RniE 'music|radio|audio|YouTube|TvScreen|MediaActivity' /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv --include='*.java' | head -180
-          echo "=== MANIFEST COMPONENTS ==="
-          sed -n '1,240p' /tmp/manos/HizliTV/app/src/main/AndroidManifest.xml
-          echo "=== RESOURCE DIRS ==="
-          find /tmp/manos/HizliTV/app/src/main -maxdepth 2 -type d
+          echo "=== ALL LICENSE FILES ==="
+          find /tmp/manos -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -print
+          echo "=== ROOT CONTENTS ==="
+          find /tmp/manos -maxdepth 3 -type f | sort | head -250
+          echo "=== HIZLITV GRADLE FILES ==="
+          find /tmp/manos/HizliTV -maxdepth 4 -type f \( -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradle.properties' \) -print
+          echo "=== HIZLITV JAVA SOURCE FILES ==="
+          find /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv -type f | sort
+          echo "=== HIZLITV RESOURCES ==="
+          find /tmp/manos/HizliTV/app/src/main/res -type f | sort
+          echo "=== APP GRADLE ==="
+          sed -n '1,240p' /tmp/manos/HizliTV/app/build.gradle
+          echo "=== SETTINGS ==="
+          find /tmp/manos/HizliTV -maxdepth 2 -name 'settings.gradle*' -exec sh -c 'echo --- $1; cat "$1"' _ {} \;
+          echo "=== SOURCE LICENSE HEADER SCAN ==="
+          grep -RniE 'SPDX-License-Identifier|GNU General Public License|Copyright|All rights reserved|license' /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv --include='*.java' | head -120 || true
