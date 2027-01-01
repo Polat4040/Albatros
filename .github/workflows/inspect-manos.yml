@@ -49,3 +49,21 @@ jobs:
           grep -RhoE 'import [^;]+;|new Intent\([^;]+|startActivity\([^;]+' /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv --include='*.java' | sort -u | head -400
           echo "=== NON-JAVA ASSETS ==="
           find /tmp/manos/HizliTV/app/src/main -maxdepth 3 -type d | sort
+
+      - name: Inspect host lifecycle and build requirements
+        run: |
+          echo "=== MANOS APP GRADLE COMPLETE ==="
+          cat /tmp/manos/HizliTV/app/build.gradle
+          for f in App.java ActivityHost.java Host.java MainActivity.java Screen.java Theme.java HomeActivity.java HizliCarActivity.java CarFullService.java; do
+            p="/tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv/$f"
+            if [ -f "$p" ]; then
+              echo "--- FULL $f ---"
+              sed -n '1,260p' "$p"
+            fi
+          done
+          echo "=== MANOS MANIFEST COMPONENT DECLARATIONS ==="
+          grep -E '<(activity|service|receiver|provider|meta-data)|android:name=|android:exported|android:foregroundServiceType' /tmp/manos/HizliTV/app/src/main/AndroidManifest.xml
+          echo "=== RESOURCE NAME COLLISIONS WITH ALBATROS ==="
+          find /tmp/manos/HizliTV/app/src/main/res -type f | sed 's#^.*/res/##' | sort
+          echo "=== LOCAL AAR ==="
+          find /tmp/manos/HizliTV/app -path '*/libs/*' -type f -ls
