@@ -40,8 +40,12 @@ internal object VoiceCommandPolicy {
             return Command(Action.OPEN_YOUTUBE_MUSIC, "")
         }
         if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ") || normalized.startsWith("muzik ") || normalized.startsWith("muzigi ")) {
-            val query = if (normalized.startsWith("youtube ")) original.substringAfter(' ').substringAfter(' ').trim() else original.substringAfter(' ').trim()
-                .replace(Regex("(?i)\\s+(a[cç]|ara|cal|dinle)$"), "").trim()
+            val rawQuery = if (normalized.startsWith("youtube ")) {
+                original.substringAfter(' ').substringAfter(' ').trim()
+            } else {
+                original.substringAfter(' ').trim()
+            }
+            val query = rawQuery.replace(Regex("(?i)\\s+(a[cç]|ara|cal|dinle)$"), "").trim()
             return Command(Action.OPEN_YOUTUBE_MUSIC, query)
         }
         if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
