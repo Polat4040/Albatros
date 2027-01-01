@@ -8,6 +8,9 @@ android {
 
     defaultConfig {
         minSdk = 23
+        buildConfigField("String", "TV_URL", "\"https://onureroz.com/indirmeler/turk/index.m3u\"")
+        buildConfigField("String", "FILM_URL", "\"\\"")
+        buildConfigField("String", "RADIO_URL", "\"https://all.api.radio-browser.info/m3u/stations/search?countrycode=TR&order=votes&reverse=true&hidebroken=true&limit=150\"")
         consumerProguardFiles("consumer-rules.pro")
     }
 
