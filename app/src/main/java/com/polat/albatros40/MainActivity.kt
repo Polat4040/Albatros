@@ -188,6 +188,15 @@ class MainActivity : Activity() {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).getInt(KEY_VIDEO_RESIZE_MODE, AspectRatioFrameLayout.RESIZE_MODE_FIT)
         )
 
+        if (voiceOnlyLaunch) {
+            // A voice-only host must be genuinely transparent; otherwise the hidden
+            // legacy media layout leaves a black full-screen window over the home page.
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            window.decorView.setBackgroundColor(Color.TRANSPARENT)
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.attributes = window.attributes.apply { dimAmount = 0.22f }
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(28), dp(24), dp(20))
@@ -1356,10 +1365,9 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         if (voiceOnlyLaunch) {
-            // Run the existing voice-command engine without exposing the legacy media screen.
+            // Keep the host layout out of sight; only the floating microphone dialog is visible.
             voiceOnlyRoot = root
             root.visibility = View.INVISIBLE
-            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         }
         preserveSearchOnNextPlaylistLoad = savedInstanceState != null
         if (savedInstanceState != null) {
@@ -2709,7 +2717,16 @@ class MainActivity : Activity() {
                     override fun onError(error: Int) {
                         hideVoiceListeningOverlay()
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
-                        if (voiceOnlyLaunch) { finish(); return }
+                        if (voiceOnlyLaunch && (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                                error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+                            showVoiceListeningOverlay("Komutu duyamadım. Tekrar dinliyorum…")
+                            mainHandler.postDelayed({ if (!isFinishing && !isDestroyed) startVoiceRecognition() }, 700L)
+                            return
+                        }
+                        if (voiceOnlyLaunch) {
+                            showVoiceListeningOverlay("Mikrofon/ses tanıma hatası ($error). Tekrar dene.")
+                            return
+                        }
                         status.text = when (error) {
                             SpeechRecognizer.ERROR_AUDIO -> "Mikrofon sesi alınamadı. Tekrar dene."
                             SpeechRecognizer.ERROR_CLIENT -> "Ses tanıma durdu. Tekrar deneyebilirsin."
@@ -2799,7 +2816,10 @@ class MainActivity : Activity() {
         val command = VoiceCommandPolicy.parse(phrase)
         if (command == null) {
             status.text = "Komut anlaşılamadı: $phrase"
-            if (voiceOnlyLaunch) finish()
+            if (voiceOnlyLaunch) {
+                showVoiceListeningOverlay("Komutu anlayamadım. Tekrar dinliyorum…")
+                mainHandler.postDelayed({ if (!isFinishing && !isDestroyed) startVoiceRecognition() }, 700L)
+            }
             return
         }
         if (voiceOnlyLaunch) {
