@@ -1,0 +1,22 @@
+name: Inspect ManOs integration core
+on:
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ManOs v460 source
+        run: |
+          curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/tags/v460/proje.zip" -o /tmp/manos.zip
+          unzip -q /tmp/manos.zip -d /tmp/manos
+      - name: Print lifecycle and media entry points
+        run: |
+          cd /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv
+          for f in App.java Host.java ActivityHost.java MainActivity.java TvScreen.java MediaActivity.java MediaScreen.java YouTubeActivity.java YouTubeScreen.java IptvHub.java PlayKeep.java; do
+            echo "===== $f ====="
+            sed -n '1,180p' "$f"
+          done
+          echo "===== MANOS APP GRADLE ====="
+          sed -n '1,220p' /tmp/manos/HizliTV/app/build.gradle
+          echo "===== MANOS MANIFEST ====="
+          sed -n '1,240p' /tmp/manos/HizliTV/app/src/main/AndroidManifest.xml
