@@ -42,7 +42,7 @@ object M3uStreamHeaders {
     fun splitAddress(line: String): Pair<String, Map<String, String>> {
         val bar = line.indexOf('|')
         if (bar < 0) return line.trim() to emptyMap()
-        return line.substring(0, bar).trim() to query(line.substring(bar + 1))
+        return line.substring(0, bar).trim() to normalize(query(line.substring(bar + 1)))
     }
 
     private fun query(value: String): List<Pair<String, String>> =
