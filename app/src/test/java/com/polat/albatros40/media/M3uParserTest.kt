@@ -336,3 +336,68 @@ class M3uParserTest {
         assertEquals("Tabbed channel", entry.name)
     }
 }
+
+    @Test
+    fun parsesVlcOptHttpHeadersAndAppliesThemToTheFollowingStream() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="News",Channel
+            #EXTVLCOPT:http-user-agent=AlbatrosTest/1.0
+            #EXTVLCOPT:http-referrer=https://provider.example.test/
+            https://cdn.example.test/live.m3u8
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+        assertEquals(
+            mapOf(
+                "User-Agent" to "AlbatrosTest/1.0",
+                "Referer" to "https://provider.example.test/"
+            ),
+            M3uStreamHeaders.fromAttributes(entry.attributes)
+        )
+    }
+
+    @Test
+    fun parsesExtHttpJsonAndExtinfHeaderAttributes() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 http-user-agent="Test Player" http-cookie="session=abc",Channel
+            #EXTHTTP:{"User-Agent":"Override Player","Origin":"https://provider.example.test"}
+            https://cdn.example.test/live.ts
+        """.trimIndent()
+
+        val entry = M3uParser.parse(playlist).single()
+        assertEquals(
+            mapOf(
+                "User-Agent" to "Override Player",
+                "Cookie" to "session=abc",
+                "Origin" to "https://provider.example.test"
+            ),
+            M3uStreamHeaders.fromAttributes(entry.attributes)
+        )
+    }
+
+    @Test
+    fun parsesKodiStreamHeadersAndInlineUrlHeaders() {
+        val kodi = """
+            #EXTM3U
+            #EXTINF:-1,Channel
+            #KODIPROP:inputstream.adaptive.stream_headers=User-Agent=Kodi%2BTest&Referer=https%3A%2F%2Fprovider.test
+            https://cdn.example.test/kodi.m3u8
+        """.trimIndent()
+        val kodiEntry = M3uParser.parse(kodi).single()
+        assertEquals(
+            mapOf("User-Agent" to "Kodi+Test", "Referer" to "https://provider.test"),
+            M3uStreamHeaders.fromAttributes(kodiEntry.attributes)
+        )
+
+        val inline = M3uParser.parse(
+            "#EXTM3U\n#EXTINF:-1,Inline\nhttps://cdn.example.test/live.m3u8|User-Agent=Inline%2BTest&Referer=https%3A%2F%2Fref.test"
+        ).single()
+        assertEquals("https://cdn.example.test/live.m3u8", inline.url)
+        assertEquals(
+            mapOf("User-Agent" to "Inline+Test", "Referer" to "https://ref.test"),
+            M3uStreamHeaders.fromAttributes(inline.attributes)
+        )
+    }
+
