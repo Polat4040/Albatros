@@ -541,10 +541,15 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         streamHeadersByHost.clear()
         hostsWithConflictingHeaders.clear()
         entries.forEach { entry ->
-            val headers = M3uStreamHeaders.fromAttributes(entry.attributes)
-            if (headers.isEmpty()) return@forEach
-            streamHeadersByUrl[entry.url] = headers
             val host = Uri.parse(entry.url).host?.lowercase(java.util.Locale.ROOT) ?: return@forEach
+            val headers = M3uStreamHeaders.fromAttributes(entry.attributes)
+            if (headers.isEmpty()) {
+                // Do not leak one channel's cookies or identity headers to another channel on the same host.
+                streamHeadersByHost.remove(host)
+                hostsWithConflictingHeaders.add(host)
+                return@forEach
+            }
+            streamHeadersByUrl[entry.url] = headers
             val previous = streamHeadersByHost[host]
             when {
                 previous == null && host !in hostsWithConflictingHeaders -> streamHeadersByHost[host] = headers
