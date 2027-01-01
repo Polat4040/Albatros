@@ -69,6 +69,12 @@ class VoiceCommandPolicyTest {
         val tvAfterPrefix = VoiceCommandPolicy.parse("TV aç Kanal D")
         assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, tvAfterPrefix?.action)
         assertEquals("D", tvAfterPrefix?.query)
+        val tvFromPrefix = VoiceCommandPolicy.parse("TV'den TRT 1 aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, tvFromPrefix?.action)
+        assertEquals("TRT 1", tvFromPrefix?.query)
+        val televisionFromPrefix = VoiceCommandPolicy.parse("Televizyondan TRT 1 aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_TV_NAMED, televisionFromPrefix?.action)
+        assertEquals("TRT 1", televisionFromPrefix?.query)
     }
 
     @Test fun recognizesDirectYoutubeOpenCommands() {
