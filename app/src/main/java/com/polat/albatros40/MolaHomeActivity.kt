@@ -64,7 +64,7 @@ class MolaHomeActivity : Activity() {
             "wide" -> 10
             else -> if (screenWidthDp < 400) 12 else 18
         }
-        val heroHeight = if (wideLayout) 218 else 230
+        val heroHeight = if (wideLayout) 196 else 205
         val shortcutHeight = if (wideLayout) 100 else 104
         window.statusBarColor = bg
         window.navigationBarColor = bg
@@ -73,7 +73,7 @@ class MolaHomeActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(horizontalPadding), dp(24), dp(horizontalPadding), dp(18))
+            setPadding(dp(horizontalPadding), dp(10), dp(horizontalPadding), dp(8))
         }
 
         // Brand header
@@ -133,7 +133,7 @@ class MolaHomeActivity : Activity() {
             setOnClickListener { showScreenLayoutSettings() }
         }
         header.addView(screenSettings, LinearLayout.LayoutParams(dp(42), dp(54)))
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(60)))
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -268,15 +268,15 @@ class MolaHomeActivity : Activity() {
                 gravity = Gravity.CENTER
                 letterSpacing = .04f
             }, LinearLayout.LayoutParams(-1, dp(16)))
-            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(54), 1f))
+            bottom.addView(cell, LinearLayout.LayoutParams(0, dp(50), 1f))
         }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(5) })
 
         val footer = label("—  İYİ GÜNLER ALBATROS  —", 10f, muted, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = .12f
         }
-        root.addView(footer, LinearLayout.LayoutParams(-1, dp(22)))
+        root.addView(footer, LinearLayout.LayoutParams(-1, dp(18)))
         setContentView(root)
     }
 
