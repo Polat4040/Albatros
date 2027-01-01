@@ -112,7 +112,7 @@ class YoutubePlayerActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.settings.mediaPlaybackRequiresUserGesture = true
+        web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = false
         web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -227,6 +227,8 @@ class YoutubePlayerActivity : Activity() {
               player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$id',
                 playerVars:{playsinline:1,controls:1,rel:0,enablejsapi:1},
                 events:{onReady:function(){
+                  player.unMute();
+                  player.setVolume(100);
                   player.setPlaybackRate(window.albatrosSpeed);
                   if(window.albatrosQuality!=='auto'){player.setPlaybackQuality(window.albatrosQuality);}
                   if(window.albatrosCaptions){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}
