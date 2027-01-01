@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Albatros40"
-include(":app")
+include(":app", ":manosMedia")
