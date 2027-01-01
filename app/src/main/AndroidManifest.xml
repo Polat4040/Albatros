@@ -62,11 +62,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity-alias
-            android:name=".VoiceAssistantOverlayActivity"
-            android:targetActivity=".MainActivity"
+        <activity
+            android:name=".VoiceAssistantActivity"
             android:theme="@style/Theme.Albatros.VoiceOverlay"
-            android:exported="false" />
+            android:exported="false"
+            android:excludeFromRecents="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
