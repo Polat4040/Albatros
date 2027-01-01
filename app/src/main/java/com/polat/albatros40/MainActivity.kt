@@ -112,6 +112,8 @@ class MainActivity : Activity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var voicePromptTts: android.speech.tts.TextToSpeech? = null
     private var voicePromptTtsReady = false
+    private var voiceListeningDialog: AlertDialog? = null
+    private var voiceListeningMessage: TextView? = null
     private var weatherSpeechController: DrivingSpeechController? = null
     private var youtubeMolaPlayerEnabled = true
     private var speedLimitKmh = SpeedLimitTrigger.DEFAULT_LIMIT_KMH
@@ -1413,6 +1415,9 @@ class MainActivity : Activity() {
         speechRecognizer?.cancel()
         speechRecognizer?.destroy()
         speechRecognizer = null
+        hideVoiceListeningOverlay()
+        voiceListeningDialog = null
+        voiceListeningMessage = null
         voicePromptTts?.stop()
         voicePromptTts?.shutdown()
         voicePromptTts = null
@@ -2609,6 +2614,46 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showVoiceListeningOverlay(message: String) {
+        if (isFinishing || isDestroyed) return
+        if (voiceListeningDialog == null) {
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(28), dp(24), dp(28), dp(24))
+                setBackgroundColor(Color.rgb(10, 31, 55))
+            }
+            panel.addView(TextView(this).apply {
+                text = "🎙"
+                textSize = 58f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(0, 205, 255))
+            }, LinearLayout.LayoutParams(-1, dp(82)))
+            voiceListeningMessage = TextView(this).apply {
+                textSize = 19f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setPadding(0, dp(8), 0, 0)
+            }
+            panel.addView(voiceListeningMessage, LinearLayout.LayoutParams(-1, -2))
+            voiceListeningDialog = AlertDialog.Builder(this)
+                .setView(panel)
+                .create()
+                .apply {
+                    setCancelable(false)
+                    setCanceledOnTouchOutside(false)
+                }
+        }
+        voiceListeningMessage?.text = message
+        if (voiceListeningDialog?.isShowing != true) voiceListeningDialog?.show()
+        voiceListeningDialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        voiceListeningDialog?.window?.setLayout(dp(280), -2)
+    }
+
+    private fun hideVoiceListeningOverlay() {
+        voiceListeningDialog?.dismiss()
+    }
+
     private fun startVoiceRecognition() {
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -2639,17 +2684,21 @@ class MainActivity : Activity() {
                 created.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {
                         voiceCommandButton.text = "🎙 DİNLİYORUM…"
+                        showVoiceListeningOverlay("DİNLİYORUM…")
                         status.text = "Dinliyorum… Türkçe komutunu söyle."
                     }
                     override fun onBeginningOfSpeech() {
+                        showVoiceListeningOverlay("🎙 SENİ DİNLİYORUM…")
                         status.text = "Komut algılanıyor…"
                     }
                     override fun onRmsChanged(rmsdB: Float) = Unit
                     override fun onBufferReceived(buffer: ByteArray?) = Unit
                     override fun onEndOfSpeech() {
+                        showVoiceListeningOverlay("KOMUTUN İŞLENİYOR…")
                         status.text = "Komut işleniyor…"
                     }
                     override fun onError(error: Int) {
+                        hideVoiceListeningOverlay()
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         status.text = when (error) {
                             SpeechRecognizer.ERROR_AUDIO -> "Mikrofon sesi alınamadı. Tekrar dene."
@@ -2663,6 +2712,7 @@ class MainActivity : Activity() {
                         }
                     }
                     override fun onResults(results: Bundle?) {
+                        hideVoiceListeningOverlay()
                         val spoken = results
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()
@@ -2687,6 +2737,7 @@ class MainActivity : Activity() {
             }
             announceListeningAndStart(recognizer, intent)
         } catch (error: Exception) {
+            hideVoiceListeningOverlay()
             status.text = "Sesli asistan başlatılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}"
         }
     }
@@ -2696,12 +2747,14 @@ class MainActivity : Activity() {
         intent: Intent
     ) {
         voiceCommandButton.text = "🎙 DİNLİYORUM…"
+        showVoiceListeningOverlay("DİNLİYORUM…")
         status.text = "Dinliyorum…"
 
         fun beginRecognition() {
             mainHandler.post {
                 if (!isFinishing && !isDestroyed) {
                     runCatching { recognizer.startListening(intent) }.onFailure {
+                        hideVoiceListeningOverlay()
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         status.text = "Sesli asistan başlatılamadı: ${it.localizedMessage ?: "bilinmeyen hata"}"
                     }
