@@ -166,92 +166,15 @@ class YoutubePlayerActivity : Activity() {
                 return host != "youtube.com" && !host.endsWith(".youtube.com") && host != "youtu.be"
             }
         }
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        val settingsButton = Button(this).apply {
+            text = "⚙ AYARLAR"
+            setOnClickListener { showPlaybackSettings() }
         }
-        val play = Button(this).apply {
-            text = "OYNAT / DURAKLAT"
-            setOnClickListener {
-                web.evaluateJavascript("if(window.player){if(player.getPlayerState()===1){player.pauseVideo();}else{player.playVideo();}}", null)
-            }
-        }
-        speedButton = Button(this).apply {
-            text = "HIZ: ${speeds[speedIndex]}x"
-            setOnClickListener {
-                speedIndex = (speedIndex + 1) % speeds.size
-                preferences.edit().putInt("speed_index", speedIndex).apply()
-                val speed = speeds[speedIndex]
-                text = "HIZ: ${speed}x"
-                web.evaluateJavascript("window.albatrosSpeed=$speed;if(window.player){player.setPlaybackRate(window.albatrosSpeed);}", null)
-            }
-        }
-        repeatButton = Button(this).apply {
-            text = if (repeatEnabled) "TEKRAR: AÇIK" else "TEKRAR: KAPALI"
-            setOnClickListener {
-                repeatEnabled = !repeatEnabled
-                preferences.edit().putBoolean("repeat_enabled", repeatEnabled).apply()
-                text = if (repeatEnabled) "TEKRAR: AÇIK" else "TEKRAR: KAPALI"
-                web.evaluateJavascript("window.albatrosRepeat=$repeatEnabled;", null)
-            }
-        }
-        controls.addView(play, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(speedButton, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(repeatButton, LinearLayout.LayoutParams(0, -2, 1f))
-        val seekControls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val seekBack = Button(this).apply {
-            text = "−10 SN"
-            setOnClickListener {
-                web.evaluateJavascript("if(window.player){player.seekTo(Math.max(0,player.getCurrentTime()-10),true);}", null)
-            }
-        }
-        val seekForward = Button(this).apply {
-            text = "+10 SN"
-            setOnClickListener {
-                web.evaluateJavascript("if(window.player){var d=player.getDuration();player.seekTo(Math.min(d,player.getCurrentTime()+10),true);}", null)
-            }
-        }
-        seekControls.addView(seekBack, LinearLayout.LayoutParams(0, -2, 1f))
-        seekControls.addView(seekForward, LinearLayout.LayoutParams(0, -2, 1f))
-        val extras = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        captionsButton = Button(this).apply {
-            text = if (captionsEnabled) "ALTYAZI: TÜRKÇE" else "ALTYAZI: KAPALI"
-            setOnClickListener {
-                captionsEnabled = !captionsEnabled
-                preferences.edit().putBoolean("captions_enabled", captionsEnabled).apply()
-                text = if (captionsEnabled) "ALTYAZI: TÜRKÇE" else "ALTYAZI: KAPALI"
-                val js = if (captionsEnabled) {
-                    "if(window.player){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}"
-                } else {
-                    "if(window.player){player.unloadModule('captions');}"
-                }
-                web.evaluateJavascript(js, null)
-            }
-        }
-        qualityButton = Button(this).apply {
-            text = "KALİTE: ${qualityLabels[qualityModes.indexOf(qualityMode)]}"
-            setOnClickListener { showQualityOptions() }
-        }
-        timerButton = Button(this).apply {
-            text = "UYKU ZAMANLAYICI"
-            setOnClickListener { showTimerOptions() }
-        }
-        extras.addView(captionsButton, LinearLayout.LayoutParams(0, -2, 1f))
-        extras.addView(qualityButton, LinearLayout.LayoutParams(0, -2, 1f))
-        extras.addView(timerButton, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(heading)
         root.addView(searchRow)
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(controls)
-        root.addView(seekControls)
-        root.addView(extras)
+        root.addView(settingsButton, LinearLayout.LayoutParams(-1, dp(48)))
         setContentView(root)
         timerDeadline = preferences.getLong("sleep_timer_deadline", 0L)
         if (timerDeadline > System.currentTimeMillis()) {
@@ -315,6 +238,55 @@ class YoutubePlayerActivity : Activity() {
         """.trimIndent()
         web.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null)
         address.setText("https://www.youtube.com/watch?v=$id")
+    }
+
+    private fun showPlaybackSettings() {
+        val labels = arrayOf(
+            "▶ Oynat / Duraklat",
+            "⏩ Oynatma hızı: ${speeds[speedIndex]}x",
+            if (repeatEnabled) "Tekrar: Açık" else "Tekrar: Kapalı",
+            "⏪ 10 saniye geri",
+            "10 saniye ileri ⏩",
+            if (captionsEnabled) "Altyazı: Türkçe" else "Altyazı: Kapalı",
+            "Video kalitesi: ${qualityLabels[qualityModes.indexOf(qualityMode).coerceAtLeast(0)]}",
+            "Uyku zamanlayıcısı"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Albatros oynatma ayarları")
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> web.evaluateJavascript("if(window.player){if(player.getPlayerState()===1){player.pauseVideo();}else{player.playVideo();}}", null)
+                    1 -> {
+                        speedIndex = (speedIndex + 1) % speeds.size
+                        getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                            .edit().putInt("speed_index", speedIndex).apply()
+                        web.evaluateJavascript("window.albatrosSpeed=${speeds[speedIndex]};if(window.player){player.setPlaybackRate(window.albatrosSpeed);}", null)
+                    }
+                    2 -> {
+                        repeatEnabled = !repeatEnabled
+                        getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                            .edit().putBoolean("repeat_enabled", repeatEnabled).apply()
+                        web.evaluateJavascript("window.albatrosRepeat=$repeatEnabled;", null)
+                    }
+                    3 -> web.evaluateJavascript("if(window.player){player.seekTo(Math.max(0,player.getCurrentTime()-10),true);}", null)
+                    4 -> web.evaluateJavascript("if(window.player){var d=player.getDuration();player.seekTo(Math.min(d,player.getCurrentTime()+10),true);}", null)
+                    5 -> {
+                        captionsEnabled = !captionsEnabled
+                        getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+                            .edit().putBoolean("captions_enabled", captionsEnabled).apply()
+                        val js = if (captionsEnabled) {
+                            "if(window.player){player.loadModule('captions');player.setOption('captions','track',{languageCode:'tr'});}"
+                        } else {
+                            "if(window.player){player.unloadModule('captions');}"
+                        }
+                        web.evaluateJavascript(js, null)
+                    }
+                    6 -> showQualityOptions()
+                    7 -> showTimerOptions()
+                }
+            }
+            .setNegativeButton("Kapat", null)
+            .show()
     }
 
     private fun showQualityOptions() {
