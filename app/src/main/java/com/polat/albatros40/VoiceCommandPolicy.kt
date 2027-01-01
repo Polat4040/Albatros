@@ -8,7 +8,7 @@ internal object VoiceCommandPolicy {
     enum class Action {
         HOME, PLAY, PAUSE, STOP, NEXT, PREVIOUS, WEATHER,
         OPEN_FIRST_TV, OPEN_FIRST_RADIO, OPEN_TV_NAMED, OPEN_RADIO_NAMED,
-        OPEN_YOUTUBE_FILM, OPEN_WEB, OPEN_NAVIGATION
+        OPEN_YOUTUBE_FILM, OPEN_YOUTUBE_MUSIC, OPEN_WEB, OPEN_NAVIGATION
     }
 
     data class Command(val action: Action, val query: String = "")
@@ -36,6 +36,14 @@ internal object VoiceCommandPolicy {
         if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
         if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal|dinle)"))) return Command(Action.OPEN_FIRST_RADIO)
 
+        if (exact("youtube muzik ac", "youtube muzigi ac", "youtube music ac", "youtube music i ac", "youtube muzik", "youtube music")) {
+            return Command(Action.OPEN_YOUTUBE_MUSIC, "")
+        }
+        if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ")) {
+            val query = original.substringAfter(' ').substringAfter(' ').trim()
+                .replace(Regex("(?i)\\s+(ac|ara)$"), "").trim()
+            return Command(Action.OPEN_YOUTUBE_MUSIC, query)
+        }
         if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
             return Command(Action.OPEN_YOUTUBE_FILM, "")
         }
