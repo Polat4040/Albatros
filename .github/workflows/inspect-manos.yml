@@ -14,15 +14,15 @@ jobs:
         run: |
           curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/heads/main/proje.zip" -o /tmp/manos.zip
           unzip -q /tmp/manos.zip -d /tmp/manos
-      - name: Report project structure, licenses and media entry points
+      - name: Report license and integration points
         run: |
-          echo "=== LICENSE FILES ==="
-          find /tmp/manos -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) -print
-          echo "=== ANDROID PROJECT FILES ==="
-          find /tmp/manos -type f \( -name 'settings.gradle*' -o -name 'build.gradle*' -o -name 'AndroidManifest.xml' \) -print
-          echo "=== KOTLIN/JAVA MEDIA SOURCES ==="
-          find /tmp/manos -type f \( -name '*.kt' -o -name '*.java' \) | grep -Ei 'tv|youtube|music|player|media|radio|main' | head -250
-          echo "=== MODULE SETTINGS ==="
-          find /tmp/manos -type f -name 'settings.gradle*' -exec sh -c 'echo --- $1; sed -n "1,200p" "$1"' _ {} \;
-          echo "=== DEPENDENCIES ==="
-          find /tmp/manos -type f -name 'build.gradle*' -exec sh -c 'echo --- $1; grep -E "implementation|api |plugins|namespace|applicationId|minSdk|compileSdk" "$1" | head -100' _ {} \;
+          echo "=== LICENSE TEXT ==="
+          cat /tmp/manos/ManOsKurulum/LICENSE
+          echo "=== MEDIA CLASSES ==="
+          find /tmp/manos/HizliTV/app/src/main -type f | grep -Ei 'YouTube|Media|TvScreen|Iptv|Listen|Music|Radio|Playlist|CarService|AndroidManifest'
+          echo "=== MUSIC/RADIO REFERENCES ==="
+          grep -RniE 'music|radio|audio|YouTube|TvScreen|MediaActivity' /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv --include='*.java' | head -180
+          echo "=== MANIFEST COMPONENTS ==="
+          sed -n '1,240p' /tmp/manos/HizliTV/app/src/main/AndroidManifest.xml
+          echo "=== RESOURCE DIRS ==="
+          find /tmp/manos/HizliTV/app/src/main -maxdepth 2 -type d
