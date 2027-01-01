@@ -31,8 +31,8 @@ class MolaHomeActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val wideLayout = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val heroHeight = if (wideLayout) 300 else 250
-        val shortcutHeight = if (wideLayout) 158 else 112
+        val heroHeight = if (wideLayout) 218 else 250
+        val shortcutHeight = if (wideLayout) 92 else 104
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -110,12 +110,6 @@ class MolaHomeActivity : Activity() {
         hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
         heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(10) })
 
-        val heroActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heroActions.addView(actionPill("▶", "Şimdi Oynat", true) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        heroActions.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
-        heroActions.addView(actionPill("◷", "Son İzlenenler", false) { openMain(media = true) }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        heroColumn.addView(heroActions, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
-
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -135,20 +129,33 @@ class MolaHomeActivity : Activity() {
             Triple("▣", "TV", "Canlı kanallar"),
             Triple("♫", "RADYO", "Müzik ve yayınlar"),
             Triple("▶", "YOUTUBE", "Video dünyası"),
-            Triple("▤", "EKRAN YANSITMA", "Telefon bağlantısı"),
+            Triple("▤", "TELEFON", "Ekran yansıtma"),
+            Triple("⌖", "HARİTA", "Yol tarifi"),
             Triple("♫", "MÜZİK", "Ses arşivin")
         )
-        val tileRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        entries.forEachIndexed { index, item ->
-            tileRow.addView(shortcut(item.first, item.second, item.third, index),
-                LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
-                    if (index > 0) leftMargin = dp(8)
-                })
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun addTileRow(items: List<Triple<String, String, String>>, offset: Int) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            items.forEachIndexed { index, item ->
+                row.addView(shortcut(item.first, item.second, item.third, offset + index),
+                    LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
+                        if (index > 0) leftMargin = dp(9)
+                    })
+            }
+            if (items.size == 2) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { leftMargin = dp(9) })
+            }
+            grid.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
+                if (offset > 0) topMargin = dp(9)
+            })
         }
-        cardsColumn.addView(tileRow, LinearLayout.LayoutParams(-1, dp(shortcutHeight)))
+        addTileRow(entries.take(3), 0)
+        addTileRow(entries.drop(3), 3)
+        cardsColumn.addView(grid, LinearLayout.LayoutParams(-1, -2))
+
         if (wideLayout) {
             body.addView(heroColumn, LinearLayout.LayoutParams(-1, 0, 1f))
-            body.addView(cardsColumn, LinearLayout.LayoutParams(-1, dp(shortcutHeight + 42)))
+            body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
         } else {
             body.addView(heroColumn, LinearLayout.LayoutParams(-1, -2))
             body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
@@ -253,6 +260,7 @@ class MolaHomeActivity : Activity() {
                     1 -> openMain(radio = true, media = true) // Radio
                     2 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java)) // YouTube
                     3 -> openScreenMirroring() // Screen mirroring
+                    4 -> openMain(media = true) // Map entry for current navigation screen
                     4 -> openMain(media = true) // Music/media library
                 }
             }
