@@ -2834,20 +2834,12 @@ class MainActivity : Activity() {
     }
 
     private fun openNamedEntry(rawName: String, radio: Boolean) {
-        val normalized = normalizeVoiceLookup(rawName)
-        val isShortChannelNumber = normalized.length == 1
-        val targetName = if (isShortChannelNumber) "kanal $normalized" else normalized
         val candidates = allEntries.filter { AndroidAutoCategory.isRadioEntry(it) == radio }
-        val exactMatch = candidates.firstOrNull { normalizeVoiceLookup(it.name) == normalized }
-        val partialMatches = if (exactMatch == null && targetName.length >= 3) {
-            candidates.filter { normalizeVoiceLookup(it.name).contains(targetName) }
-        } else {
-            emptyList()
-        }
-        val entry = exactMatch ?: partialMatches.singleOrNull()
+        val selection = VoiceChannelMatcher.select(rawName, candidates)
+        val entry = selection.entry
         if (entry == null) {
             status.text = when {
-                partialMatches.size > 1 -> if (radio) {
+                selection.ambiguous -> if (radio) {
                     "Birden fazla radyo bulundu: $rawName. İstasyonun tam adını söyle."
                 } else {
                     "Birden fazla kanal bulundu: $rawName. Kanalın tam adını söyle."
