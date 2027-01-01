@@ -213,9 +213,9 @@ class MolaHomeActivity : Activity() {
                     when (index) {
                         0 -> Unit
                         1 -> openMain(media = true, voice = true)
-                        2 -> openManOs("tv")
+                        2 -> openAlbatrosMedia(false)
                         3 -> openManOsYouTube(false)
-                        4 -> openManOs("radio")
+                        4 -> openAlbatrosMedia(true)
                     }
                 }
             }
@@ -278,8 +278,8 @@ class MolaHomeActivity : Activity() {
             elevation = dp(9).toFloat()
             setOnClickListener {
                 when (index) {
-                    0 -> openManOs("tv") // ManOs live TV
-                    1 -> openManOs("radio") // ManOs radio
+                    0 -> openAlbatrosMedia(false) // Albatros player-first TV screen
+                    1 -> openAlbatrosMedia(true) // Albatros player-first radio screen
                     2 -> openManOsYouTube(false) // ManOs YouTube
                     3 -> openScreenMirroring() // Screen mirroring
                     4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java)) // Map
@@ -308,6 +308,12 @@ class MolaHomeActivity : Activity() {
         }
     }
 
+    private fun openAlbatrosMedia(radio: Boolean) {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, true)
+            putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radio)
+        })
+    }
     private fun openManOs(screen: String) {
         try {
             startActivity(Intent().setClassName(packageName, "tr.hizli.tv.MainActivity").putExtra("mode", screen))
