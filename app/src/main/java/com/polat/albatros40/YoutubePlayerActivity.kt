@@ -35,6 +35,7 @@ class YoutubePlayerActivity : Activity() {
     private var captionsEnabled = false
     private var speedIndex = 0
     private var qualityMode = "auto"
+    private var musicMode = false
     private val qualityModes = arrayOf("auto", "hd1080", "hd720", "large", "medium", "small")
     private val qualityLabels = arrayOf("Otomatik", "1080p", "720p", "480p", "360p", "240p")
     private val speeds = floatArrayOf(1f, 1.25f, 1.5f, 1.75f, 2f)
@@ -62,6 +63,7 @@ class YoutubePlayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val preferences = getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
+        musicMode = intent.getBooleanExtra(EXTRA_MUSIC_MODE, false)
         repeatEnabled = preferences.getBoolean("repeat_enabled", false)
         captionsEnabled = preferences.getBoolean("captions_enabled", false)
         speedIndex = preferences.getInt("speed_index", 0).coerceIn(0, speeds.lastIndex)
@@ -95,7 +97,7 @@ class YoutubePlayerActivity : Activity() {
             insets
         }
         val heading = TextView(this).apply {
-            text = "MOLA • YOUTUBE OYNATICI"
+            text = if (musicMode) "ALBATROS • YOUTUBE MÜZİK" else "ALBATROS • YOUTUBE"
             textSize = 19f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -258,7 +260,7 @@ class YoutubePlayerActivity : Activity() {
             timerDeadline = 0L
             preferences.edit().remove("sleep_timer_deadline").apply()
         }
-        openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: "https://www.youtube.com")
+        openInput(intent.getStringExtra(EXTRA_VIDEO_URL) ?: if (musicMode) "https://music.youtube.com/" else "https://m.youtube.com/")
     }
 
     private fun dp(value: Int): Int =
@@ -275,15 +277,16 @@ class YoutubePlayerActivity : Activity() {
         val parsed = runCatching { android.net.Uri.parse(value) }.getOrNull()
         val host = parsed?.host?.lowercase(Locale.ROOT).orEmpty()
         if (host == "youtube.com" || host == "www.youtube.com" ||
-            host == "m.youtube.com" || host == "youtu.be") {
-            // The home tile opens the YouTube home page, not a search for its URL.
-            web.loadUrl("https://m.youtube.com/")
-            status.text = "YouTube açılıyor. Arama yapmak için üstteki kutuyu kullan."
+            host == "m.youtube.com" || host == "music.youtube.com" || host == "youtu.be") {
+            val homeUrl = if (musicMode) "https://music.youtube.com/" else "https://m.youtube.com/"
+            web.loadUrl(homeUrl)
+            status.text = if (musicMode) "YouTube Müzik açılıyor." else "YouTube açılıyor."
             return
         }
         val query = URLEncoder.encode(value, "UTF-8")
-        web.loadUrl("https://m.youtube.com/results?search_query=$query")
-        status.text = "YouTube arama sonuçları yükleniyor…"
+        if (musicMode) web.loadUrl("https://music.youtube.com/search?q=$query")
+        else web.loadUrl("https://m.youtube.com/results?search_query=$query")
+        status.text = if (musicMode) "YouTube Müzik'te aranıyor…" else "YouTube arama sonuçları yükleniyor…"
     }
 
     private fun videoId(raw: String): String? = YouTubeUrlPolicy.videoId(raw)
@@ -361,5 +364,6 @@ class YoutubePlayerActivity : Activity() {
 
     companion object {
         const val EXTRA_VIDEO_URL = "com.polat.albatros40.extra.YOUTUBE_URL"
+        const val EXTRA_MUSIC_MODE = "com.polat.albatros40.extra.YOUTUBE_MUSIC_MODE"
     }
 }
