@@ -8,7 +8,7 @@ import java.util.Locale
  * Supports EXTINF attributes, EXTVLCOPT, EXTHTTP, KODIPROP and URL|Header=value syntax.
  */
 object M3uStreamHeaders {
-    private val jsonPair = Regex("\"\"([^\"\"]+)\"\"\\s*:\\s*\"\"([^\"\"]*)\"\"")
+    private val jsonPair = Regex("\"([^\"]+)\"\\s*:\\s*\"([^\"]*)\"")
     private val headerNames = mapOf(
         "http-user-agent" to "User-Agent",
         "user-agent" to "User-Agent",
