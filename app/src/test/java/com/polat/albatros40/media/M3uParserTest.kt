@@ -335,7 +335,6 @@ class M3uParserTest {
         assertEquals("News", entry.group)
         assertEquals("Tabbed channel", entry.name)
     }
-}
 
     @Test
     fun parsesVlcOptHttpHeadersAndAppliesThemToTheFollowingStream() {
@@ -400,4 +399,4 @@ class M3uParserTest {
             M3uStreamHeaders.fromAttributes(inline.attributes)
         )
     }
-
+}
