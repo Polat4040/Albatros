@@ -343,23 +343,77 @@ class MolaHomeActivity : Activity() {
         override fun onDraw(c: Canvas) {
             super.onDraw(c)
             val w = width.toFloat(); val h = height.toFloat()
+            // Deep midnight-blue sky with a subtle Bosphorus glow.
             p.shader = android.graphics.LinearGradient(0f, 0f, w, h,
-                intArrayOf(Color.rgb(4, 17, 58), Color.rgb(15, 75, 135), Color.rgb(255, 115, 36)),
+                intArrayOf(Color.rgb(2, 8, 24), Color.rgb(5, 28, 57), Color.rgb(7, 45, 70)),
                 null, android.graphics.Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w, h, p); p.shader = null
-            // glowing sunset
-            p.shader = android.graphics.RadialGradient(w*.61f, h*.72f, h*.52f,
-                intArrayOf(Color.rgb(255, 240, 150), Color.rgb(255, 155, 45), Color.TRANSPARENT),
+            // Fine stars and distant city glow.
+            for (i in 0..34) {
+                val x = ((i * 73) % 997) / 997f * w
+                val y = ((i * 41) % 389) / 1000f * h
+                p.color = Color.argb(95 + (i % 5) * 24, 205, 225, 255)
+                c.drawCircle(x, y, if (i % 4 == 0) dp(1).toFloat() else dp(0.6f.toInt()).toFloat(), p)
+            }
+            p.shader = android.graphics.RadialGradient(w*.78f, h*.70f, h*.58f,
+                intArrayOf(Color.argb(90, 0, 170, 255), Color.argb(28, 0, 105, 190), Color.TRANSPARENT),
                 null, android.graphics.Shader.TileMode.CLAMP)
-            c.drawCircle(w*.61f, h*.72f, h*.52f, p); p.shader = null
-            p.color = Color.rgb(255, 235, 155); c.drawCircle(w*.61f, h*.76f, h*.055f, p)
-            // distant mountain layers
-            p.color = Color.rgb(35, 57, 91)
-            val m1 = Path().apply { moveTo(0f,h*.83f); lineTo(w*.18f,h*.64f); lineTo(w*.34f,h*.82f); lineTo(w*.53f,h*.61f); lineTo(w*.74f,h*.84f); lineTo(w,h*.65f); lineTo(w,h); lineTo(0f,h); close() }
-            c.drawPath(m1,p)
-            p.color = Color.rgb(9, 25, 55)
-            val m2 = Path().apply { moveTo(0f,h*.91f); lineTo(w*.25f,h*.76f); lineTo(w*.43f,h*.9f); lineTo(w*.72f,h*.73f); lineTo(w,h*.88f); lineTo(w,h); lineTo(0f,h); close() }
-            c.drawPath(m2,p)
+            c.drawCircle(w*.78f, h*.70f, h*.58f, p); p.shader = null
+            // Bosphorus water and far shoreline.
+            p.color = Color.rgb(5, 24, 43)
+            c.drawRect(0f, h*.79f, w, h, p)
+            p.color = Color.rgb(12, 39, 61)
+            c.drawRect(0f, h*.86f, w, h, p)
+            // Istanbul skyline: layered silhouettes and warm window lights.
+            val skyline = listOf(
+                floatArrayOf(.00f,.70f,.055f,.91f), floatArrayOf(.06f,.64f,.105f,.91f),
+                floatArrayOf(.12f,.72f,.16f,.91f), floatArrayOf(.17f,.61f,.225f,.91f),
+                floatArrayOf(.23f,.69f,.275f,.91f), floatArrayOf(.29f,.65f,.34f,.91f),
+                floatArrayOf(.35f,.73f,.40f,.91f), floatArrayOf(.41f,.62f,.47f,.91f),
+                floatArrayOf(.48f,.70f,.53f,.91f), floatArrayOf(.54f,.66f,.59f,.91f),
+                floatArrayOf(.60f,.72f,.65f,.91f), floatArrayOf(.66f,.63f,.72f,.91f),
+                floatArrayOf(.73f,.71f,.78f,.91f), floatArrayOf(.80f,.66f,.85f,.91f),
+                floatArrayOf(.87f,.72f,.92f,.91f), floatArrayOf(.94f,.65f,1f,.91f)
+            )
+            p.color = Color.rgb(7, 17, 34)
+            skyline.forEachIndexed { index, b ->
+                c.drawRect(w*b[0], h*b[1], w*b[2], h*b[3], p)
+                p.color = Color.rgb(7, 17, 34)
+                if (index % 3 == 0) {
+                    val cx = w * (b[0] + b[2]) / 2f
+                    c.drawRect(cx-dp(2), h*b[1]-dp(5), cx+dp(2), h*b[1], p)
+                }
+                p.color = Color.rgb(7, 17, 34)
+            }
+            p.color = Color.argb(185, 255, 190, 92)
+            skyline.forEachIndexed { i, b ->
+                for (r in 0..2) for (col in 0..1) {
+                    val x = w*b[0] + dp(5) + col*dp(9)
+                    val y = h*b[1] + dp(8) + r*dp(11)
+                    if (x < w*b[2]-dp(2) && y < h*b[3]-dp(3))
+                        c.drawRect(x, y, x+dp(2), y+dp(3), p)
+                }
+            }
+            // Illuminated suspension bridge across the Bosphorus.
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = dp(1).toFloat()
+            p.color = Color.rgb(105, 176, 218)
+            val bridge = Path().apply {
+                moveTo(w*.04f,h*.77f); lineTo(w*.96f,h*.77f)
+                moveTo(w*.29f,h*.77f); lineTo(w*.29f,h*.57f)
+                moveTo(w*.70f,h*.77f); lineTo(w*.70f,h*.57f)
+                moveTo(w*.29f,h*.59f); cubicTo(w*.40f,h*.76f,w*.59f,h*.76f,w*.70f,h*.59f)
+            }
+            c.drawPath(bridge,p)
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(0, 195, 255)
+            for (i in 0..24) c.drawCircle(w*(.05f+i*.0375f), h*.765f, dp(1).toFloat(), p)
+            // Soft reflections on the dark water.
+            p.color = Color.argb(65, 0, 177, 255)
+            for (i in 0..12) {
+                val x = w*(.18f+i*.052f)
+                c.drawRoundRect(x, h*(.88f+(i%3)*.025f), x+w*.025f, h*(.89f+(i%3)*.025f), dp(2).toFloat(), dp(2).toFloat(), p)
+            }
             // Animated Turkish flag: a continuous cloth wave, not a static ribbon.
             val phase = (android.os.SystemClock.uptimeMillis() % 3600L) / 3600f * (Math.PI * 2.0).toFloat()
             val flagLeft = w * .60f
@@ -415,7 +469,7 @@ class MolaHomeActivity : Activity() {
             c.drawPath(star, p)
             postInvalidateOnAnimation()
             // Detailed soaring eagle emblem: layered wings, feather cuts, body and hooked head.
-            val ink = Color.rgb(13, 17, 29)
+            val ink = Color.rgb(28, 42, 61)
             p.color = Color.argb(105, 0, 0, 0)
             c.drawOval(w*.075f,h*.49f,w*.49f,h*.66f,p)
             p.color = ink
