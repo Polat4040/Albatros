@@ -11,6 +11,11 @@ android {
         buildConfigField("String", "TV_URL", "\"https://onureroz.com/indirmeler/turk/index.m3u\"")
         buildConfigField("String", "FILM_URL", "\"\"")
         buildConfigField("String", "RADIO_URL", "\"https://all.api.radio-browser.info/m3u/stations/search?countrycode=TR&order=votes&reverse=true&hidebroken=true&limit=150\"")
+        buildConfigField("int", "VERSION_CODE", "14")
+        buildConfigField("String", "VERSION_NAME", "\"1.1.3\"")
+        buildConfigField("String", "UPDATE_REPO", "\"\"")
+        buildConfigField("boolean", "NAVI", "false")
+        buildConfigField("String", "YT_CHANNEL", "\"\"")
         consumerProguardFiles("consumer-rules.pro")
     }
 
