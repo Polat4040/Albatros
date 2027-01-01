@@ -214,7 +214,7 @@ class MolaHomeActivity : Activity() {
                         0 -> Unit
                         1 -> openMain(media = true, voice = true)
                         2 -> openAlbatrosMedia(false)
-                        3 -> openManOsYouTube(false)
+                        3 -> openAlbatrosYouTube(false)
                         4 -> openAlbatrosMedia(true)
                     }
                 }
@@ -280,10 +280,10 @@ class MolaHomeActivity : Activity() {
                 when (index) {
                     0 -> openAlbatrosMedia(false) // Albatros player-first TV screen
                     1 -> openAlbatrosMedia(true) // Albatros player-first radio screen
-                    2 -> openManOsYouTube(false) // ManOs YouTube
+                    2 -> openAlbatrosYouTube(false) // Albatros YouTube
                     3 -> openScreenMirroring() // Screen mirroring
                     4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java)) // Map
-                    5 -> openManOsYouTube(true) // ManOs YouTube Music
+                    5 -> openAlbatrosYouTube(true) // Albatros YouTube Music
                 }
             }
             val iconBadge = FrameLayout(this@MolaHomeActivity).apply {
@@ -322,13 +322,9 @@ class MolaHomeActivity : Activity() {
         }
     }
 
-    private fun openManOsYouTube(music: Boolean) {
-        try {
-            startActivity(Intent().setClassName(packageName, "tr.hizli.tv.YouTubeActivity")
-                .putExtra("music", music).putExtra("screen", if (music) "music" else "youtube"))
-        } catch (_: Exception) {
-            Toast.makeText(this, "YouTube motoru henüz yüklenemedi.", Toast.LENGTH_LONG).show()
-        }
+    private fun openAlbatrosYouTube(music: Boolean) {
+        startActivity(Intent(this, YoutubePlayerActivity::class.java)
+            .putExtra(YoutubePlayerActivity.EXTRA_MUSIC_MODE, music))
     }
 
     private fun openScreenMirroring() {
