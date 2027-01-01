@@ -14,13 +14,13 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/upd_paths" />
         </provider>
-        <activity android:name="tr.hizli.tv.MainActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
-        <activity android:name="tr.hizli.tv.YouTubeActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
-        <activity android:name="tr.hizli.tv.MediaActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
-        <activity android:name="tr.hizli.tv.BrowserActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
+        <activity android:name="tr.hizli.tv.MainActivity" android:exported="false" android:screenOrientation="fullSensor" />
+        <activity android:name="tr.hizli.tv.YouTubeActivity" android:exported="false" android:screenOrientation="fullSensor" />
+        <activity android:name="tr.hizli.tv.MediaActivity" android:exported="false" android:screenOrientation="fullSensor" />
+        <activity android:name="tr.hizli.tv.BrowserActivity" android:exported="false" android:screenOrientation="fullSensor" />
         <activity android:name="tr.hizli.tv.MirrorActivity" android:exported="false" android:screenOrientation="fullSensor" />
-        <activity android:name="tr.hizli.tv.CropActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
-        <activity android:name="tr.hizli.tv.UpdateActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
+        <activity android:name="tr.hizli.tv.CropActivity" android:exported="false" android:screenOrientation="fullSensor" />
+        <activity android:name="tr.hizli.tv.UpdateActivity" android:exported="false" android:screenOrientation="fullSensor" />
         <service android:name="tr.hizli.tv.PlayKeep" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name="tr.hizli.tv.ScreenShare" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service android:name="tr.hizli.tv.VideoNotify" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
