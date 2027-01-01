@@ -1,6 +1,7 @@
 package com.polat.albatros40
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -27,13 +28,44 @@ class MolaHomeActivity : Activity() {
     private val cyan = Color.rgb(0, 196, 255)
     private val muted = Color.rgb(161, 184, 207)
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
+    private val screenPrefs by lazy { getSharedPreferences("albatros_screen_layout", MODE_PRIVATE) }
+
+    private fun showScreenLayoutSettings() {
+        val options = arrayOf("Otomatik", "Normal", "Geniş")
+        val keys = arrayOf("auto", "normal", "wide")
+        val current = screenPrefs.getString("mode", "auto") ?: "auto"
+        val selected = keys.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Ekran yerleşimi")
+            .setSingleChoiceItems(options, selected) { dialog, which ->
+                screenPrefs.edit().putString("mode", keys[which]).apply()
+                dialog.dismiss()
+                recreate()
+            }
+            .setNegativeButton("Kapat", null)
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        val wideLayout = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val heroHeight = if (wideLayout) 218 else 250
-        val shortcutHeight = if (wideLayout) 92 else 104
+        val requestedMode = screenPrefs.getString("mode", "auto") ?: "auto"
+        val screenWidthDp = resources.configuration.screenWidthDp
+        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        // Never force three cramped columns on a phone-sized display.
+        val columns = when (requestedMode) {
+            "normal" -> if (screenWidthDp >= 600) 3 else 2
+            "wide" -> if (screenWidthDp >= 600) 4 else 2
+            else -> if (screenWidthDp >= 720) 4 else if (screenWidthDp >= 480) 3 else 2
+        }
+        val wideLayout = landscape && screenWidthDp >= 600
+        val horizontalPadding = when (requestedMode) {
+            "normal" -> 18
+            "wide" -> 10
+            else -> if (screenWidthDp < 400) 12 else 18
+        }
+        val heroHeight = if (wideLayout) 218 else 230
+        val shortcutHeight = if (wideLayout) 100 else 104
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -41,7 +73,7 @@ class MolaHomeActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(22), dp(10), dp(22), dp(6))
+            setPadding(dp(horizontalPadding), dp(24), dp(horizontalPadding), dp(18))
         }
 
         // Brand header
@@ -95,6 +127,12 @@ class MolaHomeActivity : Activity() {
         live.addView(clock)
         live.addView(date)
         header.addView(live)
+        val screenSettings = label("⚙", 23f, cyan, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, dp(2), 0)
+            setOnClickListener { showScreenLayoutSettings() }
+        }
+        header.addView(screenSettings, LinearLayout.LayoutParams(dp(42), dp(54)))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
 
         val scroll = ScrollView(this).apply {
@@ -156,23 +194,23 @@ class MolaHomeActivity : Activity() {
             Triple("♫", "MÜZİK", "Ses arşivin")
         )
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun addTileRow(items: List<Triple<String, String, String>>, offset: Int) {
+        entries.chunked(columns).forEachIndexed { rowIndex, items ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             items.forEachIndexed { index, item ->
-                row.addView(shortcut(item.first, item.second, item.third, offset + index),
+                row.addView(shortcut(item.first, item.second, item.third, rowIndex * columns + index),
                     LinearLayout.LayoutParams(0, dp(shortcutHeight), 1f).apply {
                         if (index > 0) leftMargin = dp(9)
                     })
             }
-            if (items.size == 2) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { leftMargin = dp(9) })
+            repeat((columns - items.size).coerceAtLeast(0)) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply {
+                    leftMargin = dp(9)
+                })
             }
             grid.addView(row, LinearLayout.LayoutParams(-1, dp(shortcutHeight)).apply {
-                if (offset > 0) topMargin = dp(9)
+                if (rowIndex > 0) topMargin = dp(9)
             })
         }
-        addTileRow(entries.take(3), 0)
-        addTileRow(entries.drop(3), 3)
         cardsColumn.addView(grid, LinearLayout.LayoutParams(-1, -2))
 
         if (wideLayout) {
