@@ -2890,10 +2890,9 @@ class MainActivity : Activity() {
                 return
             }
             if (!radio) {
-                // A spoken title that is not a TV channel is treated as a YouTube search.
-                // This lets phrases such as "Güldür Güldür aç" work without requiring "YouTube" first.
-                openAlbatrosYouTube(query = rawName)
-                status.text = "TV listesinde bulunamadı; YouTube'da aranıyor: $rawName"
+                // A TV-prefixed command must never silently launch a second app/player.
+                // Report the missing channel and keep the user in the TV screen instead.
+                status.text = "TV kanal listesinde bulunamadı: $rawName. Kanal adını tekrar söyle veya listeyi kontrol et."
                 return
             }
             status.text = "Radyo bulunamadı: $rawName"
