@@ -47,6 +47,8 @@ jobs:
           if [ -d /tmp/manos/HizliTV/app/src/main/assets ]; then cp -a /tmp/manos/HizliTV/app/src/main/assets manosMedia/src/main/; fi
           mkdir -p app/libs
           cp /tmp/manos/HizliTV/app/libs/aauto.aar app/libs/aauto.aar
+          # Apply Albatros branding to visible ManOs screens and resources.
+          find manosMedia/src/main -type f \( -name "*.xml" -o -name "*.java" -o -name "*.kt" -o -name "*.html" \) -print0 | xargs -0 -r sed -i "s/MONSTV/ALBATROS/g; s/Monstv/Albatros/g; s/monstv/albatros/g"
 
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
