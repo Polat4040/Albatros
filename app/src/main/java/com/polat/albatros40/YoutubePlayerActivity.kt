@@ -170,11 +170,30 @@ class YoutubePlayerActivity : Activity() {
             text = "⚙ AYARLAR"
             setOnClickListener { showPlaybackSettings() }
         }
+        val homeButton = Button(this).apply {
+            text = "⌂ ANA MENÜ"
+            setOnClickListener {
+                val homeIntent = android.content.Intent(this@YoutubePlayerActivity, MolaHomeActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                startActivity(homeIntent)
+                finish()
+            }
+        }
+        val bottomActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        bottomActions.addView(settingsButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            marginEnd = dp(6)
+        })
+        bottomActions.addView(homeButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            marginStart = dp(6)
+        })
         root.addView(heading)
         root.addView(searchRow)
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(settingsButton, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(48)))
         setContentView(root)
         timerDeadline = preferences.getLong("sleep_timer_deadline", 0L)
         if (timerDeadline > System.currentTimeMillis()) {
