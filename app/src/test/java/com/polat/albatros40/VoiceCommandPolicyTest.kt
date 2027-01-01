@@ -74,6 +74,14 @@ class VoiceCommandPolicyTest {
         assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, VoiceCommandPolicy.parse("YouTube uygulamasını aç")?.action)
     }
 
+    @Test fun recognizesYouTubeMusicVoiceCommands() {
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC, VoiceCommandPolicy.parse("YouTube müzik aç")?.action)
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC, VoiceCommandPolicy.parse("YouTube Music aç")?.action)
+        val search = VoiceCommandPolicy.parse("YouTube müzik Sezen Aksu aç")
+        assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC, search?.action)
+        assertEquals("Sezen Aksu", search?.query)
+    }
+
     @Test fun extractsYoutubeFilmSearch() {
         val command = VoiceCommandPolicy.parse("YouTube film aç Interstellar")
         assertEquals(VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM, command?.action)
