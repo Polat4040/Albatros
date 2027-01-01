@@ -214,7 +214,7 @@ class MolaHomeActivity : Activity() {
                         0 -> Unit
                         1 -> openMain(media = true, voice = true)
                         2 -> openManOs("tv")
-                        3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
+                        3 -> openManOsYouTube(false)
                         4 -> openManOs("radio")
                     }
                 }
