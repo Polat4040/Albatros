@@ -2632,7 +2632,10 @@ class MainActivity : Activity() {
         }
 
         try {
-            val recognizer = speechRecognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { created ->
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+            speechRecognizer = null
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(this).also { created ->
                 created.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {
                         voiceCommandButton.text = "🎙 DİNLİYORUM…"
@@ -2694,37 +2697,35 @@ class MainActivity : Activity() {
     ) {
         voiceCommandButton.text = "🎙 DİNLİYORUM…"
         status.text = "Dinliyorum…"
+
         fun beginRecognition() {
-            mainHandler.postDelayed({
+            mainHandler.post {
                 if (!isFinishing && !isDestroyed) {
                     runCatching { recognizer.startListening(intent) }.onFailure {
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         status.text = "Sesli asistan başlatılamadı: ${it.localizedMessage ?: "bilinmeyen hata"}"
                     }
                 }
-            }, 900L)
+            }
         }
 
-        val existing = voicePromptTts
-        if (existing != null && voicePromptTtsReady) {
-            existing.speak("Dinliyorum", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "albatros-listening")
-            beginRecognition()
-            return
-        }
-        if (existing == null) {
-            voicePromptTts = android.speech.tts.TextToSpeech(this) { result ->
-                val tts = voicePromptTts
-                voicePromptTtsReady = false
-                if (result == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
-                    val language = tts.setLanguage(java.util.Locale("tr", "TR"))
-                    voicePromptTtsReady = language != android.speech.tts.TextToSpeech.LANG_MISSING_DATA &&
-                        language != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
-                    if (voicePromptTtsReady) {
-                        tts.speak("Dinliyorum", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "albatros-listening")
-                    }
-                }
-                beginRecognition()
-            }
+        val tts = voicePromptTts
+        if (tts != null && voicePromptTtsReady) {
+            // Start listening only after the spoken prompt has finished. The old
+            // fixed delay could make the recognizer hear its own "Dinliyorum"
+            // prompt and discard the user's first command.
+            tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) = beginRecognition()
+                override fun onError(utteranceId: String?) = beginRecognition()
+            })
+            val result = tts.speak(
+                "Dinliyorum",
+                android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                null,
+                "albatros-listening"
+            )
+            if (result == android.speech.tts.TextToSpeech.ERROR) beginRecognition()
         } else {
             beginRecognition()
         }
@@ -2765,8 +2766,13 @@ class MainActivity : Activity() {
             VoiceCommandPolicy.Action.WEATHER -> requestCurrentLocationWeather()
             VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM -> {
                 val search = command.query.trim()
-                openAlbatrosYouTube(query = search)
+                openAlbatrosYouTube(query = search, music = false)
                 status.text = if (search.isBlank()) "YouTube açılıyor." else "YouTube'da aranıyor: $search"
+            }
+            VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC -> {
+                val search = command.query.trim()
+                openAlbatrosYouTube(query = search, music = true)
+                status.text = if (search.isBlank()) "YouTube Müzik açılıyor." else "YouTube Müzik'te aranıyor: $search"
             }
             VoiceCommandPolicy.Action.OPEN_WEB -> {
                 startActivity(Intent(this, WebBrowserActivity::class.java))
