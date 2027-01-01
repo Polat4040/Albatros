@@ -109,6 +109,8 @@ class MainActivity : Activity() {
     private lateinit var steeringWheelButton: Button
     private lateinit var radarWarningButton: Button
     private var voiceAssistantEnabled = true
+    private var voiceOnlyLaunch = false
+    private var voiceOnlyRoot: View? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var voicePromptTts: android.speech.tts.TextToSpeech? = null
     private var voicePromptTtsReady = false
@@ -179,6 +181,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        voiceOnlyLaunch = intent?.getBooleanExtra(EXTRA_VOICE_ONLY, false) == true
         youtubeMolaPlayerEnabled = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getBoolean(KEY_YOUTUBE_MOLA_PLAYER_ENABLED, true)
         videoResizeMode = normalizeVideoResizeMode(
@@ -1352,6 +1355,12 @@ class MainActivity : Activity() {
             windowInsets
         }
         setContentView(root)
+        if (voiceOnlyLaunch) {
+            // Run the existing voice-command engine without exposing the legacy media screen.
+            voiceOnlyRoot = root
+            root.visibility = View.INVISIBLE
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        }
         preserveSearchOnNextPlaylistLoad = savedInstanceState != null
         if (savedInstanceState != null) {
             searchInput.setText(savedInstanceState.getString(STATE_SEARCH_QUERY).orEmpty())
@@ -2700,6 +2709,7 @@ class MainActivity : Activity() {
                     override fun onError(error: Int) {
                         hideVoiceListeningOverlay()
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
+                        if (voiceOnlyLaunch) { finish(); return }
                         status.text = when (error) {
                             SpeechRecognizer.ERROR_AUDIO -> "Mikrofon sesi alınamadı. Tekrar dene."
                             SpeechRecognizer.ERROR_CLIENT -> "Ses tanıma durdu. Tekrar deneyebilirsin."
@@ -2719,6 +2729,7 @@ class MainActivity : Activity() {
                         voiceCommandButton.text = "🎙 TÜRKÇE SESLİ KOMUT"
                         if (spoken.isNullOrBlank()) {
                             status.text = "Sesli komut algılanamadı. Tekrar dene."
+                            if (voiceOnlyLaunch) finish()
                         } else {
                             status.text = "Algılanan komut: $spoken"
                             executeVoiceCommand(spoken)
@@ -2788,7 +2799,30 @@ class MainActivity : Activity() {
         val command = VoiceCommandPolicy.parse(phrase)
         if (command == null) {
             status.text = "Komut anlaşılamadı: $phrase"
+            if (voiceOnlyLaunch) finish()
             return
+        }
+        if (voiceOnlyLaunch) {
+            when (command.action) {
+                VoiceCommandPolicy.Action.OPEN_FIRST_TV,
+                VoiceCommandPolicy.Action.OPEN_FIRST_RADIO,
+                VoiceCommandPolicy.Action.OPEN_TV_NAMED,
+                VoiceCommandPolicy.Action.OPEN_RADIO_NAMED,
+                VoiceCommandPolicy.Action.PLAY,
+                VoiceCommandPolicy.Action.PAUSE,
+                VoiceCommandPolicy.Action.STOP,
+                VoiceCommandPolicy.Action.NEXT,
+                VoiceCommandPolicy.Action.PREVIOUS,
+                VoiceCommandPolicy.Action.WEATHER -> {
+                    voiceOnlyRoot?.visibility = View.VISIBLE
+                    voiceOnlyLaunch = false
+                }
+                VoiceCommandPolicy.Action.HOME -> { finish(); return }
+                VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM,
+                VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC,
+                VoiceCommandPolicy.Action.OPEN_WEB,
+                VoiceCommandPolicy.Action.OPEN_NAVIGATION -> Unit
+            }
         }
         when (command.action) {
             VoiceCommandPolicy.Action.HOME -> {
@@ -2836,6 +2870,12 @@ class MainActivity : Activity() {
                 status.text = "Harita ve navigasyon açıldı."
             }
         }
+        if (voiceOnlyLaunch && command.action in setOf(
+                VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM,
+                VoiceCommandPolicy.Action.OPEN_YOUTUBE_MUSIC,
+                VoiceCommandPolicy.Action.OPEN_WEB,
+                VoiceCommandPolicy.Action.OPEN_NAVIGATION
+            )) finish()
     }
 
     private fun openFirstEntry(radio: Boolean) {
@@ -4123,6 +4163,7 @@ class MainActivity : Activity() {
         private const val KEY_VOICE_PARKED_CONFIRMATION_ACCEPTED = "voice_parked_confirmation_accepted"
         private const val KEY_VOICE_MIC_PERMISSION_ASKED = "voice_mic_permission_asked"
         const val EXTRA_STEERING_VOICE_ASSISTANT = "extra_steering_voice_assistant"
+        const val EXTRA_VOICE_ONLY = "extra_voice_only_host"
         private const val KEY_YOUTUBE_MOLA_PLAYER_ENABLED = "youtube_mola_player_enabled"
         private const val KEY_VIDEO_RESIZE_MODE = "video_resize_mode"
         const val EXTRA_OPEN_RADIO_MODE = "open_radio_mode"
