@@ -102,10 +102,14 @@ internal object VoiceCommandPolicy {
             return query.takeIf { it.isNotBlank() && normalize(it) !in setOf("kanal", "tv", "televizyon") }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        val tvAfterPrefix = Regex("^(tv|televizyon) (ac|baslat|izle|seyret) (.+)$").matchEntire(normalized)
+        // Handle both "TV TRT 1 aç" and natural Turkish "TV'den TRT 1 aç".
+        val tvFromPrefix = Regex("^(?:tv|televizyon) (?:den|dan) (.+?) (?:ac|baslat|izle|seyret)$").matchEntire(normalized)
+        if (tvFromPrefix != null) {
+            return cleanChannelQuery(tvFromPrefix.groupValues[1])?.let { Command(Action.OPEN_TV_NAMED, it) }
+        }
+        val tvAfterPrefix = Regex("^(tv|televizyon) (?:ac|baslat|izle|seyret) (.+)$").matchEntire(normalized)
         if (tvAfterPrefix != null) {
-            val query = original.substringAfter(' ').substringAfter(' ').substringAfter(' ').trim()
-            return cleanChannelQuery(query)?.let { Command(Action.OPEN_TV_NAMED, it) }
+            return cleanChannelQuery(tvAfterPrefix.groupValues[2])?.let { Command(Action.OPEN_TV_NAMED, it) }
         }
         val tvNamed = Regex("^(.+?) (ac|baslat|izle|seyret|dinle)$").matchEntire(normalized)
         if (tvNamed != null && !normalized.startsWith("radyo ") && !normalized.startsWith("youtube ")) {
