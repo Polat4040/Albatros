@@ -33,15 +33,15 @@ internal object VoiceCommandPolicy {
         if (exact("sonraki", "sonraki kanal", "ileri")) return Command(Action.NEXT)
         if (exact("onceki", "onceki kanal", "geri")) return Command(Action.PREVIOUS)
 
-        if (normalized.matches(Regex("(tv|televizyon|televizyonu|tv yi|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
+        if (normalized.matches(Regex("(tv|tv yi|tv y|televizyon|televizyonu) (ac|baslat|izle|seyret)"))) return Command(Action.OPEN_FIRST_TV)
         if (normalized.matches(Regex("(radyo|radyoyu|radyo yu) (ac|baslat|cal|dinle)"))) return Command(Action.OPEN_FIRST_RADIO)
 
-        if (exact("youtube muzik ac", "youtube muzigi ac", "youtube music ac", "youtube music i ac", "youtube muzik", "youtube music")) {
+        if (exact("muzik ac", "muzigi ac", "muzik cal", "muzigi cal", "muzik dinle", "youtube muzik ac", "youtube muzigi ac", "youtube music ac", "youtube music i ac", "youtube muzik dinle", "youtube music dinle", "youtube muzik", "youtube music")) {
             return Command(Action.OPEN_YOUTUBE_MUSIC, "")
         }
-        if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ")) {
-            val query = original.substringAfter(' ').substringAfter(' ').trim()
-                .replace(Regex("(?i)\\s+(a[cç]|ara)$"), "").trim()
+        if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ") || normalized.startsWith("muzik ") || normalized.startsWith("muzigi ")) {
+            val query = if (normalized.startsWith("youtube ")) original.substringAfter(' ').substringAfter(' ').trim() else original.substringAfter(' ').trim()
+                .replace(Regex("(?i)\\s+(a[cç]|ara|cal|dinle)$"), "").trim()
             return Command(Action.OPEN_YOUTUBE_MUSIC, query)
         }
         if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
