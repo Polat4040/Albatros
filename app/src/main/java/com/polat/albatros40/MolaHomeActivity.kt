@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.TextClock
 import android.widget.Toast
 
 /** Albatros branded home screen. Responsive dark dashboard with a Turkish-flag hero. */
@@ -67,11 +68,32 @@ class MolaHomeActivity : Activity() {
         brand.addView(label("ALBATROS", 25f, white, true))
         brand.addView(label("MEDYA MERKEZİ", 11f, cyan, true).apply { letterSpacing = .24f })
         header.addView(brand, LinearLayout.LayoutParams(0, -1, 1f))
-        val live = label("●  SİSTEM HAZIR", 10f, Color.rgb(95, 220, 180), true).apply {
+        val live = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = pill(Color.rgb(8, 39, 43), Color.rgb(28, 120, 110), 18)
-            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = pill(Color.rgb(8, 24, 42), Color.rgb(0, 130, 190), 14)
+            setPadding(dp(12), dp(5), dp(12), dp(5))
         }
+        val clock = TextClock(this).apply {
+            format24Hour = "HH:mm"
+            format12Hour = "h:mm a"
+            timeZone = java.util.TimeZone.getDefault().id
+            textSize = 21f
+            setTextColor(white)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setFormat12Hour("h:mm a")
+        }
+        val date = TextClock(this).apply {
+            format24Hour = "EEE, d MMM"
+            format12Hour = "EEE, d MMM"
+            timeZone = java.util.TimeZone.getDefault().id
+            textSize = 10f
+            setTextColor(cyan)
+            gravity = Gravity.CENTER
+        }
+        live.addView(clock)
+        live.addView(date)
         header.addView(live)
         root.addView(header, LinearLayout.LayoutParams(-1, dp(66)))
 
@@ -260,7 +282,7 @@ class MolaHomeActivity : Activity() {
                     1 -> openMain(radio = true, media = true) // Radio
                     2 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java)) // YouTube
                     3 -> openScreenMirroring() // Screen mirroring
-                    4 -> openMain(media = true) // Map entry for current navigation screen
+                    4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java)) // Map
                     5 -> openMain(media = true) // Music
                 }
             }
