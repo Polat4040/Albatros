@@ -37,6 +37,17 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Fetch and stage ManOs media engine source
+        run: |
+          curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/tags/v460/proje.zip" -o /tmp/manos.zip
+          unzip -q /tmp/manos.zip -d /tmp/manos
+          mkdir -p manosMedia/src/main/java/tr/hizli/tv manosMedia/src/main/res
+          cp -a /tmp/manos/HizliTV/app/src/main/java/tr/hizli/tv/. manosMedia/src/main/java/tr/hizli/tv/
+          cp -a /tmp/manos/HizliTV/app/src/main/res/. manosMedia/src/main/res/
+          if [ -d /tmp/manos/HizliTV/app/src/main/assets ]; then cp -a /tmp/manos/HizliTV/app/src/main/assets manosMedia/src/main/; fi
+          mkdir -p app/libs
+          cp /tmp/manos/HizliTV/app/libs/aauto.aar app/libs/aauto.aar
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
