@@ -371,17 +371,14 @@ class MolaHomeActivity : Activity() {
     }
 
     private fun openMain(radio: Boolean = false, media: Boolean = false, voice: Boolean = false) {
-        startActivity(Intent().setClassName(
-            packageName,
-            if (voice) "$packageName.VoiceAssistantOverlayActivity" else "$packageName.MainActivity"
-        ).apply {
-            if (!voice) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (voice) {
+            startActivity(Intent(this, VoiceAssistantActivity::class.java))
+            return
+        }
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radio)
             putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media)
-            if (voice) {
-                putExtra(MainActivity.EXTRA_STEERING_VOICE_ASSISTANT, true)
-                putExtra(MainActivity.EXTRA_VOICE_ONLY, true)
-            }
         })
     }
 
