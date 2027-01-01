@@ -212,7 +212,7 @@ class MolaHomeActivity : Activity() {
                 setOnClickListener {
                     when (index) {
                         0 -> Unit
-                        1 -> openMain(media = true, voice = true)
+                        1 -> openMain(voice = true)
                         2 -> openAlbatrosMedia(false)
                         3 -> openAlbatrosYouTube(false)
                         4 -> openAlbatrosMedia(true)
@@ -336,7 +336,7 @@ class MolaHomeActivity : Activity() {
         startActivity(Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(MainActivity.EXTRA_OPEN_RADIO_MODE, radio)
-            putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media || voice)
+            putExtra(MainActivity.EXTRA_OPEN_MEDIA_SCREEN, media)
             if (voice) putExtra(MainActivity.EXTRA_STEERING_VOICE_ASSISTANT, true)
         })
     }
