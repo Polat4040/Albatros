@@ -259,15 +259,7 @@ class MainActivity : Activity() {
             text = "YOUTUBE"
             setTextColor(white)
             setBackgroundColor(Color.rgb(170, 35, 35))
-            setOnClickListener {
-                if (youtubeMolaPlayerEnabled) {
-                    startActivity(Intent(this@MainActivity, YoutubePlayerActivity::class.java))
-                } else {
-                    startActivity(Intent(this@MainActivity, WebBrowserActivity::class.java).apply {
-                        putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
-                    })
-                }
-            }
+            setOnClickListener { openAlbatrosYouTube() }
         }
 
         voiceCommandButton = Button(this).apply {
@@ -1274,10 +1266,7 @@ class MainActivity : Activity() {
             listOf(
                 homeTile("🎵\nMÜZİK & RADYO", Color.rgb(36, 82, 62)) { openMediaHub(true) },
                 homeTile("▶️\nYOUTUBE", Color.rgb(145, 42, 42)) {
-                    startActivity(Intent(this@MainActivity, if (youtubeMolaPlayerEnabled)
-                        YoutubePlayerActivity::class.java else WebBrowserActivity::class.java).apply {
-                        if (!youtubeMolaPlayerEnabled) putExtra(WebBrowserActivity.EXTRA_START_URL, "https://www.youtube.com")
-                    })
+                    openAlbatrosYouTube()
                 }
             ),
             listOf(
@@ -2776,12 +2765,7 @@ class MainActivity : Activity() {
             VoiceCommandPolicy.Action.WEATHER -> requestCurrentLocationWeather()
             VoiceCommandPolicy.Action.OPEN_YOUTUBE_FILM -> {
                 val search = command.query.trim()
-                startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
-                    putExtra(
-                        YoutubePlayerActivity.EXTRA_VIDEO_URL,
-                        if (search.isBlank()) "https://www.youtube.com" else search
-                    )
-                })
+                openAlbatrosYouTube(query = search)
                 status.text = if (search.isBlank()) "YouTube açılıyor." else "YouTube'da aranıyor: $search"
             }
             VoiceCommandPolicy.Action.OPEN_WEB -> {
@@ -2849,9 +2833,7 @@ class MainActivity : Activity() {
             if (!radio) {
                 // A spoken title that is not a TV channel is treated as a YouTube search.
                 // This lets phrases such as "Güldür Güldür aç" work without requiring "YouTube" first.
-                startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
-                    putExtra(YoutubePlayerActivity.EXTRA_VIDEO_URL, rawName)
-                })
+                openAlbatrosYouTube(query = rawName)
                 status.text = "TV listesinde bulunamadı; YouTube'da aranıyor: $rawName"
                 return
             }
@@ -3999,6 +3981,13 @@ class MainActivity : Activity() {
     }
 
     private class ChannelRowHolder(val container: FrameLayout) : RecyclerView.ViewHolder(container)
+
+    private fun openAlbatrosYouTube(query: String = "", music: Boolean = false) {
+        startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
+            putExtra(YoutubePlayerActivity.EXTRA_MUSIC_MODE, music)
+            if (query.isNotBlank()) putExtra(YoutubePlayerActivity.EXTRA_VIDEO_URL, query)
+        })
+    }
 
     private fun handleSteeringAssistantIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_STEERING_VOICE_ASSISTANT, false) != true) return
