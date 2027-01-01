@@ -2838,15 +2838,24 @@ class MainActivity : Activity() {
         val selection = VoiceChannelMatcher.select(rawName, candidates)
         val entry = selection.entry
         if (entry == null) {
-            status.text = when {
-                selection.ambiguous -> if (radio) {
+            if (selection.ambiguous) {
+                status.text = if (radio) {
                     "Birden fazla radyo bulundu: $rawName. İstasyonun tam adını söyle."
                 } else {
                     "Birden fazla kanal bulundu: $rawName. Kanalın tam adını söyle."
                 }
-                radio -> "Radyo bulunamadı: $rawName"
-                else -> "TV kanalı bulunamadı: $rawName"
+                return
             }
+            if (!radio) {
+                // A spoken title that is not a TV channel is treated as a YouTube search.
+                // This lets phrases such as "Güldür Güldür aç" work without requiring "YouTube" first.
+                startActivity(Intent(this, YoutubePlayerActivity::class.java).apply {
+                    putExtra(YoutubePlayerActivity.EXTRA_VIDEO_URL, rawName)
+                })
+                status.text = "TV listesinde bulunamadı; YouTube'da aranıyor: $rawName"
+                return
+            }
+            status.text = "Radyo bulunamadı: $rawName"
             return
         }
         mediaNavigationAction?.invoke()
