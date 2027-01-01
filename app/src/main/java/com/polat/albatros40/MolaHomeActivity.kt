@@ -80,7 +80,7 @@ class MolaHomeActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
         }
         // Full-width cinematic hero above a single row of large media tiles.
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val body = LinearLayout(this).apply { orientation = if (wideLayout) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
         val heroColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val cardsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -154,8 +154,8 @@ class MolaHomeActivity : Activity() {
         cardsColumn.addView(grid, LinearLayout.LayoutParams(-1, -2))
 
         if (wideLayout) {
-            body.addView(heroColumn, LinearLayout.LayoutParams(-1, 0, 1f))
-            body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
+            body.addView(heroColumn, LinearLayout.LayoutParams(0, -2, 1.05f))
+            body.addView(cardsColumn, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(12) })
         } else {
             body.addView(heroColumn, LinearLayout.LayoutParams(-1, -2))
             body.addView(cardsColumn, LinearLayout.LayoutParams(-1, -2))
@@ -262,7 +262,6 @@ class MolaHomeActivity : Activity() {
                     3 -> openScreenMirroring() // Screen mirroring
                     4 -> openMain(media = true) // Map entry for current navigation screen
                     5 -> openMain(media = true) // Music
-                    4 -> openMain(media = true) // Music/media library
                 }
             }
             val iconBadge = FrameLayout(this@MolaHomeActivity).apply {
@@ -275,7 +274,8 @@ class MolaHomeActivity : Activity() {
                     gravity = Gravity.CENTER
                 })
             }
-            addView(iconBadge, LinearLayout.LayoutParams(dp(70), dp(70)))
+            val iconSize = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 56 else 70
+            addView(iconBadge, LinearLayout.LayoutParams(dp(iconSize), dp(iconSize)))
             val labels = LinearLayout(this@MolaHomeActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
