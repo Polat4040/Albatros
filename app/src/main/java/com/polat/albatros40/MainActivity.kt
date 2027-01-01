@@ -1229,7 +1229,7 @@ class MainActivity : Activity() {
             movePlayerViewToMain()
             homeScroll.visibility = View.GONE
             contentScreen.visibility = View.VISIBLE
-            controlsScroll.visibility = View.VISIBLE
+            controlsScroll.visibility = View.GONE
             status.text = if (allEntries.isEmpty()) {
                 "Henüz yayın listesi yüklenmemiş. Dosyadan M3U/M3U8 aç veya internet bağlantısı ekle."
             } else {
