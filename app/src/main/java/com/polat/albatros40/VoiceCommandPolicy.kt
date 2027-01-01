@@ -79,7 +79,7 @@ internal object VoiceCommandPolicy {
             return query.takeIf { it.isNotBlank() && normalize(it) !in setOf("kanal", "tv", "televizyon") }?.let { Command(Action.OPEN_RADIO_NAMED, it) }
         }
 
-        val tvFromPrefix = Regex("^(?:tv|televizyon) (?:den|dan) (.+?) (?:ac|baslat|izle|seyret)$").matchEntire(normalized)
+        val tvFromPrefix = Regex("^(?:tv (?:den|dan)|televizyon(?: den| dan|den|dan)) (.+?) (?:ac|baslat|izle|seyret)$").matchEntire(normalized)
         if (tvFromPrefix != null) {
             val rawQuery = original.replace(Regex("(?i)^(tv|televizyon)(['’]?(den|dan))\\s+"), "").replace(Regex("(?i)\\s+(aç|baslat|izle|seyret)$"), "").trim()
             return cleanChannelQuery(rawQuery)?.let { Command(Action.OPEN_TV_NAMED, it) }
