@@ -19,6 +19,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -29,6 +34,8 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.polat.albatros40.media.AutomaticRetryPolicy
+import com.polat.albatros40.media.M3uStreamHeaders
+import java.util.concurrent.ConcurrentHashMap
 
 internal const val ALBATROS_ACTION_SLEEP_TIMER_UPDATED = "com.polat.albatros40.action.SLEEP_TIMER_UPDATED"
 internal const val ALBATROS_ACTION_RETRY_RESET = "com.polat.albatros40.action.RETRY_RESET"
@@ -50,6 +57,7 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         if (player?.isPlaying == true) automaticRetryPolicy.reset()
     }
     private val knownGroupNames = linkedSetOf<String>()
+    private val streamHeadersByUrl = ConcurrentHashMap<String, Map<String, String>>()
     private var pendingRecentEntry: com.polat.albatros40.media.M3uEntry? = null
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
@@ -63,7 +71,10 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             when (intent.action) {
                 ALBATROS_ACTION_SLEEP_TIMER_UPDATED -> refreshSleepTimer()
                 ALBATROS_ACTION_RETRY_RESET -> cancelAutomaticRetry(resetAttempts = true)
-                else -> refreshBrowserCatalogue()
+                else -> {
+                    refreshStreamHeaders()
+                    refreshBrowserCatalogue()
+                }
             }
         }
     }
@@ -328,7 +339,24 @@ class AlbatrosPlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        val exoPlayer = ExoPlayer.Builder(this).build().apply {
+        refreshStreamHeaders()
+        val upstreamFactory = DefaultDataSource.Factory(this, DefaultHttpDataSource.Factory())
+        val resolvingFactory = ResolvingDataSource.Factory(
+            upstreamFactory,
+            object : ResolvingDataSource.Resolver {
+                override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
+                    val headers = streamHeadersByUrl[dataSpec.uri.toString()].orEmpty()
+                    if (headers.isEmpty()) return dataSpec
+                    return dataSpec.buildUpon()
+                        .setHttpRequestHeaders(dataSpec.httpRequestHeaders + headers)
+                        .build()
+                }
+            }
+        )
+        val mediaSourceFactory = DefaultMediaSourceFactory(resolvingFactory)
+        val exoPlayer = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().apply {
             setAudioAttributes(AudioAttributes.DEFAULT, true)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_NETWORK)
@@ -498,6 +526,16 @@ class AlbatrosPlaybackService : MediaLibraryService() {
         serviceHandler.removeCallbacks(streamRetryRunnable)
         automaticRetryScheduled = false
         automaticRetryPolicy.clearPending(resetAttempts)
+    }
+
+    /** Refresh per-channel HTTP headers after a playlist import/update. */
+    private fun refreshStreamHeaders() {
+        val entries = AndroidAutoPlaylistStore.load(this)
+        streamHeadersByUrl.clear()
+        entries.forEach { entry ->
+            val headers = M3uStreamHeaders.fromAttributes(entry.attributes)
+            if (headers.isNotEmpty()) streamHeadersByUrl[entry.url] = headers
+        }
     }
 
     private fun refreshBrowserCatalogue() {
