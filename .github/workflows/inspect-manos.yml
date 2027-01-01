@@ -1,0 +1,28 @@
+name: Inspect ManOs Android source
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-manos.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ManOs source archive
+        run: |
+          curl -L --fail --retry 3 "https://github.com/osmanek93/manos-kurulum/raw/refs/heads/main/proje.zip" -o /tmp/manos.zip
+          unzip -q /tmp/manos.zip -d /tmp/manos
+      - name: Report project structure, licenses and media entry points
+        run: |
+          echo "=== LICENSE FILES ==="
+          find /tmp/manos -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) -print
+          echo "=== ANDROID PROJECT FILES ==="
+          find /tmp/manos -type f \( -name 'settings.gradle*' -o -name 'build.gradle*' -o -name 'AndroidManifest.xml' \) -print
+          echo "=== KOTLIN/JAVA MEDIA SOURCES ==="
+          find /tmp/manos -type f \( -name '*.kt' -o -name '*.java' \) | grep -Ei 'tv|youtube|music|player|media|radio|main' | head -250
+          echo "=== MODULE SETTINGS ==="
+          find /tmp/manos -type f -name 'settings.gradle*' -exec sh -c 'echo --- $1; sed -n "1,200p" "$1"' _ {} \;
+          echo "=== DEPENDENCIES ==="
+          find /tmp/manos -type f -name 'build.gradle*' -exec sh -c 'echo --- $1; grep -E "implementation|api |plugins|namespace|applicationId|minSdk|compileSdk" "$1" | head -100' _ {} \;
