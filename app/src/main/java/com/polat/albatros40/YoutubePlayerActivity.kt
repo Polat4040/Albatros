@@ -15,7 +15,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.graphics.Color
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.net.URLEncoder
@@ -24,7 +23,6 @@ import java.util.Locale
 /** YouTube playback through the official embedded player. */
 class YoutubePlayerActivity : Activity() {
     private lateinit var web: WebView
-    private lateinit var address: EditText
     private lateinit var repeatButton: Button
     private lateinit var captionsButton: Button
     private lateinit var speedButton: Button
@@ -50,12 +48,12 @@ class YoutubePlayerActivity : Activity() {
                 getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
                     .edit().remove("sleep_timer_deadline").apply()
                 web.evaluateJavascript("if(window.player){player.pauseVideo();}", null)
-                timerButton.text = "UYKU ZAMANLAYICI"
+                status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                 status.text = "Uyku zamanlayıcısı oynatmayı durdurdu."
                 return
             }
             val mins = (remaining + 59_999L) / 60_000L
-            timerButton.text = "UYKU: ${mins} DK"
+            status.text = "Uyku zamanlayıcısı: ${mins} dakika kaldı."
             handler.postDelayed(this, 15_000L)
         }
     }
@@ -103,23 +101,6 @@ class YoutubePlayerActivity : Activity() {
             setTextColor(Color.WHITE)
             setPadding(4, 8, 4, 12)
         }
-        val searchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        address = EditText(this).apply {
-            hint = "YouTube bağlantısı veya arama"
-            setSingleLine(true)
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.LTGRAY)
-            setBackgroundColor(Color.rgb(28, 48, 70))
-        }
-        val go = Button(this).apply {
-            text = "ARA / AÇ"
-            setOnClickListener { openInput(address.text.toString()) }
-        }
-        searchRow.addView(address, LinearLayout.LayoutParams(0, 52, 1f))
-        searchRow.addView(go)
         status = TextView(this).apply {
             text = "YouTube'da video ara veya video bağlantısı yapıştır."
             setTextColor(Color.LTGRAY)
@@ -190,7 +171,6 @@ class YoutubePlayerActivity : Activity() {
             marginStart = dp(6)
         })
         root.addView(heading)
-        root.addView(searchRow)
         root.addView(status)
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(48)))
@@ -256,7 +236,6 @@ class YoutubePlayerActivity : Activity() {
             </script></body></html>
         """.trimIndent()
         web.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null)
-        address.setText("https://www.youtube.com/watch?v=$id")
     }
 
     private fun showPlaybackSettings() {
@@ -315,7 +294,7 @@ class YoutubePlayerActivity : Activity() {
                 qualityMode = qualityModes[which]
                 getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
                     .edit().putString("quality_mode", qualityMode).apply()
-                qualityButton.text = "KALİTE: ${qualityLabels[which]}"
+                status.text = "Video kalitesi: ${qualityLabels[which]}"
                 web.evaluateJavascript(
                     if (qualityMode == "auto") "if(window.player){player.setPlaybackQuality('default');}"
                     else "if(window.player){player.setPlaybackQuality('$qualityMode');}", null
@@ -334,7 +313,7 @@ class YoutubePlayerActivity : Activity() {
                     timerDeadline = 0L
                     getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
                         .edit().remove("sleep_timer_deadline").apply()
-                    timerButton.text = "UYKU ZAMANLAYICI"
+                    status.text = "Uyku zamanlayıcısı kapatıldı."
                 } else {
                     timerDeadline = System.currentTimeMillis() + values[which] * 60_000L
                     getSharedPreferences("youtube_player_settings", MODE_PRIVATE)
