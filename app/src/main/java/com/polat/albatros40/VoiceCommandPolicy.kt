@@ -41,7 +41,7 @@ internal object VoiceCommandPolicy {
         }
         if (normalized.startsWith("youtube muzik ") || normalized.startsWith("youtube music ")) {
             val query = original.substringAfter(' ').substringAfter(' ').trim()
-                .replace(Regex("(?i)\\s+(ac|ara)$"), "").trim()
+                .replace(Regex("(?i)\\s+(a[cç]|ara)$"), "").trim()
             return Command(Action.OPEN_YOUTUBE_MUSIC, query)
         }
         if (exact("youtube ac", "youtube u ac", "youtube yi ac", "youtube yu ac", "youtube uygulamasini ac")) {
