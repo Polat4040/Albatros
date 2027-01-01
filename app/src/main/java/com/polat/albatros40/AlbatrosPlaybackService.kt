@@ -58,6 +58,8 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     }
     private val knownGroupNames = linkedSetOf<String>()
     private val streamHeadersByUrl = ConcurrentHashMap<String, Map<String, String>>()
+    private val streamHeadersByHost = ConcurrentHashMap<String, Map<String, String>>()
+    private val hostsWithConflictingHeaders = ConcurrentHashMap.newKeySet<String>()
     private var pendingRecentEntry: com.polat.albatros40.media.M3uEntry? = null
 
     private val playlistUpdatedReceiver = object : BroadcastReceiver() {
@@ -346,7 +348,10 @@ class AlbatrosPlaybackService : MediaLibraryService() {
             upstreamFactory,
             object : ResolvingDataSource.Resolver {
                 override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
-                    val headers = streamHeadersByUrl[dataSpec.uri.toString()].orEmpty()
+                    val host = dataSpec.uri.host?.lowercase(java.util.Locale.ROOT)
+                    val headers = streamHeadersByUrl[dataSpec.uri.toString()]
+                        ?: host?.takeUnless(hostsWithConflictingHeaders::contains)?.let(streamHeadersByHost::get)
+                        ?: emptyMap()
                     if (headers.isEmpty()) return dataSpec
                     return dataSpec.buildUpon()
                         .setHttpRequestHeaders(dataSpec.httpRequestHeaders + headers)
@@ -533,9 +538,21 @@ class AlbatrosPlaybackService : MediaLibraryService() {
     private fun refreshStreamHeaders() {
         val entries = AndroidAutoPlaylistStore.load(this)
         streamHeadersByUrl.clear()
+        streamHeadersByHost.clear()
+        hostsWithConflictingHeaders.clear()
         entries.forEach { entry ->
             val headers = M3uStreamHeaders.fromAttributes(entry.attributes)
-            if (headers.isNotEmpty()) streamHeadersByUrl[entry.url] = headers
+            if (headers.isEmpty()) return@forEach
+            streamHeadersByUrl[entry.url] = headers
+            val host = Uri.parse(entry.url).host?.lowercase(java.util.Locale.ROOT) ?: return@forEach
+            val previous = streamHeadersByHost[host]
+            when {
+                previous == null && host !in hostsWithConflictingHeaders -> streamHeadersByHost[host] = headers
+                previous != headers -> {
+                    streamHeadersByHost.remove(host)
+                    hostsWithConflictingHeaders.add(host)
+                }
+            }
         }
     }
 
