@@ -36,6 +36,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":manosMedia"))
+    implementation(files("libs/aauto.aar"))
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-rtsp:1.5.1")
