@@ -35,10 +35,17 @@ object M3uParser {
                 line.startsWith("#EXTGRP:", ignoreCase = true) -> {
                     currentGroup = line.substringAfter(':').trim().ifEmpty { null }
                 }
-                line.startsWith("#") -> Unit
+                line.startsWith("#") -> {
+                    val item = pending
+                    if (item != null) {
+                        val headers = M3uStreamHeaders.fromDirective(line)
+                        if (headers.isNotEmpty()) pending = item.copy(attributes = item.attributes + headers)
+                    }
+                }
                 else -> {
                     val item = pending
-                    val resolvedUrl = resolveUrl(line, baseUrl)
+                    val (address, inlineHeaders) = M3uStreamHeaders.splitAddress(line)
+                    val resolvedUrl = resolveUrl(address, baseUrl)
                     if (item != null && resolvedUrl != null) {
                         val metadataName = item.attributes["tvg-name"]?.trim().orEmpty()
                         result += M3uEntry(
@@ -48,7 +55,7 @@ object M3uParser {
                             group = currentGroup ?: item.attributes["group-title"]?.trim()?.ifEmpty { null },
                             tvgId = item.attributes["tvg-id"]?.trim()?.ifEmpty { null },
                             logoUrl = item.attributes["tvg-logo"]?.trim()?.ifEmpty { null },
-                            attributes = item.attributes
+                            attributes = item.attributes + inlineHeaders
                         )
                     }
                     pending = null
