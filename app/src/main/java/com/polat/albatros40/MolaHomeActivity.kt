@@ -213,9 +213,9 @@ class MolaHomeActivity : Activity() {
                     when (index) {
                         0 -> Unit
                         1 -> openMain(media = true, voice = true)
-                        2 -> openMain(media = true)
+                        2 -> openManOs("tv")
                         3 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java))
-                        4 -> openMain(radio = true, media = true)
+                        4 -> openManOs("radio")
                     }
                 }
             }
@@ -278,12 +278,12 @@ class MolaHomeActivity : Activity() {
             elevation = dp(9).toFloat()
             setOnClickListener {
                 when (index) {
-                    0 -> openMain(media = true) // TV
-                    1 -> openMain(radio = true, media = true) // Radio
-                    2 -> startActivity(Intent(this@MolaHomeActivity, YoutubePlayerActivity::class.java)) // YouTube
+                    0 -> openManOs("tv") // ManOs live TV
+                    1 -> openManOs("radio") // ManOs radio
+                    2 -> openManOsYouTube(false) // ManOs YouTube
                     3 -> openScreenMirroring() // Screen mirroring
                     4 -> startActivity(Intent(this@MolaHomeActivity, MapActivity::class.java)) // Map
-                    5 -> openMain(media = true) // Music
+                    5 -> openManOsYouTube(true) // ManOs YouTube Music
                 }
             }
             val iconBadge = FrameLayout(this@MolaHomeActivity).apply {
@@ -305,6 +305,23 @@ class MolaHomeActivity : Activity() {
             labels.addView(label(title, 14f, white, true))
             labels.addView(label(subtitle, 11f, white, false).apply { setPadding(0, dp(3), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+    }
+
+    private fun openManOs(screen: String) {
+        try {
+            startActivity(Intent().setClassName(packageName, "tr.hizli.tv.MainActivity").putExtra("mode", screen))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Medya motoru henüz yüklenemedi.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openManOsYouTube(music: Boolean) {
+        try {
+            startActivity(Intent().setClassName(packageName, "tr.hizli.tv.YouTubeActivity")
+                .putExtra("music", music).putExtra("screen", if (music) "music" else "youtube"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "YouTube motoru henüz yüklenemedi.", Toast.LENGTH_LONG).show()
         }
     }
 
