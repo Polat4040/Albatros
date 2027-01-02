@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#020817"/><stop offset=".55" stop-color="#071d3b"/><stop offset="1" stop-color="#020a19"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#087ec2" stop-opacity=".7"/><stop offset="1" stop-color="#001020" stop-opacity="0"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#b9d4eb"/><stop offset=".58" stop-color="#526f8d"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff3348"/><stop offset=".5" stop-color="#bd001c"/><stop offset="1" stop-color="#790016"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="glowText" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<ellipse cx="960" cy="500" rx="900" ry="600" fill="url(#glow)"/>
+<path d="M0 780 Q380 660 700 790 T1320 760 T1920 720 V1080 H0Z" fill="#030d20"/>
+<path d="M0 900 Q420 780 820 900 T1500 870 T1920 850" fill="none" stroke="#0a4b7c" stroke-width="5" opacity=".55"/>
+<!-- flowing Turkish flag -->
+<path d="M0 60 Q300 0 620 110 T1180 115 Q1400 80 1920 155 L1920 610 Q1540 535 1220 625 T620 590 Q280 500 0 620Z" fill="url(#red)" opacity=".96"/>
+<path d="M0 210 Q400 120 720 240 T1300 250 T1920 270 M0 460 Q350 390 720 485 T1420 475 T1920 500" fill="none" stroke="#ff9aa6" stroke-width="12" opacity=".16"/>
+<circle cx="355" cy="335" r="155" fill="#fff"/>
+<circle cx="410" cy="300" r="128" fill="#c90024"/>
+<path d="M570 225 L603 302 686 309 622 363 641 445 570 400 499 445 518 363 454 309 537 302Z" fill="#fff"/>
+<!-- eagle silhouette, wings spread -->
+<g transform="translate(0,-5)" fill="url(#metal)" stroke="#263f5b" stroke-width="7" stroke-linejoin="round">
+ <path d="M940 440 C780 250 570 170 260 220 C430 275 515 365 620 455 C475 425 365 450 210 555 C420 540 535 585 690 650 C780 700 850 690 950 620 C1050 690 1140 700 1230 650 C1385 585 1500 540 1710 555 C1555 450 1445 425 1300 455 C1405 365 1490 275 1660 220 C1350 170 1140 250 980 440Z"/>
+ <path d="M850 440 Q960 350 1070 440 L1110 660 Q1030 750 960 775 Q890 750 810 660Z"/>
+ <path d="M900 410 Q940 300 1035 320 Q1110 345 1080 430 Q1030 475 950 455Z"/>
+ <path d="M1040 360 Q1110 330 1165 365 L1090 410Z" fill="#e7b94f" stroke="#62491e"/>
+ <path d="M850 650 L800 790 L900 720 L960 805 L1020 720 L1120 790 L1070 650Z"/>
+</g>
+<!-- feather engraving -->
+<g fill="none" stroke="#314d6c" stroke-width="10" opacity=".8">
+ <path d="M300 270 Q520 300 690 510 M365 365 Q535 385 700 550 M470 455 Q590 470 740 590"/>
+ <path d="M1620 270 Q1400 300 1230 510 M1555 365 Q1385 385 1220 550 M1450 455 Q1330 470 1180 590"/>
+</g>
+<circle cx="1030" cy="372" r="13" fill="#061426"/><circle cx="1034" cy="368" r="4" fill="#fff"/>
+<path d="M0 825 H1920" stroke="#16b9ff" stroke-width="3" opacity=".8"/>
+<text x="960" y="890" text-anchor="middle" font-family="Georgia,serif" font-size="118" font-weight="bold" letter-spacing="12" fill="#06101f" opacity=".85" filter="url(#shadow)">ALBATROS</text>
+<text x="960" y="875" text-anchor="middle" font-family="Georgia,serif" font-size="118" font-weight="bold" letter-spacing="12" fill="url(#metal)" stroke="#fff" stroke-width="1">ALBATROS</text>
+<text x="960" y="975" text-anchor="middle" font-family="Georgia,serif" font-size="62" font-style="italic" fill="#d9edff" letter-spacing="2">İyi günler Albatros</text>
+<path d="M480 1005 Q960 1060 1440 1005" fill="none" stroke="#00baff" stroke-width="5"/>
+</svg>
