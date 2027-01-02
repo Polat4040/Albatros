@@ -74,7 +74,7 @@ class MolaHomeActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = getDrawable(R.drawable.albatros_home_background)
             setPadding(dp(horizontalPadding), dp(8), dp(horizontalPadding), dp(8))
         }
 
@@ -175,22 +175,7 @@ class MolaHomeActivity : Activity() {
             clipToOutline = true
             elevation = dp(7).toFloat()
         }
-        hero.addView(CinematicHeroArtView(), FrameLayout.LayoutParams(-1, -1))
-        val welcome = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(5), dp(5), dp(5))
-        }
-        welcome.addView(label("İYİ GÜNLER", 11f, white, true))
-        welcome.addView(label("Albatros", 30f, white, true).apply {
-            setShadowLayer(dp(16).toFloat(), 0f, 0f, Color.rgb(0, 155, 255))
-        })
-        welcome.addView(label("Birlikte daha güzel…", 11f, white, false).apply {
-            typeface = Typeface.create("cursive", Typeface.ITALIC)
-            setShadowLayer(dp(6).toFloat(), 0f, 1f, Color.BLACK)
-        })
-        hero.addView(welcome, FrameLayout.LayoutParams(-1, -1))
-        heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(8) })
+        // The full-screen Albatros wallpaper carries the eagle, flag and greeting.\n        heroColumn.addView(hero, LinearLayout.LayoutParams(-1, dp(heroHeight)).apply { topMargin = dp(8) })
 
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
