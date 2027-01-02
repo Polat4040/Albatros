@@ -319,9 +319,9 @@ class MolaHomeActivity : Activity() {
         }
 
     private fun shortcut(symbol: String, title: String, subtitle: String, index: Int): View {
-        val accents = listOf(Color.rgb(0, 190, 255), Color.rgb(195, 40, 235), Color.rgb(20, 220, 115),
-            Color.rgb(255, 45, 55), Color.rgb(0, 190, 255), Color.rgb(255, 165, 20),
-            Color.rgb(195, 40, 235), Color.rgb(20, 220, 115))
+        val accents = listOf(Color.rgb(0, 210, 255), Color.rgb(65, 155, 255), Color.rgb(255, 65, 75),
+            Color.rgb(0, 190, 255), Color.rgb(30, 145, 245), Color.rgb(120, 155, 255),
+            Color.rgb(0, 210, 255), Color.rgb(65, 155, 255))
         val accent = accents[index]
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -363,8 +363,12 @@ class MolaHomeActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            labels.addView(label(title, 13f, white, true))
-            labels.addView(label(subtitle, 10f, white, false).apply { setPadding(0, dp(3), 0, 0) })
+            labels.addView(label(title, 13f, white, true).apply {
+                setShadowLayer(dp(5).toFloat(), 0f, 0f, accent)
+            })
+            labels.addView(label(subtitle, 10f, Color.rgb(205, 222, 239), false).apply {
+                setPadding(0, dp(3), 0, 0)
+            })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
@@ -552,9 +556,19 @@ class MolaHomeActivity : Activity() {
             c.drawPath(star, p)
             postInvalidateOnAnimation()
             // Detailed soaring eagle emblem: layered wings, feather cuts, body and hooked head.
-            val ink = Color.rgb(28, 42, 61)
-            p.color = Color.argb(105, 0, 0, 0)
+            val ink = Color.rgb(104, 145, 184)
+            // Soft halo separates the eagle from the night-blue skyline.
+            p.shader = android.graphics.RadialGradient(w*.30f, h*.39f, w*.34f,
+                intArrayOf(Color.argb(105, 0, 190, 255), Color.argb(34, 0, 120, 220), Color.TRANSPARENT),
+                null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawCircle(w*.30f, h*.39f, w*.34f, p)
+            p.shader = null
+            p.color = Color.argb(120, 0, 0, 0)
             c.drawOval(w*.075f,h*.49f,w*.49f,h*.66f,p)
+            // Metallic feather gradient: crisp at phone density and large head-unit resolutions.
+            p.shader = android.graphics.LinearGradient(0f, h*.12f, w*.52f, h*.62f,
+                intArrayOf(Color.rgb(220, 235, 250), Color.rgb(104, 145, 184), Color.rgb(35, 65, 96)),
+                null, android.graphics.Shader.TileMode.CLAMP)
             p.color = ink
             val leftWing = Path().apply {
                 moveTo(w*.045f,h*.39f)
@@ -595,6 +609,7 @@ class MolaHomeActivity : Activity() {
             c.drawPath(body,p)
             // Head, neck and hooked golden beak.
             c.drawOval(w*.365f,h*.315f,w*.445f,h*.405f,p)
+            p.shader = null
             c.drawPath(Path().apply {
                 moveTo(w*.405f,h*.345f); cubicTo(w*.435f,h*.325f,w*.465f,h*.345f,w*.452f,h*.37f)
                 cubicTo(w*.442f,h*.392f,w*.425f,h*.382f,w*.43f,h*.365f); close()
