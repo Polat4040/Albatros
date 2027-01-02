@@ -50,6 +50,12 @@ jobs:
           # Apply Albatros branding to visible ManOs screens and resources.
           find manosMedia/src/main -type f \( -name "*.xml" -o -name "*.java" -o -name "*.kt" -o -name "*.html" \) -print0 | xargs -0 -r sed -i "s/MONSTV/ALBATROS/g; s/Monstv/Albatros/g; s/monstv/albatros/g"
 
+      - name: Render Albatros full-screen artwork
+        run: |
+          python3 -m pip install --quiet cairosvg
+          mkdir -p app/src/main/res/drawable-nodpi
+          cairosvg app/src/main/assets/albatros_home_background.svg -o app/src/main/res/drawable-nodpi/albatros_home_background.png -s 1
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
